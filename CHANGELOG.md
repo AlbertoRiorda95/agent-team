@@ -144,6 +144,11 @@ features, the major for changes that break existing projects.
   template. `create-issues.py --team` now makes one team issue per ready spec.
 
 ### Documentation
+- The README shows the number of clones of the repository, the closest figure
+  to installs (the plugin is installed from the repository, with no release
+  files to count). A daily workflow, `clone-badge.yml`, adds the days GitHub
+  reports (it keeps 14) to a file on the `badges` branch, and Shields.io
+  draws the badge from it. It needs a `TRAFFIC_TOKEN` secret.
 - The manual explains the development approach (design first, TDD, clean
   architecture when it fits, CI with tests and vulnerability checks, human
   review) and where the CI runs in the local scenario, with or without a
