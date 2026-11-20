@@ -89,6 +89,8 @@ class FakeGitHub:
                 return P("{}")
             if "--jq" in args and args[args.index("--jq") + 1] == ".id":
                 return P(str(self.issues[n]["id"]))
+            if n not in self.issues:
+                return P("", 1, "gh: Not Found (HTTP 404)")
             return P(json.dumps(self.view(self.issues[n], rest=True)))
         if sub == "/sub_issues":
             if method == "POST":
@@ -184,6 +186,9 @@ class FakeJira:
                     elif op["remove"] in f["labels"]:
                         f["labels"].remove(op["remove"])
                 return None
+            if key not in self.issues:
+                from agentteam import core
+                raise core.TrackerError(f"{method} {url}: HTTP 404 Issue does not exist")
             return self.issues[key]
         raise AssertionError(f"unexpected {method} {url}")
 

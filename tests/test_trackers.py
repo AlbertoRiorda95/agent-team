@@ -444,6 +444,48 @@ class TrackerFlow(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertRegex(out, rf"{re.escape(team.id)}.*team")
 
+    def run_existing_dependency(self, sc):
+        """A task of a split waits for an issue that already exists, with no plan: no tracker call by hand."""
+        json.dump(sc.cfg, open(".agent-team/config.json", "w"))
+        sc.install()
+        trk = lambda: config.tracker(config.load())  # noqa: E731
+        base = trk().create_issue("Orders skeleton", "Hand written request.")
+        parent = trk().create_issue("Orders page: date picker", "Hand written request.")
+        ref = trk().get(base.ref).ref
+        dep = f"#{ref}" if ref.isdigit() else ref
+        plan = {"parent": parent.number, "summary": "The UI.", "tasks": [dict(PLAN["tasks"][1], depends_on=[dep])]}
+        json.dump(plan, open("frontend.json", "w"))
+        rc, out = call("split-issue.py", "check", "frontend.json")
+        self.assertEqual(rc, 0, out)
+        rc, out = call("split-issue.py", "propose", parent.number, "frontend.json")
+        self.assertEqual(rc, 0, out)
+        rc, out = call("split-issue.py", "create", parent.number)
+        self.assertIn("1 issue(s) created", out)
+        ui = trk().children(trk().get(parent.ref))[0]
+        self.assertIn(ref, [r.lstrip("#") for r in core.deps_of(ui)[0]])
+        self.assertIn(ref, [str(b).lstrip("#") for b in trk().blockers(ui)])
+
+        # an issue that does not exist: refused, nothing created
+        gone = dep[:-len(ref)] + "9999" if ref.isdigit() else "PROJ-9999"
+        other = trk().create_issue("Orders page: filters", "Hand written request.")
+        json.dump(dict(plan, parent=other.number, tasks=[dict(PLAN["tasks"][1], depends_on=[gone])]),
+                  open("gone.json", "w"))
+        rc, out = call("split-issue.py", "propose", other.number, "gone.json")
+        self.assertEqual(rc, 0, out)
+        with self.assertRaises(SystemExit) as refused:
+            call("split-issue.py", "create", other.number)
+        self.assertIn(gone, str(refused.exception))
+        self.assertEqual(trk().children(trk().get(other.ref)), [])
+
+    def test_existing_dependency_local(self):
+        self.run_existing_dependency(scenarios()[0])
+
+    def test_existing_dependency_github(self):
+        self.run_existing_dependency(scenarios()[1])
+
+    def test_existing_dependency_jira(self):
+        self.run_existing_dependency(scenarios()[2])
+
     def test_cross_issue_local(self):
         self.run_cross_issue(scenarios()[0])
 
@@ -527,6 +569,11 @@ class Units(unittest.TestCase):
         for bad in ("12:", ":api", "12:API", "12 api", "12:api:x", "nokey"):
             self.assertTrue(check(bad), bad)
         self.assertTrue(check("13:api"))                       # its own issue: use the key alone
+        for ok in ("#12", "PROJ-12", "ENG-3"):                 # an issue that already exists
+            self.assertEqual(check(ok), [], ok)
+        for bad in ("#", "#x", "12", "proj-12", "PROJ-", "#12:"):
+            self.assertTrue(check(bad), bad)
+        self.assertTrue(check("#13"))                          # its own issue
 
     def test_auto_starter_needs_agents_in_ci(self):
         from agentteam import starters

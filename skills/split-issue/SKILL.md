@@ -62,7 +62,10 @@ or too vague) is left out of the overview: say what is missing and suggest
      plan of the issue that owns it;
    - a task that needs a task of another issue's plan says so with
      `"depends_on": ["<issue>:<key>"]` (for example `"12:api"`), not by
-     copying the work.
+     copying the work; one that needs an issue that already exists, with no plan
+     (the skeleton, a task made by hand), says so with `"depends_on": ["#12"]`
+     (Jira and Linear: `"PROJ-12"`). Never add a dependency with a tracker
+     command yourself: the script writes them all.
 2. Check each: `python3 <script> check <file>`. Fix them until they pass.
 3. Show one overview:
    - for each issue a table (number, role, task, depends on);
@@ -87,7 +90,7 @@ tasks depend on tasks of another issue comes after it. For each one:
    parent's milestone, without labels, and removes `agent:split` from the
    issue if it had it. A dependency `"12:api"` is written in "Depends on" and
    as the tracker's native "blocked by" relation; the script refuses, creating
-   nothing, if that task does not exist yet. If an issue of the dependency is
+   nothing, if that task, or an issue named as `"#12"`, does not exist. If an issue of the dependency is
    skipped, tell the user and ask what to do with the tasks that depend on it.
 3. Report the created issues per issue and which one to start first
    (`agent:<role>`).

@@ -161,6 +161,11 @@ features, the major for changes that break existing projects.
   validated against a real system: Jira, Linear, Multica and GitLab.
 
 ### Fixes
+- A split plan can make a task wait for an issue that already exists, with no
+  plan: `"depends_on": ["#12"]` (`"PROJ-12"` on Jira and Linear). Before, the
+  plan was refused and the agent wrote the "blocked by" relations by hand with
+  tracker calls, outside the script. The fakes of the tests now answer 404 for
+  a missing issue, as the real services do.
 - The pull requests that `setup`, `upgrade` and `design-studio` open now follow
   `docs/agents/merge-requests.md` (new section "Merge requests that are not a
   task"): the skills said only "open a pull request", and the reviewer had to

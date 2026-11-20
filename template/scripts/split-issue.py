@@ -14,6 +14,7 @@ Two steps, with your approval in between:
 
 A task can depend on a task of another issue's plan: "depends_on": ["12:api"].
 Split issue 12 first; create on this issue refuses while that task does not exist.
+A task can also wait for an issue that already exists: "depends_on": ["#12"] (or "PROJ-12").
 
 Usage:
   python3 scripts/split-issue.py check   <plan.json>
@@ -72,6 +73,14 @@ def resolve_external(trk, issue, tasks, done):
         if t["key"] in done:
             continue
         for d in t.get("depends_on", []):
+            ref = plans.existing_ref(d)
+            if ref and d not in found:
+                try:
+                    found[d] = trk.get(ref.lstrip("#"))
+                except core.TrackerError:
+                    if d not in missing:
+                        missing.append(d)
+                continue
             x = plans.cross_ref(d)
             if not x or d in found:
                 continue
@@ -85,7 +94,7 @@ def resolve_external(trk, issue, tasks, done):
                 missing.append(d)
     if missing:
         sys.exit(f'{issue.id} depends on {", ".join(missing)}, which do not exist yet: '
-                 f"split and create the issue each one belongs to first. Nothing was created.")
+                 f"create (or split) the issue each one is first. Nothing was created.")
     return found
 
 

@@ -450,7 +450,10 @@ on record. Each task in it has a short `key` (`api`, `ui`), its name inside
 the plan. A task can wait for a task of another issue: `"depends_on": ["12:api"]`
 means the task `api` of the plan of issue 12. It is written in "Depends on"
 and as the tracker's native "blocked by" relation. If that task does not exist
-yet, `create` refuses and creates nothing: split issue 12 first. When the
+yet, `create` refuses and creates nothing: split issue 12 first. A task can
+also wait for an issue that exists already, with no plan (the skeleton, a task
+you wrote by hand): `"depends_on": ["#12"]` (`"PROJ-12"` on Jira and Linear),
+written the same way. When the
 split runs in CI (the `agent:split` label on GitHub, a pipeline on GitLab),
 each issue is still proposed and approved on its own.
 

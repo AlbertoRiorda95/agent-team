@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:ab009a907c7594415a4ffc2e2a26693b454ecfb648288b5ef7d36d01792e0ed8">
+<meta name="manual-source" content="sha256:edc419cef77673f024c9319e30cfc6a27c8bdd33293e5c01c5c45cd601438efe">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1374,7 +1374,10 @@ on record. Each task in it has a short <code>key</code> (<code>api</code>, <code
 the plan. A task can wait for a task of another issue: <code>"depends_on": ["12:api"]</code>
 means the task <code>api</code> of the plan of issue 12. It is written in "Depends on"
 and as the tracker's native "blocked by" relation. If that task does not exist
-yet, <code>create</code> refuses and creates nothing: split issue 12 first. When the
+yet, <code>create</code> refuses and creates nothing: split issue 12 first. A task can
+also wait for an issue that exists already, with no plan (the skeleton, a task
+you wrote by hand): <code>"depends_on": ["#12"]</code> (<code>"PROJ-12"</code> on Jira and Linear),
+written the same way. When the
 split runs in CI (the <code>agent:split</code> label on GitHub, a pipeline on GitLab),
 each issue is still proposed and approved on its own.</p>
 <p>In the remote scenario you can also split from the issue itself

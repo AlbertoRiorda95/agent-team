@@ -18,6 +18,8 @@ Plan (JSON):
 A task may also wait for a task of another issue's plan: "depends_on": ["12:api"]
 is the task with key "api" of the plan of issue 12 (a number, "#12" or "PROJ-12").
 That issue must be split first: create refuses otherwise.
+It may also wait for an issue that already exists, whatever made it: "depends_on":
+["#12"] (a number with its #, or an id such as "PROJ-12").
 """
 import json
 import re
@@ -30,12 +32,18 @@ START, END = "split-plan v1", "split-plan-end"
 LABEL = "agent:split"
 KEY = r"[a-z0-9][a-z0-9-]{0,29}"
 CROSS = re.compile(rf"#?([A-Za-z0-9][A-Za-z0-9_-]*):({KEY})")
+EXISTING = re.compile(r"#\d+|[A-Z][A-Z0-9]+-\d+")   # a key never has a # or capitals
 
 
 def cross_ref(dep):
     """(issue, key) of a "<issue>:<key>" dependency, None for a key of the same plan."""
     m = CROSS.fullmatch(dep) if isinstance(dep, str) else None
     return (m.group(1), m.group(2)) if m else None
+
+
+def existing_ref(dep):
+    """The id of an existing issue ("#12", "PROJ-12") a task waits for, None otherwise."""
+    return dep if isinstance(dep, str) and EXISTING.fullmatch(dep) else None
 
 
 def same_issue(value, issue_number):
@@ -98,8 +106,12 @@ def validate(plan, issue_number=None):
         else:
             for d in deps:
                 x = cross_ref(d)
-                if x is None and d not in keys:
-                    err.append(f'{w}: "depends_on" may only list keys of earlier tasks or "<issue>:<key>", not {d!r}')
+                e = existing_ref(d)
+                if x is None and e is None and d not in keys:
+                    err.append(f'{w}: "depends_on" may only list keys of earlier tasks, "<issue>:<key>" or an existing issue ("#12"), not {d!r}')
+                elif e is not None and (same_issue(e, issue_number) if issue_number is not None
+                                        else same_issue(e, plan.get("parent"))):
+                    err.append(f'{w}: "{d}" is this issue: a task cannot wait for its own parent')
                 elif x is not None and issue_number is not None and same_issue(x[0], issue_number):
                     err.append(f'{w}: "{d}" is this issue: use the key "{x[1]}" alone')
                 elif x is not None and issue_number is None and same_issue(x[0], plan.get("parent")):
