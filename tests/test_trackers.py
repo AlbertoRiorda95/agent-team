@@ -593,6 +593,11 @@ class Units(unittest.TestCase):
         self.assertIn("{code:json}", out)
         self.assertIn("|| a || b ||", out)
 
+    def test_jira_bold_in_bullets(self):
+        from agentteam.trackers.jira import md_to_jira
+        out = md_to_jira("- **Top** one\n  - **Bold** text\n    - plain **bold** and `code`\n  - plain")
+        self.assertEqual(out, "* *Top* one\n** *Bold* text\n*** plain *bold* and {{code}}\n** plain")
+
     def test_command_starter_has_no_shell(self):
         from agentteam import starters
         issue = core.Issue("12", "#12", "x; touch /tmp/pwned", "To start it, add the label `agent:backend`")

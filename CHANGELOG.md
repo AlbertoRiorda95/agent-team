@@ -161,6 +161,9 @@ features, the major for changes that break existing projects.
   validated against a real system: Jira, Linear, Multica and GitLab.
 
 ### Fixes
+- Jira: a nested bullet that starts with bold text (`  - **Bold** text`) became
+  `* *Bold** text`, in every issue and comment made from a spec. The bold is now
+  converted before the bullet markers are written (reported in issue #2).
 - A split plan can make a task wait for an issue that already exists, with no
   plan: `"depends_on": ["#12"]` (`"PROJ-12"` on Jira and Linear). Before, the
   plan was refused and the agent wrote the "blocked by" relations by hand with

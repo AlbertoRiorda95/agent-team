@@ -46,9 +46,10 @@ def md_to_jira(md):
         m = re.match(r"^(#{1,6}) (.*)$", line)
         if m:
             line = f"h{len(m.group(1))}. {m.group(2)}"
+        # bold first: the asterisks of a nested bullet ("** ") must not be read as bold
+        line = re.sub(r"\*\*([^*]+)\*\*", r"*\1*", line)
         line = re.sub(r"^(\s*)- ", lambda mm: "*" * (len(mm.group(1)) // 2 + 1) + " ", line)
         line = re.sub(r"`([^`]+)`", r"{{\1}}", line)
-        line = re.sub(r"\*\*([^*]+)\*\*", r"*\1*", line)
         out.append(line)
         i += 1
     return "\n".join(out)
