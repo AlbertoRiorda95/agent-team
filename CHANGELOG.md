@@ -161,6 +161,11 @@ features, the major for changes that break existing projects.
   validated against a real system: Jira, Linear, Multica and GitLab.
 
 ### Fixes
+- The agents' project memory (`memory: project`, in `.claude/agent-memory/`) is
+  now said to belong to the repository: `docs/agents/merge-requests.md` tells
+  the agents to commit it with their task, and `setup` and `upgrade` no longer
+  stop on it as an uncommitted change (upgrade stopped on the folder the
+  agents had just written).
 - OpenCode on GitHub: the manual did not say to install the OpenCode Agent
   app, which its action needs to open the pull request; and the action shared
   every session on opencode.ai in a public repository (`share: false` now).

@@ -23,7 +23,7 @@ the agent-team repository is cloned (`$AGENT_TEAM_HOME`) instead.
   the template. Say so, and recommend `/agent-team:upgrade` instead: it compares
   file by file and never overwrites. Continue here only if the user insists.
 - The folder must be a Git repository with no uncommitted changes (`git status
-  --porcelain` empty). If it is not a repository, offer `git init`. If there are
+  --porcelain -- . ':!.claude/agent-memory'` empty: the agents' memory is theirs). If it is not a repository, offer `git init`. If there are
   changes, ask the user to commit or stash them first. Then create the branch
   `chore/agent-team-setup`.
 

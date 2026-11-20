@@ -19,7 +19,8 @@ the agent-team repository is cloned (`$AGENT_TEAM_HOME`) instead.
 
 ## 1. Prepare
 
-- The working tree must be clean (`git status --porcelain` empty); otherwise
+- The working tree must be clean (`git status --porcelain -- . ':!.claude/agent-memory'`
+  empty: the agents' memory is theirs and upgrade never touches it); otherwise
   ask the user to commit or stash first. Create the branch
   `chore/agent-team-upgrade-<plugin version>`. Every change will be reviewable
   with `git diff` before anything is committed.

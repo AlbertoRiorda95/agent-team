@@ -7,6 +7,9 @@
   say in the MR that the branch must be updated before merging.
 - Before opening the MR, check whether `main` changed the API contract or
   `docs/alignment/` since you started; if it did, adapt or report it.
+- Your project memory (`.claude/agent-memory/<role>/` in Claude Code) belongs to
+  the repository: commit what you added or changed on the task's branch, so the
+  team keeps it. Never write a secret or a token in it.
 
 ## Merge request description
 When the task has a GitHub or GitLab issue, the description ends with

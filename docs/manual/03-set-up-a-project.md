@@ -126,7 +126,7 @@ back ([8. Change and upgrade](08-change-and-upgrade.md)).
 | `docs/alignment/` | one entry per change that other roles rely on |
 | `docs/api/` | the API contract, owned by backend |
 | `docs/design-decisions.md` | a log of decisions, one entry each (date, decision, reason), written by agents and people |
-| `.claude/` | Claude Code: agents, settings with denied commands and hooks, skills |
+| `.claude/` | Claude Code: agents, settings with denied commands and hooks, skills; `agent-memory/` is what the agents learn (`memory: project`), committed with their pull requests like any file |
 | `.codex/` | Codex: settings, the role agents, hooks, forbidden commands |
 | `.opencode/`, `opencode.json` | OpenCode: the role agents and their permissions |
 | `.agents/skills/` | the project skills for Codex (and OpenCode without Claude Code) |
