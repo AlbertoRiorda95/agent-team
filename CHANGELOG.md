@@ -161,6 +161,10 @@ features, the major for changes that break existing projects.
   validated against a real system: Jira, Linear, Multica and GitLab.
 
 ### Fixes
+- `ci/registry.sh` publishes a package that lives in a folder of the repository:
+  `PACKAGE_DIR` in `ci/registry.env` (default: the root) is where `login`,
+  `publish` and `local` run, for every kind of package. The Maven and Gradle
+  wrappers are looked for there, then at the root.
 - `ci.yml` has the `ci-ok` job the manual said to require in a monorepo: it
   waits for `build-test`, `static-analysis`, `sbom-licenses`, `ui` and
   `vulnerabilities`, fails if one failed or was cancelled and accepts the ones

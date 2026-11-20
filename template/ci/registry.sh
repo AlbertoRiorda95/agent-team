@@ -33,10 +33,17 @@ if [ "$action" = publish ] && [ -z "${REGISTRY_URL:-}" ]; then
   echo "registry: no REGISTRY_URL to publish to: ./ci/registry.sh local installs the package on this machine" >&2
   exit 1
 fi
+ROOT=$PWD
 LOCAL_DIR=${LOCAL_REPOSITORY:-$HOME/.local/share/packages}   # npm and pypi: there is no local registry
+case "$LOCAL_DIR" in /*) ;; *) LOCAL_DIR=$ROOT/$LOCAL_DIR ;; esac
 ID=${REGISTRY_ID:-team}
-mvn_() { if [ -x ./mvnw ]; then ./mvnw -B "$@"; else mvn -B "$@"; fi; }
-gradle_() { if [ -x ./gradlew ]; then ./gradlew "$@"; else gradle "$@"; fi; }
+# the package may live in a folder of the repository (a monorepo): everything below runs there
+[ -d "${PACKAGE_DIR:-.}" ] || { echo "registry: PACKAGE_DIR ${PACKAGE_DIR} is not a folder (ci/registry.env)" >&2; exit 1; }
+cd "${PACKAGE_DIR:-.}"
+# the build wrapper of the package's folder, else the repository's
+wrapper() { for d in . "$ROOT"; do [ -x "$d/$1" ] && { echo "$d/$1"; return; }; done; return 0; }
+mvn_() { local w; w=$(wrapper mvnw); if [ -n "$w" ]; then "$w" -B "$@"; else mvn -B "$@"; fi; }
+gradle_() { local w; w=$(wrapper gradlew); if [ -n "$w" ]; then "$w" "$@"; else gradle "$@"; fi; }
 conan_ref() {
   conan inspect . --format=json | python3 -c 'import json, sys
 d = json.load(sys.stdin)

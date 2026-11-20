@@ -201,7 +201,8 @@ No libraries: leave the file with its example removed, saying "none yet".
 Ask whether this project is itself a package other projects use (a library,
 an SDK, a shared component). If yes, set `PUBLISH_PACKAGE=yes` and make sure,
 whatever the stack, that there is a step that uploads it, and one that
-installs it on this machine when there is no registry:
+installs it on this machine when there is no registry. If the package is in a
+folder and not at the repository root, set `PACKAGE_DIR` to it (`libs/money`):
 
 | Stack | `REGISTRY_KIND` | `publish` (to `REGISTRY_URL`) | `local` (this machine) |
 |---|---|---|---|
@@ -369,7 +370,7 @@ skill adds its description to every session.
 | Wanted documents | `docs/software/README.md` (the list the writer writes) |
 | Services (monorepo) | `AGENTS.md` → `## Services` and the routing lines; `docs/roles/*.md` → `## Boundaries`; `.github/CODEOWNERS`; the CI jobs (path filters per service) |
 | Team libraries | `docs/general/libraries.md`; `ci/registry.env`; the committed registry file of the stack, without tokens (`.npmrc` with the scope, `pom.xml` repository ids, the Gradle repository, the Conan remote's name); `REGISTRY_TOKEN` on the platform; `.github/dependabot.yml` |
-| Publishing | `ci/registry.env` (`REGISTRY_KIND`, `PUBLISH_PACKAGE`, the `custom` commands); the toolchain and commands of `.github/workflows/publish.yml` and of the `publish` job in `.gitlab/ci/ci.yml`; `REGISTRY_PUBLISH_TOKEN` in the `release` environment and the protected `v*` tags; for `custom`, the publish command in the blocked lists and its credential file in the `Read(...)` denials |
+| Publishing | `ci/registry.env` (`REGISTRY_KIND`, `PUBLISH_PACKAGE`, `PACKAGE_DIR` when the package is not at the root, the `custom` commands); the toolchain and commands of `.github/workflows/publish.yml` and of the `publish` job in `.gitlab/ci/ci.yml`; `REGISTRY_PUBLISH_TOKEN` in the `release` environment and the protected `v*` tags; for `custom`, the publish command in the blocked lists and its credential file in the `Read(...)` denials |
 | Security scope and tools | `docs/roles/security-scope.txt` (one host per line, never production); the dependency-audit command in `docs/roles/security.md` → `## What you check` item 6 |
 | Scenario | see "Profiles by scenario" below |
 | Automatic start of ready tasks | optional: keep `.github/workflows/dispatch.yml` and `scripts/dispatch.py`; to turn it on set the `AGENT_AUTODISPATCH` variable and the `AGENT_DISPATCH_TOKEN` secret (see the workflow header); otherwise remove the workflow and start tasks by hand or with `python3 scripts/dispatch.py` |

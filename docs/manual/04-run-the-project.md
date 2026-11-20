@@ -180,7 +180,11 @@ the `release` environment, which no agent job uses.
 the stack. `ci/registry.sh` has three actions: `login`, `publish` (the release
 job installs, tests and uploads) and `local` (it installs the package in this
 machine's local repository, for the local scenario or when there is no
-registry).
+registry). When the package is in a folder of the repository (a monorepo:
+`libs/money`), set `PACKAGE_DIR=libs/money` in `ci/registry.env`: the three
+actions run from that folder, and a relative `LOCAL_REPOSITORY` is read from the
+repository root. The release job's own steps (install, test) are yours to point
+at the same folder.
 
 | Stack | `REGISTRY_KIND` | `publish` | `local` |
 |---|---|---|---|

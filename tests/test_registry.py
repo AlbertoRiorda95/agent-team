@@ -262,6 +262,32 @@ class Offline(unittest.TestCase):
         q = Project(self, REGISTRY_KIND="custom", PUBLISH_PACKAGE="yes", REGISTRY_URL="https://r.example/")
         self.assertEqual(q.run("publish", REGISTRY_PUBLISH_TOKEN=TOKEN)[0], 1)   # empty PUBLISH_COMMAND
 
+    def test_package_in_a_folder(self):
+        p = Project(self, REGISTRY_KIND="custom", PUBLISH_PACKAGE="yes", REGISTRY_URL="https://r.example/",
+                    PACKAGE_DIR="libs/money", PUBLISH_COMMAND="'pwd > \"$HOME/where\"'",
+                    LOCAL_COMMAND="'pwd > \"$HOME/where-local\"'")
+        os.makedirs(p.path("libs", "money"))
+        for action, token, out in (("publish", {"REGISTRY_PUBLISH_TOKEN": TOKEN}, "where"), ("local", {}, "where-local")):
+            self.assertEqual(p.run(action, **token)[0], 0)
+            self.assertEqual(os.path.realpath(read(os.path.join(p.home, out)).strip()),
+                             os.path.realpath(p.path("libs", "money")))
+
+    def test_package_folder_must_exist(self):
+        p = Project(self, REGISTRY_KIND="npm", PUBLISH_PACKAGE="yes", REGISTRY_URL="https://r.example/",
+                    PACKAGE_DIR="libs/none")
+        rc, out = p.run("publish", REGISTRY_PUBLISH_TOKEN=TOKEN)
+        self.assertEqual(rc, 1)
+        self.assertIn("PACKAGE_DIR libs/none is not a folder", out)
+
+    def test_npm_local_from_a_folder(self):
+        p = Project(self, REGISTRY_KIND="npm", PUBLISH_PACKAGE="yes", PACKAGE_DIR="libs/money",
+                    LOCAL_REPOSITORY="pkgs")
+        os.makedirs(p.path("libs", "money"))
+        put(p.path("libs", "money", "package.json"), json.dumps({"name": "@team/money", "version": "0.1.0"}))
+        rc, out = p.run("local")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(os.listdir(p.path("pkgs")), ["team-money-0.1.0.tgz"])   # relative to the repository
+
 
 POM = """<project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>

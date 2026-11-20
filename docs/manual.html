@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:921bd7cfbff5596760c8a2f0a029cb52438d1cf816258cc1744dc1027991cb47">
+<meta name="manual-source" content="sha256:9ff20ec5833ca6b3ba7a9e63b7e55e49140f10d9068ea58303b03564ba23ec47">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1071,7 +1071,11 @@ the <code>release</code> environment, which no agent job uses.</p>
 the stack. <code>ci/registry.sh</code> has three actions: <code>login</code>, <code>publish</code> (the release
 job installs, tests and uploads) and <code>local</code> (it installs the package in this
 machine's local repository, for the local scenario or when there is no
-registry).</p>
+registry). When the package is in a folder of the repository (a monorepo:
+<code>libs/money</code>), set <code>PACKAGE_DIR=libs/money</code> in <code>ci/registry.env</code>: the three
+actions run from that folder, and a relative <code>LOCAL_REPOSITORY</code> is read from the
+repository root. The release job's own steps (install, test) are yours to point
+at the same folder.</p>
 <div class="table"><table>
 <thead>
 <tr>
