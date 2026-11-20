@@ -78,7 +78,8 @@ design and, in an empty repository, the foundations spec.
    `scripts/git-hooks/spec-sync.sh` as `.git/hooks/post-merge` and
    `.git/hooks/post-commit`, after checking that `.git/hooks/` has no hooks of
    the user's with those names.
-3. Offer to push and open a pull request. Then give the user the open items
+3. Offer to push and open a pull request, described with the sections of
+   `docs/agents/merge-requests.md` ("Merge requests that are not a task"). Then give the user the open items
    from `SETUP.md` (secrets, labels, branch protection, required checks) as a
    short checklist.
 

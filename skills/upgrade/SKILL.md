@@ -94,4 +94,6 @@ they can exclude files.
 3. Show `git diff --stat`, then commit on the branch, including `.agent-team/`.
 4. Give the user the "Upgrade notes" that need their hands (labels, secrets,
    required checks, commands to run such as `create-issues.py --migrate`) as a
-   checklist, and offer to push and open a pull request.
+   checklist, and offer to push and open a pull request, described with the
+   sections of `docs/agents/merge-requests.md` ("Merge requests that are not a
+   task").

@@ -31,3 +31,10 @@ Every MR description has these sections, short:
 - **Alignment impact**: the `docs/alignment/` entry, or "none".
 - **Dependencies**: added, removed or upgraded, with the reason and the
   checklist result (`docs/agents/dependencies.md`), or "none".
+
+## Merge requests that are not a task
+Setup, upgrade and design merge requests (`chore/agent-team-setup`,
+`chore/agent-team-upgrade-*`, `design/*`) have the same sections. With no issue
+there is no `Closes`; Evidence is what was checked (the scripts run, the files
+read, the specs' readiness list), and Merge danger says whether the merge can
+simply be reverted.

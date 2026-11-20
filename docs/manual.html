@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:9ff20ec5833ca6b3ba7a9e63b7e55e49140f10d9068ea58303b03564ba23ec47">
+<meta name="manual-source" content="sha256:ab009a907c7594415a4ffc2e2a26693b454ecfb648288b5ef7d36d01792e0ed8">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -633,7 +633,9 @@ use the setup skill                (Codex, OpenCode)
 <p>It works on a new branch, <code>chore/agent-team-setup</code>, shows every change before
 making it, and commits everything there, <code>.agent-team/</code> included. At the end
 it offers to push the branch and open a merge request, so you can review the
-setup like any other change; without a remote, the commit stays on the
+setup like any other change, with the same sections as an agent's (Summary,
+Evidence, Merge danger, Not done, Reviewer checks...; there is no issue, so no
+<code>Closes</code>); without a remote, the commit stays on the
 branch and you merge it yourself (<code>git merge chore/agent-team-setup</code>).</p>
 <h2 id="c03-the-steps">The steps</h2>
 <ol>

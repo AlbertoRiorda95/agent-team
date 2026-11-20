@@ -16,7 +16,9 @@ use the setup skill                (Codex, OpenCode)
 It works on a new branch, `chore/agent-team-setup`, shows every change before
 making it, and commits everything there, `.agent-team/` included. At the end
 it offers to push the branch and open a merge request, so you can review the
-setup like any other change; without a remote, the commit stays on the
+setup like any other change, with the same sections as an agent's (Summary,
+Evidence, Merge danger, Not done, Reviewer checks...; there is no issue, so no
+`Closes`); without a remote, the commit stays on the
 branch and you merge it yourself (`git merge chore/agent-team-setup`).
 
 ## The steps

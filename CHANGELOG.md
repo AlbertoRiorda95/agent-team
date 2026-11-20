@@ -161,6 +161,10 @@ features, the major for changes that break existing projects.
   validated against a real system: Jira, Linear, Multica and GitLab.
 
 ### Fixes
+- The pull requests that `setup`, `upgrade` and `design-studio` open now follow
+  `docs/agents/merge-requests.md` (new section "Merge requests that are not a
+  task"): the skills said only "open a pull request", and the reviewer had to
+  ask for Merge danger, Not done and the other sections one by one.
 - `ci/registry.sh` publishes a package that lives in a folder of the repository:
   `PACKAGE_DIR` in `ci/registry.env` (default: the root) is where `login`,
   `publish` and `local` run, for every kind of package. The Maven and Gradle
