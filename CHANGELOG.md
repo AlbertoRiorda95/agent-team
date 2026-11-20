@@ -161,6 +161,15 @@ features, the major for changes that break existing projects.
   validated against a real system: Jira, Linear, Multica and GitLab.
 
 ### Fixes
+- `ci.yml` has the `ci-ok` job the manual said to require in a monorepo: it
+  waits for `build-test`, `static-analysis`, `sbom-licenses`, `ui` and
+  `vulnerabilities`, fails if one failed or was cancelled and accepts the ones
+  skipped on purpose. Require it, and only it, on `main`; with one `build-test`
+  job per package, list them in its `needs`. `SETUP.md` keeps it up to date
+  when it adapts the CI.
+- The `reference-docs` job uses the project's `.python-version` (when there is
+  one) through `actions/setup-python`: `pdoc` imports the code with the runner's
+  newest Python, and a package that pins `requires-python` below it failed.
 - The agents' project memory (`memory: project`, in `.claude/agent-memory/`) is
   now said to belong to the repository: `docs/agents/merge-requests.md` tells
   the agents to commit it with their task, and `setup` and `upgrade` no longer

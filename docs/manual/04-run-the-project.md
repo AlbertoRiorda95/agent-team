@@ -587,13 +587,15 @@ type check, tests, UI screenshots per viewport, static analysis (only the
 findings the change introduces fail it), licenses, vulnerabilities, secrets.
 The UI tests run once the project has a `playwright.config.ts` (the template
 ships `playwright.config.ts.example`: rename it when the app has a page to
-test). On GitHub, turn on branch protection for `main` with the CI jobs as
-required checks (`build-test`, `static-analysis`, `sbom-licenses`,
-`vulnerabilities`, and `ui` once the UI tests run) and "Require branches to be
-up to date before merging". In a monorepo whose `build-test` is a matrix (one
-job per package, `build-test (money)`...), require the job that sums them up
-(`ci-ok`) instead: a check named after one package would block every PR that
-does not touch it, and the plain `build-test` GitHub suggests never runs. On GitLab, protect `main` and require the
+test). On GitHub, turn on branch protection for `main` with `ci-ok` as the
+required check and "Require branches to be up to date before merging". `ci-ok`
+sums up `build-test`, `static-analysis`, `sbom-licenses`, `ui` and
+`vulnerabilities`: it fails when one of them failed or was cancelled, and passes
+when one was skipped on purpose. In a monorepo whose `build-test` is a matrix
+(one job per package, `build-test (money)`...) or has one job per package, add
+them to the `needs` of `ci-ok` (setup does it): a check named after one package
+would block every PR that does not touch it, and the plain `build-test` GitHub
+suggests never runs. On GitLab, protect `main` and require the
 pipeline to pass.
 
 You merge. The merge closes the task's issue on GitHub and GitLab (close it

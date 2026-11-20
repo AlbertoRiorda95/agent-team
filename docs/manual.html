@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:15b0334fd8a5fa4cb508413e5014ad2a12ea8348ec51946dcb93e282c7ac42a6">
+<meta name="manual-source" content="sha256:921bd7cfbff5596760c8a2f0a029cb52438d1cf816258cc1744dc1027991cb47">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1535,13 +1535,15 @@ type check, tests, UI screenshots per viewport, static analysis (only the
 findings the change introduces fail it), licenses, vulnerabilities, secrets.
 The UI tests run once the project has a <code>playwright.config.ts</code> (the template
 ships <code>playwright.config.ts.example</code>: rename it when the app has a page to
-test). On GitHub, turn on branch protection for <code>main</code> with the CI jobs as
-required checks (<code>build-test</code>, <code>static-analysis</code>, <code>sbom-licenses</code>,
-<code>vulnerabilities</code>, and <code>ui</code> once the UI tests run) and "Require branches to be
-up to date before merging". In a monorepo whose <code>build-test</code> is a matrix (one
-job per package, <code>build-test (money)</code>...), require the job that sums them up
-(<code>ci-ok</code>) instead: a check named after one package would block every PR that
-does not touch it, and the plain <code>build-test</code> GitHub suggests never runs. On GitLab, protect <code>main</code> and require the
+test). On GitHub, turn on branch protection for <code>main</code> with <code>ci-ok</code> as the
+required check and "Require branches to be up to date before merging". <code>ci-ok</code>
+sums up <code>build-test</code>, <code>static-analysis</code>, <code>sbom-licenses</code>, <code>ui</code> and
+<code>vulnerabilities</code>: it fails when one of them failed or was cancelled, and passes
+when one was skipped on purpose. In a monorepo whose <code>build-test</code> is a matrix
+(one job per package, <code>build-test (money)</code>...) or has one job per package, add
+them to the <code>needs</code> of <code>ci-ok</code> (setup does it): a check named after one package
+would block every PR that does not touch it, and the plain <code>build-test</code> GitHub
+suggests never runs. On GitLab, protect <code>main</code> and require the
 pipeline to pass.</p>
 <p>You merge. The merge closes the task's issue on GitHub and GitLab (close it
 yourself on the other trackers): that frees the role's slot, and the tasks

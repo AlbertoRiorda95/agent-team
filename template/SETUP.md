@@ -362,10 +362,10 @@ skill adds its description to every session.
 | Design system | `.claude/skills/design-system/SKILL.md` (rewrite; keep it under ~60 lines) |
 | Removed role | delete `docs/roles/<role>.md`, `.claude/agents/<role>.md`, `.opencode/agents/<role>.md`; remove it from `AGENTS.md` (on-demand roles) and `docs/agents/workflow.md` (sequence), `CLAUDE.md`, `scripts/create-labels.sh`, the model expression in `.github/workflows/agents.yml`. For writer also delete `scripts/hooks/writer-writes.sh`, `docs/software/` and the `document` skill (`.claude/skills/document/`, `.agents/skills/document/`). For security also delete `scripts/hooks/security-*.sh`, `docs/roles/security-scope.txt`, `docs/security/` and the matching `.gitignore` lines |
 | Username | `.github/CODEOWNERS` |
-| CI | `.github/workflows/ci.yml` and `.gitlab/ci/ci.yml` (toolchain, commands, cache key, build output); `ci/scanners.env` (policies); `trivy.yaml` only if license categories change |
+| CI | `.github/workflows/ci.yml` and `.gitlab/ci/ci.yml` (toolchain, commands, cache key, build output; keep `ci-ok` listing every job that must pass: in a monorepo, one job per package, add them all to its `needs`); `ci/scanners.env` (policies); `trivy.yaml` only if license categories change |
 | API contract | `AGENTS.md` → `## API contract` (path and generator); `docs/api/README.md`; `docs/roles/frontend.md` and `docs/roles/backend.md` if the wording differs; `.github/CODEOWNERS` (add the contract path) |
 | Commands allowed in CI | the `TOOLS` line of the `claude` job in `.github/workflows/agents.yml` and `--allowedTools` in `claude.yml` (replace `Bash(npm:*)`, `Bash(npx:*)` with the stack's tools), `.gitlab-ci.yml.example` |
-| Reference generators | `ci/reference.sh` (keep the generators of the stack, add the missing one) and `ci/scanners.env` (versions, `PYTHON_PACKAGE`); the `reference-docs` job of `.github/workflows/ci.yml` and `.gitlab/ci/ci.yml` (toolchain, dependency install); the dev dependency the generator needs (typedoc, for example) |
+| Reference generators | `ci/reference.sh` (keep the generators of the stack, add the missing one) and `ci/scanners.env` (versions, `PYTHON_PACKAGE`); the `reference-docs` job of `.github/workflows/ci.yml` and `.gitlab/ci/ci.yml` (toolchain, dependency install; it uses the project's `.python-version` when there is one); the dev dependency the generator needs (typedoc, for example) |
 | Wanted documents | `docs/software/README.md` (the list the writer writes) |
 | Services (monorepo) | `AGENTS.md` → `## Services` and the routing lines; `docs/roles/*.md` → `## Boundaries`; `.github/CODEOWNERS`; the CI jobs (path filters per service) |
 | Team libraries | `docs/general/libraries.md`; `ci/registry.env`; the committed registry file of the stack, without tokens (`.npmrc` with the scope, `pom.xml` repository ids, the Gradle repository, the Conan remote's name); `REGISTRY_TOKEN` on the platform; `.github/dependabot.yml` |
@@ -579,7 +579,7 @@ End with:
 1. the answers you used, in a short table;
 2. the files changed, created and deleted;
 3. what is still open (versions to pin, secrets to create, labels to run,
-   branch protection to enable, the CI as a required check on `main`), as a checklist;
+   branch protection to enable, `ci-ok` as the required check on `main`), as a checklist;
 4. a reminder that optimizer, security and writer run only on request, that a
    security assessment is best run once the application is complete, and that
    `/document` writes the software documentation (`docs/software/`) while the

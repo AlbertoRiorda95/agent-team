@@ -168,6 +168,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # the project's Python, when it pins one: pdoc imports the code with it
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        if: hashFiles('.python-version') != ''
+        with:
+          python-version-file: .python-version
       # the team's registry (ci/registry.env): read token from the secret, else the job token
       - run: ./ci/registry.sh login
         env:
@@ -181,3 +186,21 @@ jobs:
           path: reports/reference/
           if-no-files-found: ignore
           retention-days: 30
+
+  # The one check to require on `main` (branch protection): it sums up the jobs it
+  # needs. With a matrix build-test, or one job per package, list them all in
+  # `needs`: a check named after one package would block every PR that does not
+  # run it. A job skipped on purpose (a path filter) passes; a failed or cancelled
+  # one fails it.
+  ci-ok:
+    if: always()
+    needs: [build-test, static-analysis, sbom-licenses, ui, vulnerabilities]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac

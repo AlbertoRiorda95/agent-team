@@ -286,6 +286,28 @@ class AgentOwner(unittest.TestCase):
         self.assertIn("glab issue update 6 --label runner:codex", calls)
 
 
+class CiOk(unittest.TestCase):
+    """ci-ok is the check to require on main: it must wait for every job that has to pass."""
+
+    def setUp(self):
+        import yaml
+        with open(os.path.join(TEMPLATE, ".github", "workflows", "ci.yml")) as f:
+            self.jobs = yaml.safe_load(f)["jobs"]
+
+    def test_it_needs_the_jobs_that_gate_a_change(self):
+        needs = set(self.jobs["ci-ok"]["needs"])
+        self.assertEqual(needs, {"build-test", "static-analysis", "sbom-licenses", "ui", "vulnerabilities"})
+        self.assertTrue(needs <= set(self.jobs))
+
+    def test_it_runs_even_when_a_job_fails_and_fails_on_failure_or_cancel(self):
+        job = self.jobs["ci-ok"]
+        self.assertEqual(job["if"], "always()")
+        script = job["steps"][0]["run"]
+        for result in ("failure", "cancelled"):
+            self.assertIn(f'*" {result} "*', script)
+        self.assertNotIn("skipped", script)
+
+
 @unittest.skipUnless(SCHEMA, "check-jsonschema not installed")
 class GitHubFiles(unittest.TestCase):
     def test_dependabot(self):
