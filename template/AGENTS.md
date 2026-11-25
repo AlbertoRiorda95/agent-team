@@ -166,3 +166,7 @@ UI screens, workflows or CI files: read `docs/agents/ci.md`.
 - Small commits, messages in English, imperative mood.
 - Nobody pushes to `main`. Nobody merges. Nobody closes an issue.
 - If a requirement is ambiguous, stop and ask; do not guess.
+- Context is cost: every turn reads again everything already loaded. Open
+  only the files your task needs, read a `docs/agents/` file when a rule above
+  sends you there, and read a large file by the part you need (search it, a
+  range of lines), not whole.

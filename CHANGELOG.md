@@ -9,6 +9,9 @@ features, the major for changes that break existing projects.
 ## Unreleased
 
 ### Template
+- `AGENTS.md` has a rule on context: every turn reads again what is loaded, so
+  an agent opens only the files its task needs, reads a `docs/agents/` file
+  when a rule sends it there, and reads a large file by the part it needs.
 - The agent that starts a task is the only one that works on it until the
   merge: same role (folders, skills, hooks), same tool, same model. On GitHub
   a comment that starts with `/agent <request>` on the task's pull request, a
