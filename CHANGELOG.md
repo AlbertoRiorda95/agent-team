@@ -261,6 +261,13 @@ features, the major for changes that break existing projects.
   a `redocly.yaml`).
 
 ### Tests
+- `test_project_ci.py`: a project made from the template runs its own
+  `ci.yml` with act in Docker, on a small npm app: every job and `ci-ok` pass,
+  then a failing test fails `build-test` and `ci-ok`. No model and no token;
+  the `project-ci` job of `validate.yml` runs it.
+- `test_tools.py`: no CI job allows a shell or an interpreter alone (`Bash`,
+  `Bash(python3:*)`, `Bash(curl:*)`), and a command allowed with any argument
+  is one of a listed few, each with its reason.
 - `test_tools.py`: every hook with the JSON the tools send, Codex's rules with
   `codex execpolicy`, OpenCode's permissions as `opencode agent list` resolves
   them, the GitLab pipeline merged from its includes and checked against

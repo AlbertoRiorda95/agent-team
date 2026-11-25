@@ -92,6 +92,7 @@ python3 tests/test_scripts.py              # labels, spec-sync hook, skills scri
 python3 tests/test_sessions.py             # Claude Code, Codex, OpenCode sessions against a scripted model; custom scenario
 python3 tests/test_install.py              # the plugin installed from a marketplace and updated (claude CLI)
 python3 tests/test_ci_scripts.py           # install-scanners, scan, reference on sample projects (network, venv)
+python3 tests/test_project_ci.py           # a project's own ci.yml, run by act in Docker (ACT_BIN; network)
 python3 tests/test_litellm.py              # the LiteLLM gateway with Docker (LITELLM_LIVE=0 to skip)
 python3 tests/test_links.py                # external links of the documentation (network)
 python3 scripts/build_manual.py            # after editing docs/manual/*.md

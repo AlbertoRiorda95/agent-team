@@ -71,6 +71,29 @@ jobs:
       - name: External links of the documentation
         run: python3 tests/test_links.py
 
+  # A project made from the template runs its own ci.yml (act, in Docker): green
+  # with passing tests, ci-ok red with a failing one. No model, no token.
+  project-ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ACT_VERSION: v0.2.94
+      ACT_SHA256: 33e6748e3c07affb6855f19fb7a28bc6c344c1d0888fae0564e6d34d4a71915a
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: 24
+      - name: act, at the pinned version and checksum
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/act.tgz" "https://github.com/nektos/act/releases/download/$ACT_VERSION/act_Linux_x86_64.tar.gz"
+          echo "$ACT_SHA256  $RUNNER_TEMP/act.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/act.tgz" -C "$RUNNER_TEMP" act
+      - name: The project's CI, green then red
+        env:
+          ACT_BIN: ${{ runner.temp }}/act
+        run: python3 tests/test_project_ci.py
+
   # the hooks and scripts run on the users' computers too: macOS has bash 3.2 and BSD tools
   portability:
     runs-on: macos-latest
