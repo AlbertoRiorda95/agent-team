@@ -9,6 +9,12 @@ features, the major for changes that break existing projects.
 ## Unreleased
 
 ### Template
+- Setup walks the user through the platform steps (secrets, labels,
+  protection of `main` with `ci-ok`) one at a time, each with a check it runs
+  before the next (`gh secret list`, `gh label list`, the branch rules), and
+  what is left for later becomes the open items. A secret never passes
+  through the session: the user sets it from their own terminal, and one
+  pasted anyway is to be revoked.
 - `AGENTS.md` has a rule on context: every turn reads again what is loaded, so
   an agent opens only the files its task needs, reads a `docs/agents/` file
   when a rule sends it there, and reads a large file by the part it needs.

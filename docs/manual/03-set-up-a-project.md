@@ -58,8 +58,11 @@ branch and you merge it yourself (`git merge chore/agent-team-setup`).
    milestones and issues, after a dry run you approve. With `--to-issues`
    this happens with any tracker, the local one included
    ([After the setup](#after-the-setup)).
-9. **Report.** It ends with the open items, in the session: what only you
-   can do (secrets, labels, branch protection, required checks), the
+9. **Report.** It walks you through what only you can do on the platform
+   (secrets, labels, branch protection, required checks) one step at a time,
+   and checks each one before the next: `gh secret list` shows that a secret
+   exists, never its value, and you set secrets from your own terminal, never
+   in the session. What you leave for later becomes the open items, with the
    foundations as the first task, the next command to run. It then asks
    whether to delete `SETUP.md`, the setup procedure, which is no longer
    needed and would otherwise be read by every agent session.

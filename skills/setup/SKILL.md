@@ -79,9 +79,10 @@ design and, in an empty repository, the foundations spec.
    `.git/hooks/post-commit`, after checking that `.git/hooks/` has no hooks of
    the user's with those names.
 3. Offer to push and open a pull request, described with the sections of
-   `docs/agents/merge-requests.md` ("Merge requests that are not a task"). Then give the user the open items
-   from `SETUP.md` (secrets, labels, branch protection, required checks) as a
-   short checklist.
+   `docs/agents/merge-requests.md` ("Merge requests that are not a task"). Then go through the platform
+   steps of `SETUP.md` ("Platform steps, each with its check": secrets,
+   labels, branch protection, required checks), one at a time with their
+   check, and give what the user leaves for later as a short checklist.
 
 ## 6. With --to-issues
 

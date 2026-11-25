@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:edc419cef77673f024c9319e30cfc6a27c8bdd33293e5c01c5c45cd601438efe">
+<meta name="manual-source" content="sha256:2c21ebf0050a4d32265fb13e443c26d0135bbdf5f0ddf43e3bbfc366eaa15383">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -674,8 +674,11 @@ branch and you merge it yourself (<code>git merge chore/agent-team-setup</code>)
    milestones and issues, after a dry run you approve. With <code>--to-issues</code>
    this happens with any tracker, the local one included
    (<a href="#c03-after-the-setup">After the setup</a>).</li>
-<li><strong>Report.</strong> It ends with the open items, in the session: what only you
-   can do (secrets, labels, branch protection, required checks), the
+<li><strong>Report.</strong> It walks you through what only you can do on the platform
+   (secrets, labels, branch protection, required checks) one step at a time,
+   and checks each one before the next: <code>gh secret list</code> shows that a secret
+   exists, never its value, and you set secrets from your own terminal, never
+   in the session. What you leave for later becomes the open items, with the
    foundations as the first task, the next command to run. It then asks
    whether to delete <code>SETUP.md</code>, the setup procedure, which is no longer
    needed and would otherwise be read by every agent session.</li>

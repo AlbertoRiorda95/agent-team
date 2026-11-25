@@ -38,9 +38,14 @@ The setup has these parts:
    understood before moving on.
 4. **No edits until the summary is approved.** Collect all answers, show the
    complete plan of changes (file by file), get an explicit "yes", then edit.
-5. **Never write secrets.** API keys and tokens go into the platform's secrets
-   or into `infra/litellm/.env`, never into a tracked file. Only write the
-   *names* of the secrets.
+5. **Never write secrets, never see them.** API keys and tokens go into the
+   platform's secrets or into `infra/litellm/.env`, never into a tracked file.
+   Only write the *names* of the secrets. A secret never passes through this
+   session: the user sets it from their own terminal (`gh secret set NAME`,
+   `glab variable set NAME --masked`, which ask for the value without showing
+   it) or on the platform's settings page. Never ask for a value, never print
+   or read a file that holds one. If the user pastes one anyway, tell them to
+   revoke it and create a new one, then go on.
 6. **Keep the files consistent.** The same folder names, commands and roles
    appear in several files; the "Where each answer goes" table lists them all.
 
@@ -574,13 +579,34 @@ created earlier that are no longer in the plan. When a feature's spec becomes
 ready, its "Design:" issue is renamed into the task (one row) or into the
 feature issue with the tasks as sub-issues (several rows).
 
+## Platform steps, each with its check
+
+In the remote and custom scenarios, some steps need the user's hands on the
+platform. Go through them one at a time, after the checks above: say in one
+sentence what the step is for, give it as a numbered list (the exact page
+URL, the labels of the buttons and fields, what they should see when it
+worked), wait, then run its check. Go to the next step only when the check
+passes, or when the user decides to leave the step for later: it then goes
+into the open items of the report. The checks only read; the ones that
+create something (labels) run only on the user's yes.
+
+| Step | Check (GitHub) | Check (GitLab) |
+|---|---|---|
+| Secrets of the profile: the model keys or tokens (`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY`, provider keys), `REGISTRY_TOKEN` and the others the kept workflows name | `gh secret list`: every name is there (it shows names, never values) | `glab variable list`: every name is there, masked |
+| Labels | on the user's yes `./scripts/create-labels.sh`, then `gh label list --limit 200`: the `agent:` labels and `alignment-needed` | `glab label list`: `alignment-needed` |
+| Protection of `main`, `ci-ok` the required check, branches up to date before merging | `gh api repos/{owner}/{repo}/rules/branches/main` (rulesets) or `gh api repos/{owner}/{repo}/branches/main/protection` (classic): `ci-ok` among the required checks, strict policy on | `glab api projects/:id/protected_branches/main`: push and merge not open to everyone; "Pipelines must succeed" in the merge request settings |
+| The Claude GitHub app, the OpenCode app (if in the profile) | no API check: the first agent run shows it; say so | none |
+
+`ci-ok` can be required before it has ever run: GitHub accepts the name.
+The first pull request then shows whether it reports.
+
 ## Report to the user
 
 End with:
 1. the answers you used, in a short table;
 2. the files changed, created and deleted;
-3. what is still open (versions to pin, secrets to create, labels to run,
-   branch protection to enable, `ci-ok` as the required check on `main`), as a checklist;
+3. what is still open (versions to pin, and the platform steps the user left
+   for later, each with its check), as a checklist;
 4. a reminder that optimizer, security and writer run only on request, that a
    security assessment is best run once the application is complete, and that
    `/document` writes the software documentation (`docs/software/`) while the
