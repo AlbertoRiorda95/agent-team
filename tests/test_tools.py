@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The guardrails as the tools apply them: the hooks with the JSON the tools
 send, Codex's rules with `codex execpolicy`, OpenCode's permissions as
-`opencode agent list` resolves them, and the GitLab pipeline merged from its
-includes and checked against GitLab's schema.
+`opencode agent list` resolves them, the GitLab pipeline merged from its
+includes and checked against GitLab's schema, and the commands the CI jobs
+allow Claude Code to run without asking.
 
 The Codex, OpenCode and schema checks are skipped when their tool is missing
 (validate.yml installs them). Run: python3 tests/test_tools.py
@@ -292,6 +293,54 @@ SCHEMA = tool("CHECK_JSONSCHEMA_BIN", "check-jsonschema")
 
 
 @unittest.skipUnless(YAML, "PyYAML not installed")
+class AllowedTools(unittest.TestCase):
+    """No CI job allows a command that runs anything (a shell, an interpreter,
+    a download): one such entry makes the rest of the list pointless. A
+    command allowed with every argument (`Bash(npm:*)`) is in WIDE_OK, with
+    the reason it is needed; anything else names what it runs
+    (`Bash(python3 -m pytest:*)`, `Bash(python3 scripts/split-issue.py check:*)`)."""
+    RUNS_ANYTHING = {"bash", "sh", "zsh", "python", "python3", "perl", "ruby", "curl", "wget", "eval", "exec",
+                     "env", "sudo", "xargs", "source", "timeout", "nohup", "ssh", "nc", "docker", "uv", "uvx",
+                     "pipx", "deno", "bun"}
+    WIDE_OK = {
+        "git": "branches, commits, rebase and push are the task; the hooks block tags and force",
+        "npm": "the stack's install, build and test (CUSTOMIZE per stack)",
+        "npx": "the stack's tools (tsc, eslint, playwright) (CUSTOMIZE per stack)",
+        "node": "running the project's own scripts (CUSTOMIZE per stack)",
+        "ls": "reading the tree", "cat": "reading files (the hooks block .env and secrets/)",
+        "sed": "reading a range of lines", "mkdir": "new folders",
+    }
+
+    def grants(self):
+        files = [os.path.join(d, f) for d in (os.path.join(TEMPLATE, ".github", "workflows"),
+                                              os.path.join(TEMPLATE, ".gitlab", "ci"))
+                 for f in sorted(os.listdir(d)) if f.endswith(".yml")]
+        files.append(os.path.join(TEMPLATE, ".gitlab-ci.yml.example"))
+        for path in files:
+            text = open(path).read()
+            for m in re.finditer(r'(?:--allowedTools|TOOLS:)\s+["\']+([^"\']+)', text):
+                for entry in re.findall(r"[A-Za-z_]\w*(?:\([^)]*\))?", m.group(1).replace("${{ env.TOOLS }}", "")):
+                    yield os.path.relpath(path, TEMPLATE), entry
+
+    def test_the_lists_are_found(self):
+        self.assertGreater(len({f for f, _ in self.grants()}), 4)
+
+    def test_no_command_that_runs_anything(self):
+        for path, entry in self.grants():
+            with self.subTest(path=path, entry=entry):
+                self.assertNotEqual(entry, "Bash", "every command allowed: list them")
+                m = re.fullmatch(r"Bash\((.*)\)", entry)
+                if not m:
+                    continue
+                words = m.group(1).removesuffix("*").removesuffix(":").split()
+                if words[0] in self.RUNS_ANYTHING:
+                    self.assertTrue([w for w in words[1:] if not w.startswith("-")],
+                                    f"{entry} runs anything: allow what it runs, e.g. Bash({words[0]} -m pytest:*)")
+                if len(words) == 1:
+                    self.assertIn(words[0], self.WIDE_OK, f"{entry} allows every argument: name the subcommand, "
+                                  "or add it to WIDE_OK with the reason")
+
+
 class GitLabPipeline(unittest.TestCase):
     """The GitLab pipeline of a full profile, merged from its includes as GitLab does."""
 

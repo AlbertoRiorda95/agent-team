@@ -16,6 +16,8 @@
 # (docs/roles/team.md) does the whole issue, without subagents.
 # agent-team:end
 # agent-team:if harness_claude
+# CUSTOMIZE: --allowedTools has the stack's build and test commands (npm here),
+# the same as the TOOLS line of .github/workflows/agents.yml.
 claude:
   stage: ai
   image: node:24-alpine3.21
@@ -46,7 +48,7 @@ claude:
       roles must adapt, add the docs/alignment/ entry and the alignment-needed
       label to the MR. You run unattended: nobody replies during this job. Never stop to wait for approval; finish with an open MR, or explain in your final message exactly why you could not continue."
       --permission-mode acceptEdits
-      --allowedTools "Bash Read Edit Write mcp__gitlab"
+      --allowedTools "Read Write Edit Glob Grep mcp__gitlab Bash(git:*) Bash(npm:*) Bash(npx:*) Bash(node:*) Bash(ls:*) Bash(cat:*) Bash(sed:*) Bash(mkdir:*) Bash(glab mr create:*) Bash(glab mr update:*) Bash(glab mr view:*) Bash(glab mr list:*) Bash(glab mr diff:*) Bash(glab mr note:*) Bash(glab issue view:*) Bash(glab issue note:*) Bash(glab ci status:*)"
       --max-turns 30
       ${AI_FLOW_ROLE:+--agent "$AI_FLOW_ROLE"}
   # tokens and cost of this run, in the log and as the usage.jsonl artifact (scripts/usage.py)

@@ -9,6 +9,10 @@ features, the major for changes that break existing projects.
 ## Unreleased
 
 ### Template
+- The `claude` job on GitLab allows a list of commands, as on GitHub, instead
+  of every shell command (`Bash`). Setup fills the lists with the stack's
+  commands, each named by what it runs (`Bash(python3 -m pytest:*)`), never a
+  shell or an interpreter alone; a test of the plugin fails on one.
 - Setup walks the user through the platform steps (secrets, labels,
   protection of `main` with `ci-ok`) one at a time, each with a check it runs
   before the next (`gh secret list`, `gh label list`, the branch rules), and

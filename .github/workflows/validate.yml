@@ -50,7 +50,7 @@ jobs:
         run: bash tests/test_template_sync.sh
       - name: Upgrade from the released version
         run: python3 tests/test_upgrade.py
-      - name: Guardrails (hooks, Codex rules, OpenCode permissions, GitLab pipeline)
+      - name: Guardrails (hooks, Codex rules, OpenCode permissions, GitLab pipeline, commands allowed in CI)
         run: python3 tests/test_tools.py
       - name: Package registry (offline, and live against Verdaccio, pypiserver, Reposilite, conan_server)
         run: python3 tests/test_registry.py
