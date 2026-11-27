@@ -605,6 +605,20 @@ would block every PR that does not touch it, and the plain `build-test` GitHub
 suggests never runs. On GitLab, protect `main` and require the
 pipeline to pass.
 
+Security stays current after the merge too. Every week the CI scans `main`
+again (static analysis, SBOM, vulnerabilities, secrets), without the build
+and the tests: a vulnerability published after the merge fails it, and the
+`security-alert` job opens an issue with the `security-scan` label, or adds
+a note to the open one. You turn its findings into tasks for the roles that
+own the code and close it when they are merged. On GitHub the schedule is in
+`ci.yml`; on GitLab create a weekly pipeline schedule on the default branch
+(the setup asks), and the issue needs `GITLAB_ACCESS_TOKEN` (without it,
+GitLab's email of the failed pipeline is the alert). Dependabot proposes the
+updates of the actions and of the stack's dependencies every week. The
+agents follow the current version of their references (OWASP ASVS and Top
+10, the CWE Top 25, the framework's security guide), not what they remember,
+and name it in the merge request.
+
 You merge. The merge closes the task's issue on GitHub and GitLab (close it
 yourself on the other trackers): that frees the role's slot, and the tasks
 that depend on it can start. A feature issue (the parent of a spec's tasks)

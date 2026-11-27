@@ -94,7 +94,7 @@ class CreateLabels(unittest.TestCase):
         got = self.labels({"ci": "github", "tracker": "github",
                            "features": ["ci-agents", "dispatch", "split", "team-tasks"]})
         roles = {f"agent:{r}" for r in ("designer", "frontend", "backend", "optimizer", "devops", "security", "writer")}
-        self.assertEqual(got, roles | {"agent:team", "agent:split", "hold", "alignment-needed", "request", "ai-review",
+        self.assertEqual(got, roles | {"agent:team", "agent:split", "hold", "alignment-needed", "request", "ai-review", "security-scan",
                                        "runner:claude", "runner:opencode", "runner:codex"})
 
     def test_only_the_roles_of_the_project(self):
@@ -306,6 +306,40 @@ class CiOk(unittest.TestCase):
         for result in ("failure", "cancelled"):
             self.assertIn(f'*" {result} "*', script)
         self.assertNotIn("skipped", script)
+
+
+class WeeklyScan(unittest.TestCase):
+    """Every week the CI scans main again, without the build and the tests, and a
+    failure reaches an issue on both platforms."""
+
+    def load(self, *path):
+        import yaml
+        with open(os.path.join(TEMPLATE, *path)) as f:
+            return yaml.safe_load(f)
+
+    def test_github(self):
+        wf = self.load(".github", "workflows", "ci.yml")
+        self.assertTrue(wf[True]["schedule"][0]["cron"])           # PyYAML reads the key `on` as True
+        jobs = wf["jobs"]
+        for job in ("build-test", "ui", "reference-docs"):
+            self.assertEqual(jobs[job]["if"], "github.event_name != 'schedule'", job)
+        for job in ("static-analysis", "sbom-licenses", "vulnerabilities"):
+            self.assertNotIn("if", jobs[job], job)
+        alert = jobs["security-alert"]
+        self.assertEqual(set(alert["needs"]), {"static-analysis", "sbom-licenses", "vulnerabilities"})
+        self.assertEqual(alert["if"], "always() && github.event_name == 'schedule'")
+        self.assertEqual(alert["permissions"], {"issues": "write"})
+        self.assertIn("event_name", wf["concurrency"]["group"])   # a push to main never cancels it
+
+    def test_gitlab(self):
+        ci = self.load(".gitlab", "ci", "ci.yml")
+        for job in ("build", "test", "reference-docs"):
+            self.assertIn(".not-weekly", ci[job]["extends"], job)
+        self.assertIn('$CI_PIPELINE_SOURCE == "schedule"', ci["ui"]["rules"][0]["if"])
+        alert = ci["security-alert"]
+        self.assertEqual(alert["stage"], ".post")
+        self.assertEqual(alert["rules"], [{"if": '$CI_PIPELINE_SOURCE == "schedule" && $GITLAB_ACCESS_TOKEN',
+                                           "when": "on_failure"}])
 
 
 @unittest.skipUnless(SCHEMA, "check-jsonschema not installed")

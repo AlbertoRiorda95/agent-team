@@ -6,6 +6,13 @@ misconfigurations (`ci/scan.sh`).
 - A red CI is part of your task: fix the cause, never weaken the check. Do not
   edit `ci/scanners.env`, skip a test or add an ignore rule without the user's
   explicit approval in the MR.
+- Weekly scan: the CI scans `main` again every week (static analysis, SBOM,
+  vulnerabilities, secrets), so a vulnerability published after the merge is
+  found without waiting for the next MR. A failure opens an issue with the
+  `security-scan` label, or adds a note to the open one. That issue is not a
+  task: the lead (or the user) turns each finding into a task for the role
+  that owns the code, usually a dependency update or a code fix. The fix
+  goes through a normal MR; the `security-scan` issue is closed by the user.
 - Static analysis: semgrep fails the MR on the findings your change
   introduces (details in `semgrep.txt`, artifact `static-analysis`). Fix the
   code. If you think a finding is a false positive, do not suppress it

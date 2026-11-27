@@ -9,6 +9,15 @@ features, the major for changes that break existing projects.
 ## Unreleased
 
 ### Template
+- Security stays current after the merge: the CI scans `main` again every
+  week (static analysis, SBOM, vulnerabilities, secrets, without the build
+  and the tests), and a failure opens an issue with the `security-scan`
+  label, or a note on the open one (`security-alert` job; on GitLab it needs
+  `GITLAB_ACCESS_TOKEN`). Dependabot also updates the stack's dependencies.
+  `AGENTS.md` has a "Security stays current" section: security updates are
+  normal tasks, scanner versions never go down, and the agents follow the
+  current version of OWASP ASVS and Top 10, the CWE Top 25 and the
+  framework's guide, named in the MR; the security role checks them first.
 - The `claude` job on GitLab allows a list of commands, as on GitHub, instead
   of every shell command (`Bash`). Setup fills the lists with the stack's
   commands, each named by what it runs (`Bash(python3 -m pytest:*)`), never a
@@ -300,6 +309,12 @@ features, the major for changes that break existing projects.
   script, profiles and project scripts on macOS too.
 
 ### Upgrade notes
+- Weekly security scan: on GitHub nothing to do (`ci.yml` has the schedule;
+  run `./scripts/create-labels.sh` for `security-scan`, or the first failure
+  creates it), and turn on Dependabot alerts and security updates in the
+  repository settings. On GitLab create a weekly pipeline schedule on the
+  default branch (Build > Pipeline schedules). In `.github/dependabot.yml` set
+  the stack's ecosystem in the new entry (npm by default).
 - `/agent` replaces `@claude` for iterating on an agent's pull request, and
   `@claude` no longer changes a task's pull request. Run
   `./scripts/create-labels.sh` for the `runner:` labels (the first run creates

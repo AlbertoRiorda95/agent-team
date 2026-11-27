@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:2c21ebf0050a4d32265fb13e443c26d0135bbdf5f0ddf43e3bbfc366eaa15383">
+<meta name="manual-source" content="sha256:9cf2902230c82442885981678ba01464cba83396c87cab5e78207c8bcf3dbf81">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1557,6 +1557,19 @@ them to the <code>needs</code> of <code>ci-ok</code> (setup does it): a check na
 would block every PR that does not touch it, and the plain <code>build-test</code> GitHub
 suggests never runs. On GitLab, protect <code>main</code> and require the
 pipeline to pass.</p>
+<p>Security stays current after the merge too. Every week the CI scans <code>main</code>
+again (static analysis, SBOM, vulnerabilities, secrets), without the build
+and the tests: a vulnerability published after the merge fails it, and the
+<code>security-alert</code> job opens an issue with the <code>security-scan</code> label, or adds
+a note to the open one. You turn its findings into tasks for the roles that
+own the code and close it when they are merged. On GitHub the schedule is in
+<code>ci.yml</code>; on GitLab create a weekly pipeline schedule on the default branch
+(the setup asks), and the issue needs <code>GITLAB_ACCESS_TOKEN</code> (without it,
+GitLab's email of the failed pipeline is the alert). Dependabot proposes the
+updates of the actions and of the stack's dependencies every week. The
+agents follow the current version of their references (OWASP ASVS and Top
+10, the CWE Top 25, the framework's security guide), not what they remember,
+and name it in the merge request.</p>
 <p>You merge. The merge closes the task's issue on GitHub and GitLab (close it
 yourself on the other trackers): that frees the role's slot, and the tasks
 that depend on it can start. A feature issue (the parent of a spec's tasks)

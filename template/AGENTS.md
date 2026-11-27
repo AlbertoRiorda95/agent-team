@@ -162,6 +162,20 @@ edits to `ci/scanners.env`, skipped tests or ignore rules without the
 user's approval in the MR). When a check fails, or when you touch tests,
 UI screens, workflows or CI files: read `docs/agents/ci.md`.
 
+## Security stays current
+- Dependencies, actions and scanners are kept up to date, never frozen: a
+  security update (Dependabot's, or one the weekly scan asks for) is a normal
+  task. A version in `ci/scanners.env` moves with the template upgrade or a
+  devops task, never down.
+- What is secure comes from the current version of the reference, not from
+  memory: OWASP ASVS and Top 10, the CWE Top 25, the security guide of the
+  framework in use. When a task touches authentication, permissions,
+  secrets, input handling or cryptography, check the current version if you
+  can reach the web and name it in the MR; if you cannot, say which version
+  you followed.
+- The CI scans `main` again every week; a failure opens a `security-scan`
+  issue (`docs/agents/ci.md`).
+
 ## Rules for everyone
 - Small commits, messages in English, imperative mood.
 - Nobody pushes to `main`. Nobody merges. Nobody closes an issue.

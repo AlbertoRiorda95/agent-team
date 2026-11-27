@@ -360,7 +360,7 @@ skill adds its description to every session.
 |---|---|
 | Profile (do this first) | write `.agent-team/config.json`; run `python3 scripts/agent-team.py prune --dry-run`, show the list, then `python3 scripts/agent-team.py prune` (add `--yes` when there is no `.agent-team/manifest.json`, that is in a plain copy of the template). The rows below then apply only to the files that remain |
 | Project name, description | `AGENTS.md` (title), `README.md` (title and first paragraph: rewrite it for the project) |
-| Stack | `AGENTS.md` → `## Stack` |
+| Stack | `AGENTS.md` → `## Stack`; `.github/dependabot.yml` (the stack's ecosystem and folder, one entry per package folder) |
 | Commands | `AGENTS.md` → `## Commands`; `docs/roles/frontend.md` (lint/test line); `scripts/hooks/gate-test.sh` (test command); `scripts/hooks/lint-frontend.sh` (file extensions and single-file linter); `.gitlab-ci.yml.example` (image, install steps) |
 | Folder layout | `AGENTS.md` → `## How work is delegated`; `docs/roles/*.md` → `## Boundaries` of each role; `.github/CODEOWNERS`; `.claude/settings.json` → `Read(...)` deny rules for secret paths |
 | Token location | `docs/roles/designer.md`, `docs/roles/frontend.md`, `.claude/skills/design-system/SKILL.md` |
@@ -595,6 +595,7 @@ create something (labels) run only on the user's yes.
 | Secrets of the profile: the model keys or tokens (`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY`, provider keys), `REGISTRY_TOKEN` and the others the kept workflows name | `gh secret list`: every name is there (it shows names, never values) | `glab variable list`: every name is there, masked |
 | Labels | on the user's yes `./scripts/create-labels.sh`, then `gh label list --limit 200`: the `agent:` labels and `alignment-needed` | `glab label list`: `alignment-needed` |
 | Protection of `main`, `ci-ok` the required check, branches up to date before merging | `gh api repos/{owner}/{repo}/rules/branches/main` (rulesets) or `gh api repos/{owner}/{repo}/branches/main/protection` (classic): `ci-ok` among the required checks, strict policy on | `glab api projects/:id/protected_branches/main`: push and merge not open to everyone; "Pipelines must succeed" in the merge request settings |
+| Weekly security scan, and Dependabot security updates | in `ci.yml` already (`schedule`): nothing to create. Ask the user to turn on Settings > Code security > Dependabot alerts and security updates; check `gh api repos/{owner}/{repo}/vulnerability-alerts` (204: on) | a pipeline schedule on the default branch, weekly (Build > Pipeline schedules, for example `17 6 * * 1`): `glab schedule list` shows it, active |
 | The Claude GitHub app, the OpenCode app (if in the profile) | no API check: the first agent run shows it; say so | none |
 
 `ci-ok` can be required before it has ever run: GitHub accepts the name.
