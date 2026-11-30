@@ -16,6 +16,12 @@ import sys
 import tempfile
 import unittest
 
+try:
+    import yaml  # noqa: F401  (the workflow checks; macOS runners have no PyYAML)
+    HAS_YAML = True
+except ImportError:
+    HAS_YAML = False
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TEMPLATE = os.path.join(ROOT, "template")
 sys.path.insert(0, os.path.join(TEMPLATE, "scripts"))
@@ -330,6 +336,7 @@ class PrSections(unittest.TestCase):
             self.assertIn(f"**{s}**", text)
 
 
+@unittest.skipUnless(HAS_YAML, "PyYAML not installed")
 class CiOk(unittest.TestCase):
     """ci-ok is the check to require on main: it must wait for every job that has to pass."""
 
@@ -352,6 +359,7 @@ class CiOk(unittest.TestCase):
         self.assertNotIn("skipped", script)
 
 
+@unittest.skipUnless(HAS_YAML, "PyYAML not installed")
 class WeeklyScan(unittest.TestCase):
     """Every week the CI scans main again, without the build and the tests, and a
     failure reaches an issue on both platforms."""
