@@ -19,6 +19,11 @@ misconfigurations (`ci/scan.sh`).
   yourself: explain it in the MR under `## Static analysis` and let the user
   decide. A `nosemgrep: <rule-id>` comment, with the reason next to it, only
   with the user's approval.
+- Workflow files in GitHub Actions: the token of an agent run cannot push
+  changes under `.github/workflows/`. When the task needs one, do not commit
+  it: put the diff in the MR description under `## Workflow patch (apply by
+  hand)` as a ```` ```diff ```` block, list it in Not done, and say which checks
+  stay red until the user applies it.
 - Workflow files: after editing anything in `.github/workflows/`, run
   `actionlint` (the `Workflow lint` check runs it on every PR). A job-level `if`
   can use only the `github`, `needs`, `vars`, `inputs` and `matrix` contexts:
@@ -31,7 +36,8 @@ misconfigurations (`ci/scan.sh`).
   orchestrator), wait for the checks after opening the MR (`gh pr checks
   --watch`, or `glab ci status` until the pipeline ends), fix what fails and
   push again. Agents that run inside CI jobs do not wait: the user or the
-  orchestrator sends the failures back.
+  orchestrator sends the failures back (`/agent`), so an MR usually needs one
+  or two requests before its CI is green.
 - The `reference-docs` job builds the reference from the code with
   `ci/reference.sh`; if it fails, the code or the generator's configuration is
   at fault (a missing doc comment is not a failure). Never write the reference

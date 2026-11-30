@@ -207,6 +207,8 @@ elif a[:2] == ["pr", "list"]:
     for num, p in st["prs"].items():
         if any(c["number"] == n for c in p["closingIssuesReferences"]):
             print(num, p["headRefName"]); break
+elif a[0] == "api" and "/collaborators/" in a[1]:
+    print(st.get("perm", {}).get(a[1].split("/collaborators/")[1].split("/")[0], "read"))
 elif a[:2] == ["issue", "view"] and "--output" in a:
     print(json.dumps({"labels": labels(a[2])}))
 elif a[:2] == ["issue", "view"]:
@@ -262,6 +264,23 @@ class AgentOwner(unittest.TestCase):
         rc, out, log, _ = self.owner(state, "github", EVENT="issue_comment", NUMBER="5", IS_PR="false")
         self.assertEqual((out["pr"], out["branch"]), ("9", "feat/5-guide"), log)
 
+    def test_a_pull_request_without_closes_reaches_the_issue_of_its_branch(self):
+        state = {"issues": {"125": ["agent:frontend", "runner:claude"]},
+                 "prs": {"131": {"headRefName": "frontend/125-config-form", "isCrossRepository": False,
+                                 "closingIssuesReferences": []}}}
+        rc, out, log, _ = self.owner(state, "github", EVENT="issue_comment", NUMBER="131", IS_PR="true")
+        self.assertEqual((rc, out.get("role"), out.get("issue")), (0, "frontend", "125"), log)
+
+    def test_an_issue_opened_by_an_app_needs_a_writer_to_label_it(self):
+        state = {"issues": {"62": ["agent:devops"]}, "prs": {}, "perm": {"alberto": "admin"}}
+        env = dict(EVENT="issues", NUMBER="62", LABEL="agent:devops", CHECK_SENDER="1", AUTHOR="claude[bot]",
+                   GH_REPO="o/r")
+        rc, out, log, _ = self.owner(state, "github", SENDER="alberto", **env)
+        self.assertEqual((rc, out.get("role")), (0, "devops"), log)
+        rc, out, log, _ = self.owner(state, "github", SENDER="someone", **env)
+        self.assertNotIn("role", out, log)
+        self.assertIn("cannot write to the repository", out["why"])
+
     def test_nobody_owns_it(self):
         prs = {"9": {"headRefName": "fix", "isCrossRepository": False, "closingIssuesReferences": []},
                "10": {"headRefName": "x", "isCrossRepository": True, "closingIssuesReferences": [{"number": 5}]}}
@@ -284,6 +303,31 @@ class AgentOwner(unittest.TestCase):
         rc, _, log, calls = self.owner(state, "gitlab", "codex", TASK_ID="6")
         self.assertEqual((rc, log.strip()), (0, "backend"))
         self.assertIn("glab issue update 6 --label runner:codex", calls)
+
+
+class PrSections(unittest.TestCase):
+    """ci/pr-sections.sh names the sections of docs/agents/merge-requests.md a description lacks."""
+
+    def run_it(self, body, issue="12"):
+        r = subprocess.run(["bash", os.path.join(TEMPLATE, "ci", "pr-sections.sh"), "-", issue], input=body,
+                           capture_output=True, text=True)
+        return r.returncode, r.stdout.split("\n")[:-1]
+
+    def test_complete(self):
+        body = ("## Summary\nx\n## Evidence\nx\n**Merge danger**: two-way\n## Not done\n### Reviewer checks\n"
+                "## Alignment impact\nnone\n## Dependencies\nnone\n\nCloses #12\n")
+        self.assertEqual(self.run_it(body), (0, []))
+
+    def test_missing(self):
+        rc, missing = self.run_it("## Summary\nCloses #3\n")
+        self.assertEqual(rc, 1)
+        self.assertEqual(missing, ["Evidence", "Merge danger", "Not done", "Reviewer checks", "Alignment impact",
+                                   "Dependencies", "Closes #12"])
+
+    def test_the_merge_request_sections_are_the_checked_ones(self):
+        text = open(os.path.join(TEMPLATE, "docs", "agents", "merge-requests.md")).read()
+        for s in ("Summary", "Evidence", "Merge danger", "Not done", "Reviewer checks", "Alignment impact", "Dependencies"):
+            self.assertIn(f"**{s}**", text)
 
 
 class CiOk(unittest.TestCase):

@@ -64,3 +64,8 @@ final message. One entry per finding, most severe first:
 End with what you did not test and why. The fixes become separate tasks for
 the owning roles; once they are merged, the user can ask you to re-test only
 those findings.
+
+`docs/security/` is not committed (a report holds working exploits). In a
+GitHub Actions run the report is kept as the `security-report` artifact of
+the run: end with a comment on the issue that summarizes the findings by
+owning role and names the artifact, and open no pull request.

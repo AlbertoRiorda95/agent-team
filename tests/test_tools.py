@@ -309,6 +309,9 @@ class AllowedTools(unittest.TestCase):
         "node": "running the project's own scripts (CUSTOMIZE per stack)",
         "ls": "reading the tree", "cat": "reading files (the hooks block .env and secrets/)",
         "sed": "reading a range of lines", "mkdir": "new folders",
+        "head": "reading the start of a file or of an output", "tail": "reading the end of a log",
+        "grep": "searching files and outputs (the hooks block .env and secrets/)", "wc": "counting lines",
+        "echo": "printing text: it runs nothing",
     }
 
     def grants(self):
