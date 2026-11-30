@@ -51,6 +51,11 @@ class FakeGitHub:
         if a[:3] == ["gh", "issue", "comment"]:
             self.comments.setdefault(int(a[3]), []).append({"body": inp, "login": "alberto", "type": "User"})
             return P()
+        if a[:3] == ["gh", "issue", "close"]:
+            self.close(int(a[3]), a[a.index("--reason") + 1].replace(" ", "_") if "--reason" in a else "completed")
+            if "--comment" in a:
+                self.comments.setdefault(int(a[3]), []).append({"body": a[a.index("--comment") + 1], "login": "alberto", "type": "User"})
+            return P()
         if a[:3] == ["gh", "issue", "edit"]:
             i = self.issues[int(a[3])]
             if "--add-label" in a:

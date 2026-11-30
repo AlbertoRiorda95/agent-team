@@ -227,6 +227,17 @@ class TrackerFlow(unittest.TestCase):
         rc, out = call("split-issue.py", "create", parent.number)
         self.assertIn("0 issue(s) created", out)
 
+        # every sub-issue closed: dispatch lists the parent and, where the tracker can, closes it
+        for k in (api, ui):                          # the blocker first: Redmine refuses to close a blocked issue
+            sc.close(k)
+        rc, out = call("dispatch.py")
+        self.assertIn("Every sub-issue closed", out, out)
+        self.assertIn(parent.id, out.split("Every sub-issue closed")[1], out)
+        rc, out = call("dispatch.py", "--apply")
+        self.assertEqual(rc, 0, out)
+        if sc.name == "github":
+            self.assertFalse(trk().get(parent.ref).open)
+
     def run_cross_issue(self, sc):
         """Two hand-written issues: the frontend task of the second waits for the backend task of the first."""
         json.dump(sc.cfg, open(".agent-team/config.json", "w"))
@@ -304,6 +315,14 @@ class TrackerFlow(unittest.TestCase):
 
         rc, out = call("create-issues.py")
         self.assertIn("0 issue(s) and 0 milestone(s) created, 0 Design: issue(s)", out)
+        # on a branch without the specs (a design branch made before their merge): no Design: again
+        for f in ("shell", "auth"):
+            os.rename(f"docs/design/{f}.md", f"{f}.md.away")
+        rc, out = call("create-issues.py", "--dry-run")
+        self.assertNotIn("create        Design:", out)
+        self.assertRegex(out, r"skipped Design: shell \(M1 Studio\): \S+ comes from docs/design/shell\.md")
+        for f in ("shell", "auth"):
+            os.rename(f"{f}.md.away", f"docs/design/{f}.md")
         rc, out = call("dispatch.py")
         self.assertNotIn("Issues without a role", out)
         self.assertIn("Login endpoint", out)
@@ -524,13 +543,29 @@ class Units(unittest.TestCase):
         task = "## Task\nx\n\nTo start it: add `agent:backend`."
         design = [core.Issue(n, f"#{n}", f"Design: f{n} ({m})", milestone=f"{m} · x") for n, m in ((1, "M0"), (2, "M6"))]
         label, _, start, _, _ = d.plan(design, core.Tracker({}), 1, 3)
-        self.assertEqual((label, start), ("no task issues", []))
-        self.assertIn("M0 (1), M6 (1)", d.not_tasks(design, label)[0])
-        # M6 has a task, M0 only a design issue: the plan says M0 is not designed yet
+        self.assertEqual((label, start), ("milestone M0 · x", []))
+        self.assertIn("M0 (1)", d.not_tasks(design, label)[0])   # up to the milestone in scope
+        # M6 has a task, M0 only a design issue: the plan stops at M0, which is not designed yet
         issues = design + [core.Issue(3, "#3", "Task", task, milestone="M6 · x")]
-        label, _, start, _, _ = d.plan(issues, core.Tracker({}), 1, 3)
-        self.assertEqual(label, "milestone M6 · x")
+        label, _, start, _, skipped = d.plan(issues, core.Tracker({}), 1, 3)
+        self.assertEqual((label, start), ("milestone M0 · x", []))
+        self.assertEqual([i.number for i, _ in skipped], ["1"])
+        self.assertIn("design it first", skipped[0][1])
         self.assertIn("M0 (1)", d.not_tasks(issues, label)[0])
+        # with the milestone named, or once M0's design issue is closed, M6 starts
+        self.assertEqual(len(d.plan(issues, core.Tracker({}), 1, 3, milestone="M6")[2]), 1)
+        design[0].open = False
+        self.assertEqual(d.plan(issues, core.Tracker({}), 1, 3)[0], "milestone M6 · x")
+
+    def test_dispatch_requests_take_no_slot(self):
+        d = script("dispatch.py")
+        mk = lambda n, labels=(), role="backend": core.Issue(  # noqa: E731
+            n, f"#{n}", f"t{n}", f"## Task\nx\n\nTo start it: add `agent:{role}`.", labels=list(labels),
+            milestone="M1 · x")
+        # an open request of backend and an open security run: the backend task still starts
+        issues = [mk(1, ["agent:backend", "request"]), mk(2, ["agent:security"], "security"), mk(3)]
+        _, running, start, _, _ = d.plan(issues, core.Tracker({}), 1, 1)
+        self.assertEqual((running, [i.number for i, _ in start]), ([], ["3"]))
 
     def test_dispatch_slots_per_service(self):
         d = script("dispatch.py")
