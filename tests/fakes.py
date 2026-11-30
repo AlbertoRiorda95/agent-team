@@ -51,6 +51,11 @@ class FakeGitHub:
         if a[:3] == ["gh", "issue", "comment"]:
             self.comments.setdefault(int(a[3]), []).append({"body": inp, "login": "alberto", "type": "User"})
             return P()
+        if a[:3] == ["gh", "issue", "close"]:
+            self.close(int(a[3]), a[a.index("--reason") + 1].replace(" ", "_") if "--reason" in a else "completed")
+            if "--comment" in a:
+                self.comments.setdefault(int(a[3]), []).append({"body": a[a.index("--comment") + 1], "login": "alberto", "type": "User"})
+            return P()
         if a[:3] == ["gh", "issue", "edit"]:
             i = self.issues[int(a[3])]
             if "--add-label" in a:
@@ -81,10 +86,16 @@ class FakeGitHub:
         n, sub = int(m.group(1)), m.group(2)
         if sub == "":
             if method == "PATCH":
-                self.issues[n]["milestone"] = int(f["milestone"])
+                if "milestone" in f:
+                    self.issues[n]["milestone"] = int(f["milestone"])
+                for k in ("title", "body"):
+                    if k in f:
+                        self.issues[n][k] = f[k]
                 return P("{}")
             if "--jq" in args and args[args.index("--jq") + 1] == ".id":
                 return P(str(self.issues[n]["id"]))
+            if n not in self.issues:
+                return P("", 1, "gh: Not Found (HTTP 404)")
             return P(json.dumps(self.view(self.issues[n], rest=True)))
         if sub == "/sub_issues":
             if method == "POST":
@@ -118,7 +129,8 @@ class FakeJira:
         self.issues[key] = {"key": key, "fields": {
             "summary": summary, "description": description, "status": {"statusCategory": {"key": "new"}},
             "resolution": None, "labels": [], "fixVersions": [version] if version else [],
-            "parent": {"key": parent} if parent else None, "issuelinks": [], "creator": {"displayName": "Alberto"}}}
+            "parent": {"key": parent} if parent else None, "issuelinks": [], "creator": {"displayName": "Alberto"},
+            "issuetype": {"name": "Subtask" if parent else "Task", "subtask": bool(parent)}}}
         return key
 
     def done(self, key, resolution="Done"):
@@ -168,8 +180,9 @@ class FakeJira:
             if com:
                 return {"comments": self.comments.get(key, [])}
             if method == "PUT":
-                upd = body["update"]
+                upd = body.get("update", {})
                 f = self.issues[key]["fields"]
+                f.update(body.get("fields", {}))
                 for op in upd.get("fixVersions", []):
                     f["fixVersions"].append(next(v for v in self.versions if v["id"] == op["add"]["id"]))
                 for op in upd.get("labels", []):
@@ -178,6 +191,9 @@ class FakeJira:
                     elif op["remove"] in f["labels"]:
                         f["labels"].remove(op["remove"])
                 return None
+            if key not in self.issues:
+                from agentteam import core
+                raise core.TrackerError(f"{method} {url}: HTTP 404 Issue does not exist")
             return self.issues[key]
         raise AssertionError(f"unexpected {method} {url}")
 
@@ -198,7 +214,7 @@ class FakeRedmine:
 
     def add(self, subject, description="", parent=None, version=None):
         self.n += 1
-        self.issues[self.n] = {"id": self.n, "subject": subject, "description": description,
+        self.issues[self.n] = {"id": self.n, "subject": subject, "description": description.replace("\n", "\r\n"),
                                "status": {"id": 1, "name": "New"}, "fixed_version": version,
                                "parent": {"id": parent} if parent else None, "author": {"name": "Alberto"}, "journals": []}
         return self.n
@@ -250,6 +266,9 @@ class FakeRedmine:
                     i["journals"].append({"notes": upd["notes"], "user": {"id": 7, "name": "Alberto"}})
                 if "parent_issue_id" in upd:
                     i["parent"] = {"id": upd["parent_issue_id"]} if upd["parent_issue_id"] else None
+                for k in ("subject", "description"):     # Redmine stores the text with \r\n, as the real one
+                    if k in upd:
+                        i[k] = upd[k].replace("\n", "\r\n") if k == "description" else upd[k]
                 return None
             issue = dict(self.issues[n])
             if "relations" in q.get("include", ""):
@@ -314,6 +333,9 @@ class FakeLinear:
                 i["projectMilestone"] = inp["projectMilestoneId"]
             if "parentId" in inp:
                 i["parent"] = inp["parentId"]
+            for k in ("title", "description"):
+                if k in inp:
+                    i[k] = inp[k]
             i["labels"] = sorted(set(i["labels"] + inp.get("addedLabelIds", [])) - set(inp.get("removedLabelIds", [])))
             return {"data": {"issueUpdate": {"success": True}}}
         if "issueRelationCreate" in qy:
@@ -402,6 +424,9 @@ class FakeGitLab:
             if method == "PUT":
                 if "milestone_id" in f:
                     i["milestone"] = int(f["milestone_id"])
+                for k in ("title", "description"):
+                    if k in f:
+                        i[k] = f[k]
                 if "add_labels" in f:
                     i["labels"] = sorted(set(i["labels"] + [f["add_labels"]]))
                 if "remove_labels" in f:

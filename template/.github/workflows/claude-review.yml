@@ -28,18 +28,40 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
         with:
           fetch-depth: 1
+      - name: Claude credentials
+        env:
+          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: '[ -n "$KEY$TOKEN" ] || { echo "::error::Set the ANTHROPIC_API_KEY or the CLAUDE_CODE_OAUTH_TOKEN secret (manual, chapter 6, Set up once)"; exit 1; }'
       - uses: anthropics/claude-code-action@f27be6b65a4652f08a2ba3cff79114829b588967  # v1.0.252
+        id: claude
         env:
           # In CI everything runs in the foreground: background subagents or commands are lost when the run ends.
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           # Compact at 200K tokens instead of near the 1M window: every turn re-reads the context.
           CLAUDE_CODE_AUTO_COMPACT_WINDOW: "200000"
         with:
+          # One of the two secrets: the API key, or a subscription token (claude setup-token)
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           plugin_marketplaces: "https://github.com/anthropics/claude-code.git"
           plugins: "code-review@claude-code-plugins"
           prompt: "/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
           claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment"'
+      # Tokens and cost of this run: in the job summary, and as the usage artifact (scripts/usage.py).
+      - name: Usage
+        if: always()
+        env:
+          RESULT: ${{ steps.claude.outputs.execution_file }}
+          TITLE: review (standards) #${{ github.event.pull_request.number }}
+        run: python3 scripts/usage.py claude-result "$RESULT" --title "$TITLE" --json "$RUNNER_TEMP/usage.jsonl"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: usage-${{ github.job }}
+          path: ${{ runner.temp }}/usage.jsonl
+          if-no-files-found: ignore
+          retention-days: 90
 
   spec:
     if: github.event.label.name == 'ai-review'
@@ -54,13 +76,21 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
         with:
           fetch-depth: 1
+      - name: Claude credentials
+        env:
+          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: '[ -n "$KEY$TOKEN" ] || { echo "::error::Set the ANTHROPIC_API_KEY or the CLAUDE_CODE_OAUTH_TOKEN secret (manual, chapter 6, Set up once)"; exit 1; }'
       - uses: anthropics/claude-code-action@f27be6b65a4652f08a2ba3cff79114829b588967  # v1.0.252
+        id: claude
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           # Compact at 200K tokens instead of near the 1M window: every turn re-reads the context.
           CLAUDE_CODE_AUTO_COMPACT_WINDOW: "200000"
         with:
+          # One of the two secrets: the API key, or a subscription token (claude setup-token)
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
             Review pull request #${{ github.event.pull_request.number }} against what it
             was asked to do. You change nothing and you do not approve.
@@ -77,6 +107,19 @@ jobs:
                under 400 words. Without an issue or a spec, say so in the comment.
             You are running unattended: never wait for a reply.
           claude_args: >-
-            --max-turns 15
             --model claude-sonnet-5-5
             --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*),Bash(gh pr comment:*)"
+      # Tokens and cost of this run: in the job summary, and as the usage artifact (scripts/usage.py).
+      - name: Usage
+        if: always()
+        env:
+          RESULT: ${{ steps.claude.outputs.execution_file }}
+          TITLE: review (spec) #${{ github.event.pull_request.number }}
+        run: python3 scripts/usage.py claude-result "$RESULT" --title "$TITLE" --json "$RUNNER_TEMP/usage.jsonl"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: usage-${{ github.job }}
+          path: ${{ runner.temp }}/usage.jsonl
+          if-no-files-found: ignore
+          retention-days: 90
