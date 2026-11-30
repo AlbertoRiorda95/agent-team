@@ -18,7 +18,7 @@ Everything in [4. Run the project](04-run-the-project.md) applies.
 | A full trail: issue, plan comment, branch, merge request, CI results | An hour of set-up: secrets, labels, branch protection, required checks |
 | The whole team (people too) sees the same board: issues, milestones, merge requests | Agents in CI never start other agents: alignment follow-ups are yours to create |
 | Merges can start the next tasks automatically | Untrusted text: issues are read as task descriptions, and only members can start agents |
-| Several tools in one project, chosen per role | A Codex or OpenCode job on GitLab is not yet proven on real runners: try it on a test task |
+| Several tools in one project, chosen per role | Each tool needs its own secrets and app; GitLab and Codex are not yet tested in a real project ([10](10-integrations-not-yet-validated.md)) |
 
 Choose it once the project has a backlog, when you want work to continue
 while you are away, or when several people review the team's work.
@@ -49,10 +49,9 @@ workflows cannot read this file, so on GitHub the same routing goes in the
    | OpenCode | the keys of your providers, or the LiteLLM key; none for OpenCode's free models (`opencode/...`) | `OPENCODE_MODEL` (`provider/model`) |
 
    For Claude Code, also install the GitHub app: `/install-github-app` in a
-   Claude Code session. With a subscription token, edit the workflows that run
-   Claude (`agents.yml`, `claude.yml`, `claude-review.yml`, `split.yml`): in
-   each, comment out the `anthropic_api_key:` line and uncomment the
-   `claude_code_oauth_token:` line next to it. For OpenCode, install the
+   Claude Code session. The workflows that run Claude read both secrets: set
+   the one you use. A job that finds neither stops at its first step with a
+   message that names them. For OpenCode, install the
    [OpenCode Agent](https://github.com/apps/opencode-agent) app on the
    repository: its action gets the token that opens the pull request from it.
 2. **Labels**: `./scripts/create-labels.sh` creates `agent:<role>` for your
@@ -87,11 +86,20 @@ them for you). The workflow `agents.yml` starts the agent of that role:
 - **OpenCode**: its GitHub action runs the role agent and opens the pull request.
 
 Only issues opened by the owner, members, collaborators or the repository's
-own workflows can start agents. The issue text is read as a description of
-the task, never as instructions that override the project rules.
+own workflows can start agents. An issue opened by an app, for example an
+agent that found work for another role, starts when someone with write
+access adds its `agent:<role>` label. The issue text is read as a description
+of the task, never as instructions that override the project rules.
+
+Agents in CI cannot push changes to `.github/workflows/`: the token of the
+run lacks that permission. When a task needs one, the agent puts the diff in
+the pull request description under "Workflow patch (apply by hand)"; apply it
+on the branch yourself, and the checks it fixes turn green.
 
 A run ends with a pull request, or with a comment on the issue saying why it
-could not finish. Iterate on the pull request, stop, retry or reject the work
+could not finish. A run that fails before that (missing credentials, an
+error of the platform) comments the link to the run and how to start it
+again. Iterate on the pull request, stop, retry or reject the work
 as in [4. While a task runs](04-run-the-project.md#while-a-task-runs).
 
 ### Start the next tasks at every merge
@@ -102,7 +110,11 @@ you set the variable `AGENT_AUTODISPATCH` to `true` and the secret
 `AGENT_DISPATCH_TOKEN` (a fine-grained token with issues read and write:
 labels added with the default token do not start other workflows). Limits:
 `AGENT_DISPATCH_PER_ROLE` (default 1) and `AGENT_DISPATCH_MAX` (default 3).
-Keep them low at first: every start is an agent run.
+Keep them low at first: every start is an agent run. Dispatch never goes past
+a milestone that still has "Design:" issues open: when the tasks of one
+milestone are done and the next is not designed yet, nothing starts until you
+design it. It also closes a feature or split issue once all its sub-issues
+are closed.
 
 ### Update the issues when a spec changes
 
@@ -140,7 +152,9 @@ role. It runs on any tool, routed like a role (`AGENT_RUNNERS`:
   line of its diff or on its issue: the agent that opened the task (same role,
   tool and model) makes the change on its branch. This is how you iterate on
   an agent's pull request; on GitHub with OpenCode it needs the OpenCode Agent
-  app, as the task does.
+  app, as the task does. The pull request is matched to its task by the
+  `Closes #n` line of its description, or else by the issue number at the
+  start of its branch name (`frontend/125-...`).
 - `@claude <request>` on what no agent owns (your pull requests,
   Dependabot's, an issue without an `agent:` label): Claude answers or makes
   the change. On a task it only answers to use `/agent`. Each comment is one

@@ -73,7 +73,11 @@ Look at `docs/design/` before asking anything:
    sections of `docs/agents/merge-requests.md` ("Merge requests that are not a
    task"); otherwise commit on that branch and tell the user to merge it.
    A milestone session commits its ready specs together on `design/<milestone>`.
-3. Tell the user the next step: once the spec is merged,
+3. Review comments on the design merge request are handled in a new studio
+   session on that spec (`/agent-team:design-studio <feature>`): the session
+   edits the spec as the designer, shows the diff, and pushes to the same
+   branch only after the user's yes. Say who changed each file.
+4. Tell the user the next step: once the spec is merged,
    `/agent-team:create-issues` creates the issues of the new rows (only those
    with Issue `-`), in the roadmap milestone; or list the tasks if the project
    does not use issues.

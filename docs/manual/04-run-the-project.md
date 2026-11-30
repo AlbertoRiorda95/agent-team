@@ -134,7 +134,10 @@ and the features in each.
 
 When the spec is ready, the designer commits it on a branch `design/<feature>`
 and, if the repository has a remote, opens a merge request `design: <feature>`
-for you to review and merge. Without a remote, merge the branch yourself.
+for you to review and merge. Without a remote, merge the branch yourself. To
+change the spec after your review, run the studio again on that feature: the
+session edits the spec as the designer, shows you the diff, and pushes to the
+same branch after your yes.
 
 ### Reuse
 
@@ -184,7 +187,12 @@ registry). When the package is in a folder of the repository (a monorepo:
 `libs/money`), set `PACKAGE_DIR=libs/money` in `ci/registry.env`: the three
 actions run from that folder, and a relative `LOCAL_REPOSITORY` is read from the
 repository root. The release job's own steps (install, test) are yours to point
-at the same folder.
+at the same folder. A package kept as a workspace of the same monorepo (npm,
+Gradle, Go workspaces) is used by the other packages of the repository from
+the workspace, never from the registry: the registry serves the team's other
+projects, and Dependabot proposes the new versions only to them. Dependabot
+reaches a private registry through the `registries:` entry of
+`.github/dependabot.yml` and the Dependabot secret `DEPENDABOT_REGISTRY_TOKEN`.
 
 | Stack | `REGISTRY_KIND` | `publish` | `local` |
 |---|---|---|---|
@@ -227,7 +235,9 @@ without a service waits until no other backend task runs. A change to the
 contract of a service that another service calls is an alignment change: the
 callers are the affected roles. The CI builds and tests only the services a
 merge request changes (path filters or the monorepo tool), and scans the
-whole repository.
+whole repository. With npm workspaces, the root scripts run each workspace's
+script through `ci/npm-workspaces.sh`, which succeeds while no workspace
+exists yet, so the first task's merge request can pass the CI.
 
 ### A whole milestone at once
 
@@ -480,7 +490,9 @@ Dispatch takes the first milestone that has open task issues, counts what is
 running, and starts the tasks whose dependencies are all closed as completed:
 by default one per role and three in total (`--per-role`, `--max`). It never
 starts optimizer or security, "Design:" issues, or issues on hold (the `hold`
-label; on Redmine, the status set as `hold_status`).
+label; on Redmine, the status set as `hold_status`). Requests without a spec
+and the on-demand roles take no slot: the plan lists them apart, to be closed
+once you have read their comment.
 
 A task whose spec is not ready on the main branch yet waits with "spec ...
 not merged": the remote's default branch, fetched first, or the current commit
@@ -493,8 +505,14 @@ task whose row changed since its issue was written is rewritten first
 "Design:" issues and issues without a role are not tasks yet. Under "Not tasks
 yet" the plan lists how many are open in that milestone and the earlier ones,
 with the command that turns them into tasks (`design-studio` then
-`create-issues`, or `split-issue`). So if dispatch works on M2 while M0 still
-has "Design:" issues, the plan says so.
+`create-issues`, or `split-issue`). Dispatch never goes past a milestone that
+still has "Design:" issues: if M0 has one while M2 has tasks, the plan stops at
+M0 and starts nothing, until you design it or close the obsolete "Design:"
+issue. `--milestone M2` starts M2 anyway.
+
+A feature or split issue whose sub-issues are all closed is listed under
+"Every sub-issue closed"; `--apply` closes it on GitHub (on the other trackers,
+close it yourself).
 
 What "start" means depends on the scenario: a label that starts a CI job, a
 GitLab pipeline, a command of your orchestrator, or a printed instruction for
@@ -522,9 +540,12 @@ model. Another agent would not have the role's boundaries.
   `AGENT_RUNNERS` later does not move a task that has started; to move it,
   remove the `runner:` label and start the task again.
 - **`/agent`** must open the comment. A pull request reaches its owner through
-  the issue it closes (`Closes #12`), so a pull request that closes no issue,
-  or comes from a fork, has no owner. Each `/agent` comment is one more run of
-  the owner's job, with its limits.
+  the issue it closes (`Closes #12`) or, without that line, through the issue
+  number that starts its branch name (`frontend/12-...`). A pull request with
+  neither, or from a fork, has no owner, and the reply says so. Each `/agent`
+  comment is one more run of the owner's job, with its limits.
+- **A run that fails** before its pull request or its answer comments the link
+  to the run and how to start it again.
 - **`@claude`** is for what no agent owns: your pull requests, Dependabot's,
   an issue without an `agent:` label (20 minutes at most). On a task, it only
   answers to use `/agent`.
@@ -544,7 +565,8 @@ it" changes nothing. Three ways, from the cleanest:
   ([Alignment](#alignment)). After the merge, open an issue for that role and
   start it with its `agent:<role>` label. With no spec, use the **Request to an
   agent** template ([Requests without a spec](#requests-without-a-spec)) and put
-  the pull request's link in it. Each role keeps its own branch, folders and
+  the pull request's link in it. When the agent opened that issue itself, it
+  starts once you add the label. Each role keeps its own branch, folders and
   review.
 - **Hand the pull request to another role.** The owner is read from the issue
   the pull request closes: on that issue, remove `agent:<old role>` and add
@@ -560,7 +582,7 @@ it" changes nothing. Three ways, from the cleanest:
 
 On GitLab the owner is read from `TASK_ID`: change the labels of that issue the
 same way and run the pipeline again on the merge request's branch with
-`AI_FLOW_ROLE` set to the new role if needed (not yet run on GitLab).
+`AI_FLOW_ROLE` set to the new role if needed.
 
 After a rejected or stopped run, the issue is still marked as started: remove
 `agent:<role>` before starting it again or letting dispatch pick it up.
@@ -588,6 +610,16 @@ Every merge request describes itself in the same sections:
 - **Not done**: what the agent decided not to do.
 - **Reviewer checks**: what to look at.
 - **Alignment impact**: the alignment entry, or "none".
+- **Dependencies**: added, removed or upgraded, or "none".
+
+On GitHub, after a task the agent job checks its pull request against these
+sections and the `Closes #n` line, and comments the missing ones.
+
+An agent in CI does not wait for the checks of its pull request: a red check
+comes back to it with `/agent fix the failing checks`, so a pull request
+usually needs one or two requests before it is green. A change the agent
+cannot push, under `.github/workflows/`, is in the description as a "Workflow
+patch (apply by hand)": apply it on the branch.
 
 The CI checks every merge request the same way, yours or an agent's: build,
 type check, tests, UI screenshots per viewport, static analysis (only the
@@ -622,7 +654,12 @@ and name it in the merge request.
 You merge. The merge closes the task's issue on GitHub and GitLab (close it
 yourself on the other trackers): that frees the role's slot, and the tasks
 that depend on it can start. A feature issue (the parent of a spec's tasks)
-does not close by itself: close it when its last task is merged.
+is closed by dispatch once its last task is closed (on GitHub; on the other
+trackers close it yourself).
+
+With "Require branches to be up to date", every merge makes the other open
+pull requests update from `main` and run their checks again; with tasks in
+parallel, expect a few updates and an occasional conflict per milestone.
 
 ## Alignment
 
@@ -685,7 +722,8 @@ the request is about and decides (`docs/agents/requests.md`):
 
 `dispatch` never starts requests: the label of the role does. The agent that
 starts it owns it, as with any task (`/agent` on its pull request reaches the
-same agent).
+same agent). An open request takes no slot of the milestone's tasks: close it
+once you have read its comment.
 
 ## On-demand roles
 
@@ -697,8 +735,10 @@ Dispatch never starts these: you ask for them.
   before a release. It attacks only the hosts listed in
   `docs/roles/security-scope.txt` (local or staging, never production; the
   setup writes it from your answer, and you can edit it) and writes a report
-  in `docs/security/`, kept out of Git. The owning roles fix the findings as
-  separate tasks.
+  in `docs/security/`, kept out of Git. In a GitHub Actions run the report is
+  the `security-report` artifact of the run, and the agent ends with a comment
+  on the issue that summarizes the findings by owning role, without a pull
+  request. The owning roles fix the findings as separate tasks.
 - **writer**: "document the application" or `/document` (all the wanted
   documents, or `/document icd`). It writes the design document, the ICD
   (interfaces), the user manual, the install and operations guide and the API

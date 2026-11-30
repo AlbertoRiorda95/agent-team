@@ -43,11 +43,13 @@ it has `--to-issues`.
 | `python3 scripts/tracker.py check \| config \| list \| show N` | the tracker: connection, settings, open issues, one issue |
 | `python3 scripts/create-issues.py [--dry-run] [--team] [--migrate]` | milestones and issues; a "Design:" issue whose spec is ready becomes the task (one row) or the feature with the tasks as sub-issues; `--migrate` moves old "M0 · ..." parent issues to milestones |
 | `python3 scripts/split-issue.py check \| propose \| create` | the split of one issue: validate a plan, post it, create it; `"depends_on": ["12:api"]` waits for a task of issue 12's plan, which must be created first |
-| `python3 scripts/dispatch.py [--apply] [--per-role N] [--max N] [--milestone M1 \| --all]` | the ready tasks, checked against their spec row on the main branch; with `--apply` rewrites the changed ones and starts them |
+| `python3 scripts/dispatch.py [--apply] [--per-role N] [--max N] [--milestone M1 \| --all]` | the ready tasks of the first milestone, checked against their spec row on the main branch; stops at a milestone that still has "Design:" issues; with `--apply` rewrites the changed ones, starts them and closes the feature issues whose sub-issues are all closed (GitHub) |
 | `scripts/git-hooks/spec-sync.sh` | feature `spec-sync`, local: Git hook (`post-merge`, `post-commit`) that runs create-issues after a spec change on the main branch |
 | `./scripts/create-labels.sh` | GitHub labels |
 | `python3 scripts/usage.py [--since DATE]` | tokens and cost of this project's agent sessions, local or in CI ([Measure it](#measure-it)) |
 | `./scripts/install-skills.sh`, `./scripts/check-skills.sh` | recommended skills for your stack, and a check that the agents find them |
+| `ci/pr-sections.sh BODY [ISSUE]` | the sections of `docs/agents/merge-requests.md` a description lacks, and `Closes #ISSUE`; the agent job runs it after a task |
+| `bash ci/npm-workspaces.sh <script>` | an npm script in every workspace, succeeding while there is none yet (the root scripts of an npm monorepo) |
 
 ## Files the agents read by situation
 

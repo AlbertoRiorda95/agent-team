@@ -6,7 +6,7 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
-## Unreleased
+## 1.6.0 - 2026-11-30
 
 ### Template
 - Security stays current after the merge: the CI scans `main` again every
@@ -147,6 +147,58 @@ features, the major for changes that break existing projects.
   A Claude Code run also lists the commands it was refused, so a run that
   stops short shows what to allow.
 
+- The GitHub Claude steps read both secrets, `ANTHROPIC_API_KEY` and
+  `CLAUDE_CODE_OAUTH_TOKEN`: with a subscription only the secret changes, no
+  workflow is edited. Each job first checks that one of them is set and stops
+  with a message that names them.
+- A run that fails before its pull request or its comment says so: the
+  `claude` job of `agents.yml` comments on the issue (or the pull request of a
+  `/agent` request) and `split.yml` on the issue, with the link to the run and
+  how to start it again.
+- `/agent` runs with an explicit prompt, like a task, on the pull request's
+  branch: the commands in `TOOLS` are allowed in both.
+- The agent jobs allow the read-only utilities `head`, `tail`, `grep`, `wc`
+  and `echo`, and `chmod +x`; `ROLE_TOOLS` adds what only some roles need
+  (devops: `docker compose config`, `docker buildx imagetools inspect`;
+  security: `curl` and `docker compose up/ps/logs/down`, within the hosts of
+  `security-scope.txt`). The prompts say how to work in CI: no `cd ... &&`,
+  no heredocs, descriptions and comments written to `.agent-tmp/` (ignored by
+  Git) and passed with `--body-file`.
+- Agents in CI cannot push `.github/workflows/`: a change there goes in the
+  pull request description under "Workflow patch (apply by hand)", as a diff,
+  for the user to apply (`docs/agents/ci.md`).
+- The agents' project memory can be written in CI (`.claude/agent-memory/`
+  is allowed, also to the security and writer hooks), one file per topic with
+  lines added to the end of `MEMORY.md`, so parallel tasks do not conflict.
+- Security in CI: the report is kept as the `security-report` artifact of the
+  run, and the run ends with a comment on the issue, never a pull request.
+- After a task the `claude` job checks the pull request description against
+  `docs/agents/merge-requests.md` (`ci/pr-sections.sh`) and comments the
+  missing sections and `Closes #n`.
+- The router starts an issue opened by an app (an agent reporting work for
+  another role) when someone with write access adds the `agent:<role>` label,
+  and replies on pull requests too (`pull-requests: write`). A pull request
+  without `Closes #n` reaches the issue whose number starts its branch name
+  (`frontend/125-...`).
+- `dispatch.py`: a milestone with "Design:" issues still open stops the plan
+  there, instead of starting the tasks of a later milestone; requests and the
+  on-demand roles no longer take a slot (they are listed apart); a feature or
+  split issue whose sub-issues are all closed is listed, and `--apply` closes
+  it on GitHub.
+- `create-issues.py` no longer creates again the "Design:" issue of a feature
+  whose issues come from its spec, when run on a branch without that spec.
+- `ci/npm-workspaces.sh`: the root scripts of an npm monorepo run every
+  workspace's script, and succeed while no workspace exists yet; `SETUP.md`
+  uses it for monorepos. `SETUP.md` also says that a library kept as a
+  workspace of the same repository is never installed from the registry by
+  the other workspaces.
+- `dependabot.yml` shows the `registries:` entry for the team registry, and
+  setup checks the Dependabot secret `DEPENDABOT_REGISTRY_TOKEN`.
+- semgrep skips `.agents/skills` and `.claude/skills`: third-party skills are
+  fixed upstream, not in the installed copy.
+- design-studio: review comments on a design merge request are handled in a
+  new studio session on that spec, which shows the diff before pushing.
+
 ### Changed
 - The security-review skill no longer runs before every merge request. The
   backend agent runs it only when its diff touches requests, authentication,
@@ -183,6 +235,8 @@ features, the major for changes that break existing projects.
   validated against a real system: Jira, Linear, Multica and GitLab.
 
 ### Fixes
+- `ci/registry.sh` runs `npm config` from the repository root: npm refuses it
+  inside a workspace folder (`PACKAGE_DIR` of a monorepo).
 - Jira: a nested bullet that starts with bold text (`  - **Bold** text`) became
   `* *Bold** text`, in every issue and comment made from a spec. The bold is now
   converted before the bullet markers are written (reported in issue #2).
@@ -309,6 +363,13 @@ features, the major for changes that break existing projects.
   script, profiles and project scripts on macOS too.
 
 ### Upgrade notes
+- The Claude steps now pass both credentials: if you had replaced
+  `anthropic_api_key` with `claude_code_oauth_token`, the upgrade shows a
+  conflict there; keep both lines.
+- With a team registry and Dependabot: uncomment the `registries:` entry of
+  `.github/dependabot.yml`, list it in the ecosystem entries, and add the
+  Dependabot secret `DEPENDABOT_REGISTRY_TOKEN`.
+- Carry your stack's commands to `TOOLS` and `ROLE_TOOLS` in `agents.yml`.
 - Weekly security scan: on GitHub nothing to do (`ci.yml` has the schedule;
   run `./scripts/create-labels.sh` for `security-scan`, or the first failure
   creates it), and turn on Dependabot alerts and security updates in the
