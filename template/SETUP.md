@@ -155,6 +155,11 @@ subsystems (a monorepo: `services/orders/`, `services/billing/`, a shared
   GitLab: `rules: changes:`), or the monorepo tool the project uses (Nx,
   Turborepo, Gradle, Bazel, Go workspaces). The security scans stay on the
   whole repository.
+- with npm workspaces, the root `package.json` scripts call
+  `ci/npm-workspaces.sh` (`"build": "bash ci/npm-workspaces.sh build"`, the
+  same for `test`, `lint`, `typecheck`) and the CI runs those root scripts:
+  `npm run build --workspaces` fails with "No workspaces found!" until the
+  first workspace exists, and the first task's pull request could never pass.
 Services in separate repositories are not supported yet: set up each as its
 own project.
 
@@ -198,6 +203,11 @@ user-level configuration.
 - **Dependabot**: a `registries:` entry in `.github/dependabot.yml` with
   `token: ${{secrets.DEPENDABOT_REGISTRY_TOKEN}}`, a Dependabot secret
   (Settings > Secrets > Dependabot: Actions secrets are not visible to it).
+- **A library in this repository**: when the library is a workspace of the
+  same monorepo (npm, Gradle, Go workspaces), the other packages of the
+  repository use the workspace copy, never the registry. The registry serves
+  the other projects of the team, and Dependabot proposes the library's new
+  versions only to them.
   Dependabot has no Conan support.
 
 No libraries: leave the file with its example removed, saying "none yet".
@@ -261,7 +271,8 @@ How will the team work? Explain the three scenarios in a few lines and ask:
   orchestrator they write), started by a command (`start_command`).
 
 For the remote scenario also ask: Claude Code with an API key or a
-subscription token (`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`), Codex
+subscription token (`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`: the
+GitHub workflows read both, so only the secret changes), Codex
 (`OPENAI_API_KEY`), OpenCode (which providers and models: the exact model IDs
 as the provider documents them, or LiteLLM)? And whether they want team tasks
 (`agent:team`: one agent does a whole issue across several roles, without
@@ -381,7 +392,6 @@ skill adds its description to every session.
 | Automatic start of ready tasks | optional: keep `.github/workflows/dispatch.yml` and `scripts/dispatch.py`; to turn it on set the `AGENT_AUTODISPATCH` variable and the `AGENT_DISPATCH_TOKEN` secret (see the workflow header); otherwise remove the workflow and start tasks by hand or with `python3 scripts/dispatch.py` |
 | Issue tracker, starter | `.agent-team/config.json` (`tracker`, `starter`, `start_command`, the tracker's section; see `docs/general/trackers.md`); nothing for GitHub and GitLab, which are detected. With another tracker and no GitHub/GitLab agents, remove `.github/workflows/split.yml`, `dispatch.yml` and the split jobs of `.gitlab/ci/agents.yml` |
 | Issue split in CI | keep `.github/workflows/split.yml`, `scripts/split-issue.py` and `agent:split` in `scripts/create-labels.sh`, or the `claude-split` and `split-create` jobs in `.gitlab/ci/agents.yml` (they need the `GITLAB_ACCESS_TOKEN` variable); if not wanted, remove them and the `## Splitting issues` section of `AGENTS.md` and `docs/agents/splitting.md` |
-| Subscription token | `.github/workflows/*.yml`: replace `anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}` with `claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` |
 | Non-Claude roles, providers | `.github/workflows/agents.yml` (secrets in `env`, `model:` expression), `opencode.json`, `.opencode/agents/` (one file per non-Claude role, permissions as in the existing ones), `infra/litellm/litellm-config.yaml`, `infra/litellm/docker-compose.yml`, `infra/litellm/.env.example` |
 | LiteLLM domain | `infra/litellm/Caddyfile`, `infra/litellm/create-key.sh`, `opencode.json` (`baseURL`) |
 | Models and effort | Claude Code: `model:` and `effort:` in `.claude/agents/*.md` and the `MODEL` line of the `claude` job in `.github/workflows/agents.yml`; Codex: `model_reasoning_effort` in `.codex/agents/*.toml`, `model` in `.codex/config.toml`, the `CODEX_MODEL` variable in CI; OpenCode: `model:` in `.opencode/agents/*.md` or `OPENCODE_MODEL` in CI |
@@ -595,6 +605,7 @@ create something (labels) run only on the user's yes.
 | Secrets of the profile: the model keys or tokens (`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY`, provider keys), `REGISTRY_TOKEN` and the others the kept workflows name | `gh secret list`: every name is there (it shows names, never values) | `glab variable list`: every name is there, masked |
 | Labels | on the user's yes `./scripts/create-labels.sh`, then `gh label list --limit 200`: the `agent:` labels and `alignment-needed` | `glab label list`: `alignment-needed` |
 | Protection of `main`, `ci-ok` the required check, branches up to date before merging | `gh api repos/{owner}/{repo}/rules/branches/main` (rulesets) or `gh api repos/{owner}/{repo}/branches/main/protection` (classic): `ci-ok` among the required checks, strict policy on | `glab api projects/:id/protected_branches/main`: push and merge not open to everyone; "Pipelines must succeed" in the merge request settings |
+| With a team registry (D3): Dependabot's access to it, the `registries:` entry of `.github/dependabot.yml` and the Dependabot secret `DEPENDABOT_REGISTRY_TOKEN` (a read-only token) | `gh secret list --app dependabot`: the name is there | — |
 | Weekly security scan, and Dependabot security updates | in `ci.yml` already (`schedule`): nothing to create. Ask the user to turn on Settings > Code security > Dependabot alerts and security updates; check `gh api repos/{owner}/{repo}/vulnerability-alerts` (204: on) | a pipeline schedule on the default branch, weekly (Build > Pipeline schedules, for example `17 6 * * 1`): `glab schedule list` shows it, active |
 | The Claude GitHub app, the OpenCode app (if in the profile) | no API check: the first agent run shows it; say so | none |
 

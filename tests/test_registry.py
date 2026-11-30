@@ -279,6 +279,18 @@ class Offline(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("PACKAGE_DIR libs/none is not a folder", out)
 
+    @unittest.skipUnless(shutil.which("npm"), "npm not installed")
+    def test_npm_login_from_a_workspace(self):
+        # npm config refuses to run inside a workspace folder: the login works from the root
+        p = Project(self, REGISTRY_KIND="npm", REGISTRY_URL="https://npm.pkg.github.com/", REGISTRY_SCOPE="@team",
+                    PUBLISH_PACKAGE="yes", PACKAGE_DIR="libs/money")
+        put(p.path("package.json"), json.dumps({"name": "root", "private": True, "workspaces": ["libs/money"]}))
+        put(p.path("libs", "money", "package.json"), json.dumps({"name": "@team/money", "version": "0.1.0"}))
+        rc, out = p.run("login", REGISTRY_TOKEN=TOKEN)
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("support workspaces", out)    # an error on npm 10 and later, a warning before
+        self.assertIn("@team:registry=https://npm.pkg.github.com/", read(os.path.join(p.home, ".npmrc")))
+
     def test_npm_local_from_a_folder(self):
         p = Project(self, REGISTRY_KIND="npm", PUBLISH_PACKAGE="yes", PACKAGE_DIR="libs/money",
                     LOCAL_REPOSITORY="pkgs")

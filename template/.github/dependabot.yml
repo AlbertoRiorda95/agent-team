@@ -1,4 +1,12 @@
 # .github/dependabot.yml
+# CUSTOMIZE: with a team registry (ci/registry.env), Dependabot needs it too, with
+# a read-only token in the Dependabot secret DEPENDABOT_REGISTRY_TOKEN, and each
+# ecosystem entry lists it (registries: [team]):
+# registries:
+#   team:
+#     type: npm-registry
+#     url: https://npm.pkg.github.com
+#     token: ${{secrets.DEPENDABOT_REGISTRY_TOKEN}}
 # The workflows pin every action to a commit (supply-chain safety). Dependabot
 # opens one PR a week when new versions exist, updating the pin and the comment,
 # and one for the stack's dependencies; security updates come as soon as an
