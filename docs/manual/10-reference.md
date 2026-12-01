@@ -1,7 +1,7 @@
-# 9. Reference
+# 10. Reference
 
 <!-- nav -->
-[← 8. Change and upgrade](08-change-and-upgrade.md) · [Manual index](README.md) · [10. Integrations not yet validated →](10-integrations-not-yet-validated.md)
+[← 9. Change and upgrade](09-change-and-upgrade.md) · [Manual index](README.md) · [11. Integrations not yet validated →](11-integrations-not-yet-validated.md)
 <!-- /nav -->
 
 ## Skills
@@ -57,6 +57,8 @@ it has `--to-issues`.
 |---|---|
 | `docs/agents/dependencies.md` | before adding a dependency or writing something generic |
 | `docs/general/libraries.md` | the team's libraries: what they do, how to get them |
+| `docs/general/knowledge.md` | the task needs context that is not in the code: the knowledge sources and how to reach them ([8. Knowledge sources](08-knowledge-sources.md)) |
+| `docs/context/` | the documents listed there as sources |
 | `docs/agents/merge-requests.md` | opening or updating a merge request |
 | `docs/agents/ci.md` | a check fails, or tests, UI, workflows or CI change |
 
@@ -117,6 +119,7 @@ Environment variables `AGENT_TEAM_TRACKER`, `AGENT_TEAM_STARTER` and
 | `REGISTRY_TOKEN` | GitHub secret, GitLab masked variable | read access to the team's registry, when the job token is not enough (`ci/registry.sh`) |
 | `REGISTRY_PUBLISH_TOKEN` | secret of the `release` environment (GitHub), protected variable of `release` (GitLab); on your computer, exported only for the command | publishing this project's package on a `v*` tag (`ci/registry.sh publish`) |
 | `DEPENDABOT_REGISTRY_TOKEN` | Dependabot secret | Dependabot updates of the team's packages |
+| the token of each knowledge base (`CONFLUENCE_TOKEN`, ...) | GitHub secret, GitLab masked variable; on your computer, exported by each person | the MCP servers of `docs/general/knowledge.md`, in the agent jobs only ([8. Knowledge sources](08-knowledge-sources.md#credentials)) |
 | `AI_FLOW_*`, `TASK_ID`, `SPLIT_*` | GitLab pipeline variables | starting a job ([6. Scenario: remote](06-scenario-remote.md#gitlab)) |
 
 ## Where the tools find things
@@ -250,5 +253,5 @@ check before every commit: `git config core.hooksPath .githooks`.
 ---
 
 <!-- nav -->
-[← 8. Change and upgrade](08-change-and-upgrade.md) · [Manual index](README.md) · [10. Integrations not yet validated →](10-integrations-not-yet-validated.md)
+[← 9. Change and upgrade](09-change-and-upgrade.md) · [Manual index](README.md) · [11. Integrations not yet validated →](11-integrations-not-yet-validated.md)
 <!-- /nav -->

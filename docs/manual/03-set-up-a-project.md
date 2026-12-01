@@ -109,7 +109,7 @@ Every template file and section belongs to some part of the profile.
 Whatever your profile does not use is removed during setup, so you customize
 only what you use and no agent reads instructions for a tool you do not have.
 Nothing is lost: change the profile later and the upgrade brings the files
-back ([8. Change and upgrade](08-change-and-upgrade.md)).
+back ([9. Change and upgrade](09-change-and-upgrade.md)).
 
 **Which profile for which scenario:**
 

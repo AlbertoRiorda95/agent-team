@@ -19,12 +19,13 @@ it uses are defined at the end of chapter 1
 | [5. Scenario: local](05-scenario-local.md) | the team on your computer, with Claude Code, Codex or OpenCode |
 | [6. Scenario: remote repository](06-scenario-remote.md) | the team in GitHub or GitLab CI, started from issues |
 | [7. Scenario: custom orchestrator](07-scenario-custom.md) | your own tracker and runner: Multica (a self-hosted board for agents), an orchestrator you write |
-| [8. Change and upgrade](08-change-and-upgrade.md) | another tracker or tool, roles back, new plugin versions |
-| [9. Reference](09-reference.md) | commands, configuration, labels, CI variables, files, costs |
-| [10. Integrations not yet validated](10-integrations-not-yet-validated.md) | GitLab, Jira, Linear, Redmine and Codex: built and tested against simulated services, not yet in a real project |
+| [8. Knowledge sources](08-knowledge-sources.md) | the context the agents read beyond the code: documents in the repository, public sites, private knowledge bases through MCP, and their credentials |
+| [9. Change and upgrade](09-change-and-upgrade.md) | another tracker or tool, roles back, new plugin versions |
+| [10. Reference](10-reference.md) | commands, configuration, labels, CI variables, files, costs |
+| [11. Integrations not yet validated](11-integrations-not-yet-validated.md) | GitLab, Jira, Linear, Redmine and Codex: built and tested against simulated services, not yet in a real project |
 
 The HTML version of this manual, `docs/manual.html`, is generated from these
-files (see [9. Reference](09-reference.md#this-manual)).
+files (see [10. Reference](10-reference.md#this-manual)).
 
 <!-- nav -->
 [1. What Agent team is →](01-what-it-is.md)

@@ -50,7 +50,7 @@ for your yes. To run a whole flow in one go, add `--to-issues`:
 ```
 
 Both stop before dispatch: starting agents costs tokens or quota
-([9. What a run costs](09-reference.md#what-a-run-costs)), so you start them
+([9. What a run costs](10-reference.md#what-a-run-costs)), so you start them
 yourself. The split step is proposed by the agent only for a task that still
 spans several roles or is too big for one merge request, and you approve it
 per issue. They do not wait for the merge of the design (or setup)
@@ -516,7 +516,7 @@ close it yourself).
 
 What "start" means depends on the scenario: a label that starts a CI job, a
 GitLab pipeline, a command of your orchestrator, or a printed instruction for
-a local session. That is the *starter* ([9. Reference](09-reference.md#starters)).
+a local session. That is the *starter* ([10. Reference](10-reference.md#starters)).
 Either way the task is marked as started (the `agent:<role>` label), so
 dispatch does not start it twice.
 

@@ -18,6 +18,9 @@
 # agent-team:if harness_claude
 # CUSTOMIZE: --allowedTools has the stack's build and test commands (npm here),
 # the same as the TOOLS line of .github/workflows/agents.yml.
+# CUSTOMIZE: knowledge sources (docs/general/knowledge.md, SETUP.md D5): the allowed
+# domains and the read-only MCP tools in --allowedTools, --mcp-config .mcp.json,
+# each token as a masked variable.
 claude:
   stage: ai
   image: node:24-alpine3.21

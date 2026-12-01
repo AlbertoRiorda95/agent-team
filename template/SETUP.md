@@ -254,6 +254,65 @@ Then, from the scenario (F):
 Agents never publish and never push tags (hooks and permission rules of
 every tool): the user pushes the tag, or runs the command.
 
+### D5. Knowledge sources
+Ask what context the agents need that is not in the code: requirements,
+regulations, the domain, the documentation of external systems, decisions
+taken elsewhere. For each source: what it covers, which roles need it, who
+keeps it current, and where it lives. The answer decides how it is reached;
+write each one as a section of `docs/general/knowledge.md`:
+- **A document** (PDF, Word, Markdown, an export): it goes in `docs/context/`,
+  converted to Markdown when it can be (`docs/context/README.md`). Ask the
+  user to add the files, or convert those they point to. Nothing confidential:
+  every agent and every person with the repository reads it.
+- **A public site** (the documentation of a framework, an API, a standard):
+  allow its domain, and only it, for the roles that need it:
+  `WebFetch(domain:docs.example.com)` in `permissions.allow` of
+  `.claude/settings.json`, and `WebFetch` in the `tools:` of those roles in
+  `.claude/agents/` when it is missing; in CI the same `WebFetch(domain:...)` entries added to
+  `TOOLS` (or to `ROLE_TOOLS` for some roles) in `.github/workflows/agents.yml`
+  and to `--allowedTools` of the `claude` job in `.gitlab/ci/agents.yml`.
+  For OpenCode, the `webfetch` permission of the role's file (`allow` for the
+  roles that need it, limited to the domain's URLs where the installed
+  version takes a pattern; in CI, `webfetch` in `OPENCODE_CONFIG_CONTENT` of
+  `agents.yml`). Codex has no per-domain rule: copy what its roles need into
+  `docs/context/`, or use an MCP server.
+- **A private knowledge base** (Confluence, Notion, a wiki, a shared drive):
+  an MCP server. Find the server the vendor publishes, or a maintained one,
+  with the checklist of `docs/agents/dependencies.md` (it exists under that
+  name, its source, maintained, pinned at a version, never `@latest`). Prefer
+  a server that works with a token over one that needs an interactive sign-in:
+  CI cannot sign in. Ask the user to create a **read-only** token, as a
+  dedicated account when the platform allows it, limited to the spaces the
+  agents need. Then declare it, with the token read from the environment
+  (only the variable's name is written):
+  - `.mcp.json` (Claude Code): `"confluence": {"type": "http", "url": "...",
+    "headers": {"Authorization": "Bearer ${CONFLUENCE_TOKEN}"}}`, or a stdio
+    server with `"env": {"CONFLUENCE_TOKEN": "${CONFLUENCE_TOKEN}"}`. For the
+    roles that use it, add its read-only tools
+    (`mcp__confluence__search`, ...) to `tools:` in `.claude/agents/<role>.md`;
+    leave out every tool that writes.
+  - `.codex/config.toml` (Codex): `[mcp_servers.confluence]` with `url` and
+    `bearer_token_env_var = "CONFLUENCE_TOKEN"`, or `command`, `args` and
+    `env_vars = ["CONFLUENCE_TOKEN"]`.
+  - `opencode.json` (OpenCode): `"mcp": {"confluence": {"type": "remote",
+    "url": "...", "headers": {"Authorization": "Bearer {env:CONFLUENCE_TOKEN}"}}}`,
+    or `"type": "local"` with `"environment"`.
+  - CI: the token as a secret (GitHub) or a masked variable (GitLab), passed
+    to the agent step as an environment variable (`CONFLUENCE_TOKEN: ${{
+    secrets.CONFLUENCE_TOKEN }}` in the `env:` of the `claude` job of
+    `agents.yml`; the variable is already in the GitLab job's environment).
+    Claude Code: `--mcp-config .mcp.json` added to `claude_args` in
+    `agents.yml` and to the `claude -p` line of `.gitlab/ci/agents.yml`, and
+    the read-only tools added to `TOOLS` (or `ROLE_TOOLS`) and to
+    `--allowedTools`. OpenCode and Codex read their own configuration; add the
+    token to the `env:` of their step.
+  - Locally: each person exports the variable with their own read-only token
+    (from their shell profile, `direnv`, or the system keychain), never in a
+    file of the repository.
+
+No sources: leave `docs/general/knowledge.md` with its example removed,
+saying "None yet."; `docs/context/` keeps only its README.
+
 ### E. Design system
 - Brand colors, fonts, spacing scale, base components, breakpoints.
 - If the user has none yet, keep the template's generic tokens and say so.
@@ -387,6 +446,7 @@ skill adds its description to every session.
 | Services (monorepo) | `AGENTS.md` → `## Services` and the routing lines; `docs/roles/*.md` → `## Boundaries`; `.github/CODEOWNERS`; the CI jobs (path filters per service) |
 | Team libraries | `docs/general/libraries.md`; `ci/registry.env`; the committed registry file of the stack, without tokens (`.npmrc` with the scope, `pom.xml` repository ids, the Gradle repository, the Conan remote's name); `REGISTRY_TOKEN` on the platform; `.github/dependabot.yml` |
 | Publishing | `ci/registry.env` (`REGISTRY_KIND`, `PUBLISH_PACKAGE`, `PACKAGE_DIR` when the package is not at the root, the `custom` commands); the toolchain and commands of `.github/workflows/publish.yml` and of the `publish` job in `.gitlab/ci/ci.yml`; `REGISTRY_PUBLISH_TOKEN` in the `release` environment and the protected `v*` tags; for `custom`, the publish command in the blocked lists and its credential file in the `Read(...)` denials |
+| Knowledge sources | `docs/general/knowledge.md` (one section per source); `docs/context/` (the documents); public sites: `permissions.allow` of `.claude/settings.json`, `tools:` of the roles in `.claude/agents/`, `webfetch` in `.opencode/agents/`, `TOOLS`/`ROLE_TOOLS` of `.github/workflows/agents.yml` and `--allowedTools` of `.gitlab/ci/agents.yml`; MCP servers: `.mcp.json`, `.codex/config.toml`, `opencode.json`, the read-only tools in `tools:` of the roles and in the CI tool lists, `--mcp-config .mcp.json` and the token's `env:` in the agent jobs; the token's name on the platform; `.github/CODEOWNERS` (`.mcp.json` and the tool configurations, owned by the user) |
 | Security scope and tools | `docs/roles/security-scope.txt` (one host per line, never production); the dependency-audit command in `docs/roles/security.md` → `## What you check` item 6 |
 | Scenario | see "Profiles by scenario" below |
 | Automatic start of ready tasks | optional: keep `.github/workflows/dispatch.yml` and `scripts/dispatch.py`; to turn it on set the `AGENT_AUTODISPATCH` variable and the `AGENT_DISPATCH_TOKEN` secret (see the workflow header); otherwise remove the workflow and start tasks by hand or with `python3 scripts/dispatch.py` |
@@ -602,7 +662,7 @@ create something (labels) run only on the user's yes.
 
 | Step | Check (GitHub) | Check (GitLab) |
 |---|---|---|
-| Secrets of the profile: the model keys or tokens (`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY`, provider keys), `REGISTRY_TOKEN` and the others the kept workflows name | `gh secret list`: every name is there (it shows names, never values) | `glab variable list`: every name is there, masked |
+| Secrets of the profile: the model keys or tokens (`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY`, provider keys), `REGISTRY_TOKEN`, the tokens of the knowledge bases (D5) and the others the kept workflows name | `gh secret list`: every name is there (it shows names, never values) | `glab variable list`: every name is there, masked |
 | Labels | on the user's yes `./scripts/create-labels.sh`, then `gh label list --limit 200`: the `agent:` labels and `alignment-needed` | `glab label list`: `alignment-needed` |
 | Protection of `main`, `ci-ok` the required check, branches up to date before merging | `gh api repos/{owner}/{repo}/rules/branches/main` (rulesets) or `gh api repos/{owner}/{repo}/branches/main/protection` (classic): `ci-ok` among the required checks, strict policy on | `glab api projects/:id/protected_branches/main`: push and merge not open to everyone; "Pipelines must succeed" in the merge request settings |
 | With a team registry (D3): Dependabot's access to it, the `registries:` entry of `.github/dependabot.yml` and the Dependabot secret `DEPENDABOT_REGISTRY_TOKEN` (a read-only token) | `gh secret list --app dependabot`: the name is there | — |

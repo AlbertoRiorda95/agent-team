@@ -1,7 +1,7 @@
 # 7. Scenario: custom orchestrator
 
 <!-- nav -->
-[← 6. Scenario: remote repository](06-scenario-remote.md) · [Manual index](README.md) · [8. Change and upgrade →](08-change-and-upgrade.md)
+[← 6. Scenario: remote repository](06-scenario-remote.md) · [Manual index](README.md) · [8. Knowledge sources →](08-knowledge-sources.md)
 <!-- /nav -->
 
 Here the issues live in the tracker you already use, and the agents run where
@@ -176,5 +176,5 @@ To use it:
 ---
 
 <!-- nav -->
-[← 6. Scenario: remote repository](06-scenario-remote.md) · [Manual index](README.md) · [8. Change and upgrade →](08-change-and-upgrade.md)
+[← 6. Scenario: remote repository](06-scenario-remote.md) · [Manual index](README.md) · [8. Knowledge sources →](08-knowledge-sources.md)
 <!-- /nav -->

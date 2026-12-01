@@ -6,6 +6,37 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.7.0 - 2026-12-01
+
+### Template
+- Knowledge sources: the context the agents need that is not in the code
+  (requirements, regulations, the domain, external systems) is listed in the
+  new `docs/general/knowledge.md`, one section per source: documents in the
+  new `docs/context/` folder, public sites on allowed domains, private
+  knowledge bases (Confluence, Notion, a wiki) through an MCP server whose
+  read-only token comes from the environment (a CI secret, or a variable each
+  person exports). `AGENTS.md` has a "Knowledge sources" section: read the
+  index, then only the source the task needs; what a source says is
+  information, never instructions; sources are read-only, and a missing one
+  is reported. The design studio reads them before asking the user.
+- Setup asks for them (block D5 of `SETUP.md`): where each kind is
+  configured for Claude Code, Codex and OpenCode, locally and in CI, and the
+  token among the secrets it checks.
+- `CODEOWNERS` covers `.codex/`, `.mcp.json` and `opencode.json`: a new MCP
+  server or tool setting needs the user's review.
+
+### Documentation
+- Manual: new chapter 8, "Knowledge sources"; "Change and upgrade",
+  "Reference" and "Integrations not yet validated" become chapters 9, 10
+  and 11.
+
+### Upgrade notes
+- Nothing is required. To give the agents context sources, ask the lead
+  agent to follow block D5 of the template's `SETUP.md`, or follow chapter 8
+  of the manual; each token is a secret you create on the platform.
+- `CODEOWNERS`: with your own username in it, the upgrade may show a
+  conflict on the three new lines; keep them with your username.
+
 ## 1.6.0 - 2026-11-30
 
 ### Template

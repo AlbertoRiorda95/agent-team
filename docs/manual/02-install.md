@@ -78,7 +78,7 @@ claude        # or codex, or opencode
 
 The setup works the same. What you miss: the commands above, and upgrades
 that merge new template versions with your changes. To get them later, run
-the upgrade from a clone ([8. Change and upgrade](08-change-and-upgrade.md#a-project-set-up-by-hand)).
+the upgrade from a clone ([9. Change and upgrade](09-change-and-upgrade.md#a-project-set-up-by-hand)).
 
 ## Updating the plugin
 
@@ -89,7 +89,7 @@ claude plugin update agent-team@agent-team
 
 In Codex and OpenCode: `git pull` in the clone. Updating the plugin does not
 touch your projects: run `/agent-team:upgrade` in each one when you want the
-new template ([8. Change and upgrade](08-change-and-upgrade.md)).
+new template ([9. Change and upgrade](09-change-and-upgrade.md)).
 
 ## What each tool needs
 

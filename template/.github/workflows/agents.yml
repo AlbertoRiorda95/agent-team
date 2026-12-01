@@ -110,6 +110,10 @@ jobs:
       ROLE_TOOLS: >-
         ${{ needs.route.outputs.label == 'agent:devops' && ',Bash(docker compose config:*),Bash(docker buildx imagetools inspect:*)' ||
         needs.route.outputs.label == 'agent:security' && ',Bash(curl:*),Bash(docker compose up:*),Bash(docker compose ps:*),Bash(docker compose logs:*),Bash(docker compose down:*)' || '' }}
+      # CUSTOMIZE: knowledge sources (docs/general/knowledge.md, SETUP.md D5): the allowed
+      # domains (WebFetch(domain:...)) and the read-only MCP tools in TOOLS or ROLE_TOOLS,
+      # each token as a secret here (CONFLUENCE_TOKEN: ${{ secrets.CONFLUENCE_TOKEN }}),
+      # and --mcp-config .mcp.json in claude_args.
       # In CI everything runs in the foreground: background subagents or commands are lost when the run ends.
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
       # Compact at 200K tokens instead of near the 1M window: every turn re-reads the context.

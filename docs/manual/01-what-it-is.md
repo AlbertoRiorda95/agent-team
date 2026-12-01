@@ -112,7 +112,7 @@ good as where it runs: see
 
 You can move between them: the design, the specs and the issues stay the
 same, and a **profile** change plus an upgrade adds or removes the files of
-each scenario ([8. Change and upgrade](08-change-and-upgrade.md)).
+each scenario ([9. Change and upgrade](09-change-and-upgrade.md)).
 
 ## What you get in the repository
 

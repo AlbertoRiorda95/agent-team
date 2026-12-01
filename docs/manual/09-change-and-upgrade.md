@@ -1,7 +1,7 @@
-# 8. Change and upgrade
+# 9. Change and upgrade
 
 <!-- nav -->
-[← 7. Scenario: custom orchestrator](07-scenario-custom.md) · [Manual index](README.md) · [9. Reference →](09-reference.md)
+[← 8. Knowledge sources](08-knowledge-sources.md) · [Manual index](README.md) · [10. Reference →](10-reference.md)
 <!-- /nav -->
 
 Two things change over a project's life: the plugin gets new versions, and
@@ -89,5 +89,5 @@ python3 ~/agent-team/scripts/template_sync.py apply  --template ~/agent-team/tem
 ---
 
 <!-- nav -->
-[← 7. Scenario: custom orchestrator](07-scenario-custom.md) · [Manual index](README.md) · [9. Reference →](09-reference.md)
+[← 8. Knowledge sources](08-knowledge-sources.md) · [Manual index](README.md) · [10. Reference →](10-reference.md)
 <!-- /nav -->

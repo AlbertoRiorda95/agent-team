@@ -44,8 +44,9 @@ page in [`docs/manual.html`](docs/manual.html):
 5. [Scenario: local](docs/manual/05-scenario-local.md)
 6. [Scenario: remote repository](docs/manual/06-scenario-remote.md)
 7. [Scenario: custom orchestrator](docs/manual/07-scenario-custom.md)
-8. [Change and upgrade](docs/manual/08-change-and-upgrade.md)
-9. [Reference](docs/manual/09-reference.md)
+8. [Knowledge sources](docs/manual/08-knowledge-sources.md)
+9. [Change and upgrade](docs/manual/09-change-and-upgrade.md)
+10. [Reference](docs/manual/10-reference.md)
 
 ## Commands
 

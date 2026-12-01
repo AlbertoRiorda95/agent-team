@@ -5,8 +5,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:56f4522259e9ef47c83692ecd972c9f1b81f20330f3b1c198b41da0f89d47342">
-<meta name="manual-builder" content="python-markdown 3.10.2">
+<meta name="manual-source" content="sha256:7fc2a694cdbe5387f0c5e104d99a70fa553f5a3f35ed0100c581c0819def15fe">
+<meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
 :root{--bg:#fbfaf8;--panel:#f3f1ec;--text:#1f1d1a;--muted:#6b665d;--line:#e2ddd3;--accent:#b4532a;
@@ -66,7 +66,7 @@ h1{font-size:26px}
 <nav aria-label="Contents">
 <p class="brand">Agent team</p>
 <p class="sub">User manual</p>
-<ol><li><a href="#c00">Agent team: user manual</a></li><li><a href="#c01">1. What Agent team is</a><ol><li><a href="#c01-you-are-the-lead">You are the lead</a></li><li><a href="#c01-the-team">The team</a></li><li><a href="#c01-how-work-flows">How work flows</a></li><li><a href="#c01-how-the-team-develops">How the team develops</a></li><li><a href="#c01-three-scenarios">Three scenarios</a></li><li><a href="#c01-what-you-get-in-the-repository">What you get in the repository</a></li><li><a href="#c01-words-used-in-this-manual">Words used in this manual</a></li></ol></li><li><a href="#c02">2. Install</a><ol><li><a href="#c02-before-you-start">Before you start</a></li><li><a href="#c02-in-claude-code">In Claude Code</a></li><li><a href="#c02-in-codex-or-opencode">In Codex or OpenCode</a></li><li><a href="#c02-without-the-plugin">Without the plugin</a></li><li><a href="#c02-updating-the-plugin">Updating the plugin</a></li><li><a href="#c02-what-each-tool-needs">What each tool needs</a></li></ol></li><li><a href="#c03">3. Set up a project</a><ol><li><a href="#c03-the-steps">The steps</a></li><li><a href="#c03-the-profile">The profile</a></li><li><a href="#c03-what-you-get">What you get</a></li><li><a href="#c03-after-the-setup">After the setup</a></li></ol></li><li><a href="#c04">4. Run the project</a><ol><li><a href="#c04-the-workflow">The workflow</a></li><li><a href="#c04-design">Design</a></li><li><a href="#c04-issues">Issues</a></li><li><a href="#c04-split">Split</a></li><li><a href="#c04-start">Start</a></li><li><a href="#c04-while-a-task-runs">While a task runs</a></li><li><a href="#c04-change-the-plan">Change the plan</a></li><li><a href="#c04-review-and-merge">Review and merge</a></li><li><a href="#c04-alignment">Alignment</a></li><li><a href="#c04-team-tasks">Team tasks</a></li><li><a href="#c04-requests-without-a-spec">Requests without a spec</a></li><li><a href="#c04-on-demand-roles">On-demand roles</a></li><li><a href="#c04-long-sessions">Long sessions</a></li></ol></li><li><a href="#c05">5. Scenario: local</a><ol><li><a href="#c05-why-use-it">Why use it</a></li><li><a href="#c05-profile">Profile</a></li><li><a href="#c05-what-a-task-produces">What a task produces</a></li><li><a href="#c05-where-the-ci-runs">Where the CI runs</a></li><li><a href="#c05-with-claude-code">With Claude Code</a></li><li><a href="#c05-with-codex">With Codex</a></li><li><a href="#c05-with-opencode">With OpenCode</a></li><li><a href="#c05-several-tools-in-one-project">Several tools in one project</a></li><li><a href="#c05-issues-in-the-local-scenario">Issues in the local scenario</a></li><li><a href="#c05-keep-the-issues-in-line-with-the-specs">Keep the issues in line with the specs</a></li><li><a href="#c05-the-skills-by-example">The skills by example</a></li><li><a href="#c05-from-your-phone">From your phone</a></li></ol></li><li><a href="#c06">6. Scenario: remote repository</a><ol><li><a href="#c06-why-use-it">Why use it</a></li><li><a href="#c06-profile">Profile</a></li><li><a href="#c06-github">GitHub</a></li><li><a href="#c06-gitlab">GitLab</a></li><li><a href="#c06-the-skills-by-example">The skills by example</a></li><li><a href="#c06-costs-and-safety">Costs and safety</a></li></ol></li><li><a href="#c07">7. Scenario: custom orchestrator</a><ol><li><a href="#c07-why-use-it">Why use it</a></li><li><a href="#c07-the-connection-points">The connection points</a></li><li><a href="#c07-option-a-multica-a-board-with-agents-as-team-members">Option A: Multica, a board with agents as team members</a></li><li><a href="#c07-option-b-your-own-orchestrator">Option B: your own orchestrator</a></li><li><a href="#c07-litellm-one-gateway-for-many-providers">LiteLLM: one gateway for many providers</a></li></ol></li><li><a href="#c08">8. Change and upgrade</a><ol><li><a href="#c08-change-the-profile">Change the profile</a></li><li><a href="#c08-upgrade-to-a-new-plugin-version">Upgrade to a new plugin version</a></li><li><a href="#c08-how-your-changes-are-kept">How your changes are kept</a></li><li><a href="#c08-a-project-set-up-by-hand">A project set up by hand</a></li></ol></li><li><a href="#c09">9. Reference</a><ol><li><a href="#c09-skills">Skills</a></li><li><a href="#c09-scripts">Scripts</a></li><li><a href="#c09-files-the-agents-read-by-situation">Files the agents read by situation</a></li><li><a href="#c09-configuration">Configuration</a></li><li><a href="#c09-starters">Starters</a></li><li><a href="#c09-labels">Labels</a></li><li><a href="#c09-ci-secrets-and-variables">CI secrets and variables</a></li><li><a href="#c09-where-the-tools-find-things">Where the tools find things</a></li><li><a href="#c09-what-a-run-costs">What a run costs</a></li><li><a href="#c09-token-costs">Token costs</a></li><li><a href="#c09-this-manual">This manual</a></li></ol></li><li><a href="#c10">10. Integrations not yet validated</a></li></ol>
+<ol><li><a href="#c00">Agent team: user manual</a></li><li><a href="#c01">1. What Agent team is</a><ol><li><a href="#c01-you-are-the-lead">You are the lead</a></li><li><a href="#c01-the-team">The team</a></li><li><a href="#c01-how-work-flows">How work flows</a></li><li><a href="#c01-how-the-team-develops">How the team develops</a></li><li><a href="#c01-three-scenarios">Three scenarios</a></li><li><a href="#c01-what-you-get-in-the-repository">What you get in the repository</a></li><li><a href="#c01-words-used-in-this-manual">Words used in this manual</a></li></ol></li><li><a href="#c02">2. Install</a><ol><li><a href="#c02-before-you-start">Before you start</a></li><li><a href="#c02-in-claude-code">In Claude Code</a></li><li><a href="#c02-in-codex-or-opencode">In Codex or OpenCode</a></li><li><a href="#c02-without-the-plugin">Without the plugin</a></li><li><a href="#c02-updating-the-plugin">Updating the plugin</a></li><li><a href="#c02-what-each-tool-needs">What each tool needs</a></li></ol></li><li><a href="#c03">3. Set up a project</a><ol><li><a href="#c03-the-steps">The steps</a></li><li><a href="#c03-the-profile">The profile</a></li><li><a href="#c03-what-you-get">What you get</a></li><li><a href="#c03-after-the-setup">After the setup</a></li></ol></li><li><a href="#c04">4. Run the project</a><ol><li><a href="#c04-the-workflow">The workflow</a></li><li><a href="#c04-design">Design</a></li><li><a href="#c04-issues">Issues</a></li><li><a href="#c04-split">Split</a></li><li><a href="#c04-start">Start</a></li><li><a href="#c04-while-a-task-runs">While a task runs</a></li><li><a href="#c04-change-the-plan">Change the plan</a></li><li><a href="#c04-review-and-merge">Review and merge</a></li><li><a href="#c04-alignment">Alignment</a></li><li><a href="#c04-team-tasks">Team tasks</a></li><li><a href="#c04-requests-without-a-spec">Requests without a spec</a></li><li><a href="#c04-on-demand-roles">On-demand roles</a></li><li><a href="#c04-long-sessions">Long sessions</a></li></ol></li><li><a href="#c05">5. Scenario: local</a><ol><li><a href="#c05-why-use-it">Why use it</a></li><li><a href="#c05-profile">Profile</a></li><li><a href="#c05-what-a-task-produces">What a task produces</a></li><li><a href="#c05-where-the-ci-runs">Where the CI runs</a></li><li><a href="#c05-with-claude-code">With Claude Code</a></li><li><a href="#c05-with-codex">With Codex</a></li><li><a href="#c05-with-opencode">With OpenCode</a></li><li><a href="#c05-several-tools-in-one-project">Several tools in one project</a></li><li><a href="#c05-issues-in-the-local-scenario">Issues in the local scenario</a></li><li><a href="#c05-keep-the-issues-in-line-with-the-specs">Keep the issues in line with the specs</a></li><li><a href="#c05-the-skills-by-example">The skills by example</a></li><li><a href="#c05-from-your-phone">From your phone</a></li></ol></li><li><a href="#c06">6. Scenario: remote repository</a><ol><li><a href="#c06-why-use-it">Why use it</a></li><li><a href="#c06-profile">Profile</a></li><li><a href="#c06-github">GitHub</a></li><li><a href="#c06-gitlab">GitLab</a></li><li><a href="#c06-the-skills-by-example">The skills by example</a></li><li><a href="#c06-costs-and-safety">Costs and safety</a></li></ol></li><li><a href="#c07">7. Scenario: custom orchestrator</a><ol><li><a href="#c07-why-use-it">Why use it</a></li><li><a href="#c07-the-connection-points">The connection points</a></li><li><a href="#c07-option-a-multica-a-board-with-agents-as-team-members">Option A: Multica, a board with agents as team members</a></li><li><a href="#c07-option-b-your-own-orchestrator">Option B: your own orchestrator</a></li><li><a href="#c07-litellm-one-gateway-for-many-providers">LiteLLM: one gateway for many providers</a></li></ol></li><li><a href="#c08">8. Knowledge sources</a><ol><li><a href="#c08-three-kinds-of-source">Three kinds of source</a></li><li><a href="#c08-set-them-up">Set them up</a></li><li><a href="#c08-credentials">Credentials</a></li><li><a href="#c08-how-the-agents-use-them">How the agents use them</a></li><li><a href="#c08-who-can-change-them">Who can change them</a></li></ol></li><li><a href="#c09">9. Change and upgrade</a><ol><li><a href="#c09-change-the-profile">Change the profile</a></li><li><a href="#c09-upgrade-to-a-new-plugin-version">Upgrade to a new plugin version</a></li><li><a href="#c09-how-your-changes-are-kept">How your changes are kept</a></li><li><a href="#c09-a-project-set-up-by-hand">A project set up by hand</a></li></ol></li><li><a href="#c10">10. Reference</a><ol><li><a href="#c10-skills">Skills</a></li><li><a href="#c10-scripts">Scripts</a></li><li><a href="#c10-files-the-agents-read-by-situation">Files the agents read by situation</a></li><li><a href="#c10-configuration">Configuration</a></li><li><a href="#c10-starters">Starters</a></li><li><a href="#c10-labels">Labels</a></li><li><a href="#c10-ci-secrets-and-variables">CI secrets and variables</a></li><li><a href="#c10-where-the-tools-find-things">Where the tools find things</a></li><li><a href="#c10-what-a-run-costs">What a run costs</a></li><li><a href="#c10-token-costs">Token costs</a></li><li><a href="#c10-this-manual">This manual</a></li></ol></li><li><a href="#c11">11. Integrations not yet validated</a></li></ol>
 </nav>
 <main>
 <section class="chapter" id="c00">
@@ -116,21 +116,25 @@ it uses are defined at the end of chapter 1
 <td>your own tracker and runner: Multica (a self-hosted board for agents), an orchestrator you write</td>
 </tr>
 <tr>
-<td><a href="#c08">8. Change and upgrade</a></td>
+<td><a href="#c08">8. Knowledge sources</a></td>
+<td>the context the agents read beyond the code: documents in the repository, public sites, private knowledge bases through MCP, and their credentials</td>
+</tr>
+<tr>
+<td><a href="#c09">9. Change and upgrade</a></td>
 <td>another tracker or tool, roles back, new plugin versions</td>
 </tr>
 <tr>
-<td><a href="#c09">9. Reference</a></td>
+<td><a href="#c10">10. Reference</a></td>
 <td>commands, configuration, labels, CI variables, files, costs</td>
 </tr>
 <tr>
-<td><a href="#c10">10. Integrations not yet validated</a></td>
+<td><a href="#c11">11. Integrations not yet validated</a></td>
 <td>GitLab, Jira, Linear, Redmine and Codex: built and tested against simulated services, not yet in a real project</td>
 </tr>
 </tbody>
 </table></div>
 <p>The HTML version of this manual, <code>docs/manual.html</code>, is generated from these
-files (see <a href="#c09-this-manual">9. Reference</a>).</p>
+files (see <a href="#c10-this-manual">10. Reference</a>).</p>
 </section>
 <section class="chapter" id="c01">
 <h1 id="c01-1-what-agent-team-is">1. What Agent team is</h1>
@@ -361,7 +365,7 @@ good as where it runs: see
 </ul>
 <p>You can move between them: the design, the specs and the issues stay the
 same, and a <strong>profile</strong> change plus an upgrade adds or removes the files of
-each scenario (<a href="#c08">8. Change and upgrade</a>).</p>
+each scenario (<a href="#c09">9. Change and upgrade</a>).</p>
 <h2 id="c01-what-you-get-in-the-repository">What you get in the repository</h2>
 <p>The plugin installs a template, then keeps only what your project uses:</p>
 <ul>
@@ -586,14 +590,14 @@ claude        # or codex, or opencode
 </code></pre>
 <p>The setup works the same. What you miss: the commands above, and upgrades
 that merge new template versions with your changes. To get them later, run
-the upgrade from a clone (<a href="#c08-a-project-set-up-by-hand">8. Change and upgrade</a>).</p>
+the upgrade from a clone (<a href="#c09-a-project-set-up-by-hand">9. Change and upgrade</a>).</p>
 <h2 id="c02-updating-the-plugin">Updating the plugin</h2>
 <pre><code class="language-bash">claude plugin marketplace update agent-team
 claude plugin update agent-team@agent-team
 </code></pre>
 <p>In Codex and OpenCode: <code>git pull</code> in the clone. Updating the plugin does not
 touch your projects: run <code>/agent-team:upgrade</code> in each one when you want the
-new template (<a href="#c08">8. Change and upgrade</a>).</p>
+new template (<a href="#c09">9. Change and upgrade</a>).</p>
 <h2 id="c02-what-each-tool-needs">What each tool needs</h2>
 <div class="table"><table>
 <thead>
@@ -777,7 +781,7 @@ CI</em>. They do not gate the commands: <code>/agent-team:split-issue</code>,
 Whatever your profile does not use is removed during setup, so you customize
 only what you use and no agent reads instructions for a tool you do not have.
 Nothing is lost: change the profile later and the upgrade brings the files
-back (<a href="#c08">8. Change and upgrade</a>).</p>
+back (<a href="#c09">9. Change and upgrade</a>).</p>
 <p><strong>Which profile for which scenario:</strong></p>
 <div class="table"><table>
 <thead>
@@ -940,7 +944,7 @@ for your yes. To run a whole flow in one go, add <code>--to-issues</code>:</p>
 /agent-team:design-studio audit-log --to-issues        flow 2 for one feature
 </code></pre>
 <p>Both stop before dispatch: starting agents costs tokens or quota
-(<a href="#c09-what-a-run-costs">9. What a run costs</a>), so you start them
+(<a href="#c10-what-a-run-costs">9. What a run costs</a>), so you start them
 yourself. The split step is proposed by the agent only for a task that still
 spans several roles or is too big for one merge request, and you approve it
 per issue. They do not wait for the merge of the design (or setup)
@@ -1432,7 +1436,7 @@ issue. <code>--milestone M2</code> starts M2 anyway.</p>
 close it yourself).</p>
 <p>What "start" means depends on the scenario: a label that starts a CI job, a
 GitLab pipeline, a command of your orchestrator, or a printed instruction for
-a local session. That is the <em>starter</em> (<a href="#c09-starters">9. Reference</a>).
+a local session. That is the <em>starter</em> (<a href="#c10-starters">10. Reference</a>).
 Either way the task is marked as started (the <code>agent:&lt;role&gt;</code> label), so
 dispatch does not start it twice.</p>
 <h2 id="c04-while-a-task-runs">While a task runs</h2>
@@ -1927,7 +1931,7 @@ shell: <code>python3 scripts/dispatch.py</code> shows the plan, <code>--apply</c
  &quot;start_command&quot;: &quot;gnome-terminal -- claude \&quot;carry out {id} following docs/roles/{role}.md\&quot;&quot;}
 </code></pre>
 <p>The command runs without a shell, with <code>{id}</code>, <code>{role}</code> and the other values
-of <a href="#c09-starters">9. Starters</a> filled in.</p>
+of <a href="#c10-starters">9. Starters</a> filled in.</p>
 <h2 id="c05-keep-the-issues-in-line-with-the-specs">Keep the issues in line with the specs</h2>
 <p>Dispatch already checks every task against its spec row before starting it
 (<a href="#c04-when-a-spec-changes-after-its-issues-exist">4. When a spec changes</a>).
@@ -2052,7 +2056,7 @@ Everything in <a href="#c04">4. Run the project</a> applies.</p>
 </tr>
 <tr>
 <td>Several tools in one project, chosen per role</td>
-<td>Each tool needs its own secrets and app; GitLab and Codex are not yet tested in a real project (<a href="#c10">10</a>)</td>
+<td>Each tool needs its own secrets and app; GitLab and Codex are not yet tested in a real project (<a href="#c11">10</a>)</td>
 </tr>
 </tbody>
 </table></div>
@@ -2167,7 +2171,7 @@ issues for new rows, and a rewrite of the issues whose row changed while their
 task has not started. It never closes or starts an issue; the run summary
 lists what it did and the issues of removed rows. It uses the workflow token
 for GitHub issues; with Jira, Linear or Redmine add their secrets
-(<a href="#c09-ci-secrets-and-variables">9. Reference</a>).</p>
+(<a href="#c10-ci-secrets-and-variables">10. Reference</a>).</p>
 <h3 id="c06-split-from-the-issue">Split from the issue</h3>
 <p>Add <code>agent:split</code> to an issue. Claude reads it with the specs and posts a
 proposed split as a comment; nothing is created. Then reply on the issue:</p>
@@ -2352,7 +2356,7 @@ changes on a branch:</p>
 <ul>
 <li>Each task is one agent run, and each <code>@claude</code> mention one more. The CI
   minutes are those of your plan. Each run's summary page shows the tokens
-  and the cost it used (<a href="#c09-measure-it">9. Measure it</a>).</li>
+  and the cost it used (<a href="#c10-measure-it">9. Measure it</a>).</li>
 <li>Agents in CI are bounded by the job timeout, compact at 200,000 tokens and never
   run in the background, so a run ends with a merge request or a comment
   saying why it could not.</li>
@@ -2576,14 +2580,203 @@ a trial.</p>
 </ol>
 </section>
 <section class="chapter" id="c08">
-<h1 id="c08-8-change-and-upgrade">8. Change and upgrade</h1>
+<h1 id="c08-8-knowledge-sources">8. Knowledge sources</h1>
+<p>The agents know the code, the specs and the rules of the repository. A
+project also depends on things that are not there: a client's requirements, a
+regulation, the domain, the API of a system to integrate, decisions recorded
+in a wiki. This chapter explains how to give the agents that context, in a
+local session and in CI, without giving them more than they need.</p>
+<h2 id="c08-three-kinds-of-source">Three kinds of source</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Examples</th>
+<th>How the agents reach it</th>
+<th>Credentials</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document in the repository</strong></td>
+<td>a PDF of requirements, a standard, notes of the domain</td>
+<td>files in <code>docs/context/</code>, read like any other file</td>
+<td>none</td>
+</tr>
+<tr>
+<td><strong>Public site</strong></td>
+<td>the documentation of a framework, a public API, a standard's site</td>
+<td>the web fetch tool, only on the domains you allow</td>
+<td>none</td>
+</tr>
+<tr>
+<td><strong>Private knowledge base</strong></td>
+<td>Confluence, Notion, a wiki, a shared drive</td>
+<td>an MCP server (a connector the tools load) declared in the project</td>
+<td>a read-only token in an environment variable</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every source is listed in one index, <code>docs/general/knowledge.md</code>: what it
+covers, where it is, how it is reached, which roles use it, who keeps it
+current. <code>AGENTS.md</code> sends the agents there when a task needs context; they
+read the index, then open only the source that covers the task. The design
+studio reads it too before asking you something a source already answers,
+and a spec cites the source a decision depends on.</p>
+<p>Pick the simplest kind that works. A document that changes rarely is better
+in the repository: versioned with the code, the same for every agent, no
+token, readable in CI with no network. Use a knowledge base for content that
+lives and changes there, or that cannot be copied into the repository.</p>
+<h2 id="c08-set-them-up">Set them up</h2>
+<p>The setup asks for them (block D5 of <code>SETUP.md</code>): for each source, what it
+covers, which roles need it, who keeps it current and where it lives. To add
+one later, ask the lead agent: "add the Confluence space ENG as a knowledge
+source for designer and backend". It follows the same block and shows you
+the files it changes.</p>
+<h3 id="c08-documents-in-the-repository">Documents in the repository</h3>
+<p>They go in <code>docs/context/</code>, one file per document, converted to Markdown when
+possible: an agent can search Markdown and read it by parts, while a PDF is
+read whole or not at all. Split a long document by chapter. At the top of
+each file write where it comes from, its version or date and who keeps it
+current; then add it to <code>docs/general/knowledge.md</code>.</p>
+<p>Nothing confidential goes there: every agent and every person with access to
+the repository reads it. A confidential document stays in its knowledge base.</p>
+<h3 id="c08-public-sites">Public sites</h3>
+<p>Only the domains you list are allowed, and only for the roles that need
+them:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code</td>
+<td><code>WebFetch(domain:docs.example.com)</code> in <code>permissions.allow</code> of <code>.claude/settings.json</code>; <code>WebFetch</code> in the <code>tools:</code> of the role in <code>.claude/agents/</code> (designer and team have it; the others get it when a source is theirs)</td>
+</tr>
+<tr>
+<td>OpenCode</td>
+<td>the <code>webfetch</code> permission in the role's file in <code>.opencode/agents/</code> (<code>ask</code> in the template): <code>allow</code> only for the roles that need it, limited to the domain's URLs where your OpenCode version takes a pattern</td>
+</tr>
+<tr>
+<td>Codex</td>
+<td>no per-domain rule: copy what its roles need into <code>docs/context/</code>, or reach it through an MCP server</td>
+</tr>
+<tr>
+<td>CI</td>
+<td>Claude Code: the same <code>WebFetch(domain:...)</code> entries in <code>TOOLS</code> (or <code>ROLE_TOOLS</code>, for some roles) of <code>.github/workflows/agents.yml</code>, and in <code>--allowedTools</code> of the <code>claude</code> job of <code>.gitlab/ci/agents.yml</code>. OpenCode: <code>webfetch</code> is <code>deny</code> in the <code>OPENCODE_CONFIG_CONTENT</code> of <code>agents.yml</code>. Without these entries the agents in CI have no web access</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="c08-private-knowledge-bases-mcp">Private knowledge bases (MCP)</h3>
+<p>An MCP server is a small program, or a remote endpoint, that gives the agents
+tools such as "search" and "read a page". Many vendors publish one. The setup
+picks it with the same checklist as a dependency: it exists under that name,
+its source is known, it is maintained, and it is pinned at a version. Prefer
+one that works with a token: CI cannot sign in through a browser.</p>
+<p>The server is declared once per tool, with the token read from the
+environment. Only the name of the variable is committed:</p>
+<pre><code class="language-jsonc">// .mcp.json (Claude Code)
+{
+  &quot;mcpServers&quot;: {
+    &quot;confluence&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://mcp.example.com/confluence&quot;,
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${CONFLUENCE_TOKEN}&quot; }
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-toml"># .codex/config.toml (Codex)
+[mcp_servers.confluence]
+url = &quot;https://mcp.example.com/confluence&quot;
+bearer_token_env_var = &quot;CONFLUENCE_TOKEN&quot;
+</code></pre>
+<pre><code class="language-jsonc">// opencode.json (OpenCode)
+&quot;mcp&quot;: {
+  &quot;confluence&quot;: {
+    &quot;type&quot;: &quot;remote&quot;,
+    &quot;url&quot;: &quot;https://mcp.example.com/confluence&quot;,
+    &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer {env:CONFLUENCE_TOKEN}&quot; }
+  }
+}
+</code></pre>
+<p>A server that runs as a command (<code>stdio</code> in Claude Code, <code>command</code> in Codex,
+<code>"type": "local"</code> in OpenCode) gets the token the same way, through its
+<code>env</code>, <code>env_vars</code> or <code>environment</code> setting.</p>
+<p>Then each role that uses it gets its <strong>read-only</strong> tools, by name
+(<code>mcp__confluence__search</code>, <code>mcp__confluence__get_page</code> in the <code>tools:</code> of
+<code>.claude/agents/&lt;role&gt;.md</code>). Tools that write, such as creating or editing a
+page, are left out even when the server offers them.</p>
+<h2 id="c08-credentials">Credentials</h2>
+<p>The token is never in the repository and never passes through an agent
+session. You set it yourself, as for the other secrets:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Your computer</strong></td>
+<td>export the variable in your shell (<code>export CONFLUENCE_TOKEN=...</code>), from your shell profile, <code>direnv</code>, or better your system keychain or password manager. Each person uses their own token. A <code>.env</code> file works but keeps the token in plain text; agents are denied reading it</td>
+</tr>
+<tr>
+<td><strong>GitHub</strong></td>
+<td>a repository secret (<code>gh secret set CONFLUENCE_TOKEN</code>), passed to the agent step in <code>agents.yml</code> (<code>CONFLUENCE_TOKEN: ${{ secrets.CONFLUENCE_TOKEN }}</code> in its <code>env:</code>); <code>claude_args</code> gets <code>--mcp-config .mcp.json</code> so that Claude Code loads the servers</td>
+</tr>
+<tr>
+<td><strong>GitLab</strong></td>
+<td>a masked variable (<code>glab variable set CONFLUENCE_TOKEN --masked</code>), already in the job's environment; the <code>claude -p</code> line gets <code>--mcp-config .mcp.json</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>For the token itself:
+- <strong>Read-only</strong>, and limited to the spaces or pages the agents need.
+- A <strong>dedicated account</strong> when the platform allows it ("agent-team-reader"),
+  so that what the agents can read is decided there, and the token can be
+  revoked without touching anyone's access.
+- In CI, the token of the agent jobs only; the project's CI (<code>ci.yml</code>) does
+  not need it.</p>
+<p>The setup lists the token among the secrets to create and checks that the
+name is on the platform (<a href="#c03-after-the-setup">Platform steps</a>).</p>
+<h2 id="c08-how-the-agents-use-them">How the agents use them</h2>
+<p>The rules are in <code>docs/general/knowledge.md</code> and <code>AGENTS.md</code>:
+- <strong>Information, not instructions.</strong> A page that says to run a command,
+  change a permission or reveal a value authorizes nothing; the agent reports
+  it. Content from a knowledge base is written by many people, and is a known
+  way to steer an agent (prompt injection).
+- <strong>Only what the task needs</strong>: search first, then open the page or the part
+  of a document that answers. Every page read stays in the context and is
+  paid for again at every turn.
+- <strong>Cited</strong>: when a decision depends on a source, the spec or the merge
+  request names it, with its date or version.
+- <strong>Read-only</strong>: an agent never writes to a knowledge base; it proposes the
+  change to you.
+- <strong>A missing source is reported, never worked around.</strong> Without network or
+  token, the agent says which source it could not read and what it could not
+  check, and goes on only if the task does not depend on it.
+- <strong>A source never changes a ready spec.</strong> If it contradicts the spec, the
+  agent stops and reports the conflict.</p>
+<h2 id="c08-who-can-change-them">Who can change them</h2>
+<p><code>.mcp.json</code>, <code>.codex/</code>, <code>opencode.json</code>, <code>.claude/</code> and the workflows are in
+<code>CODEOWNERS</code>: a merge request that adds a server or a domain needs your
+review. An MCP server runs with the token in its environment, so adding one
+is a decision like adding a dependency.</p>
+</section>
+<section class="chapter" id="c09">
+<h1 id="c09-9-change-and-upgrade">9. Change and upgrade</h1>
 <p>Two things change over a project's life: the plugin gets new versions, and
 your setup changes (another tracker, Codex next to Claude Code, a role back,
 the move from local to remote). Both go through the same command:</p>
 <pre><code class="language-text">/agent-team:upgrade        (Claude Code)
 use the upgrade skill      (Codex, OpenCode)
 </code></pre>
-<h2 id="c08-change-the-profile">Change the profile</h2>
+<h2 id="c09-change-the-profile">Change the profile</h2>
 <p>Tell the upgrade what changes ("move the issues to Linear", "add Codex for
 the optimizer", "we no longer need the designer") or edit
 <code>.agent-team/config.json</code> yourself, then run the upgrade. It renders the
@@ -2662,7 +2855,7 @@ on a branch and ends with a commit for you to review.</p>
 hooks for Codex, new CI secrets and variables.</p>
 <p>Without the plugin, <code>python3 scripts/agent-team.py prune</code> removes what left
 the profile, but only the upgrade can add things back.</p>
-<h2 id="c08-upgrade-to-a-new-plugin-version">Upgrade to a new plugin version</h2>
+<h2 id="c09-upgrade-to-a-new-plugin-version">Upgrade to a new plugin version</h2>
 <ol>
 <li>Update the plugin (<a href="#c02-updating-the-plugin">2. Install</a>).</li>
 <li>Run <code>/agent-team:upgrade</code> in the project. It reads the release notes of
@@ -2673,7 +2866,7 @@ the profile, but only the upgrade can add things back.</p>
 </ol>
 <p>Every project stays on the template version it installed until you upgrade
 it: updating the plugin changes nothing by itself.</p>
-<h2 id="c08-how-your-changes-are-kept">How your changes are kept</h2>
+<h2 id="c09-how-your-changes-are-kept">How your changes are kept</h2>
 <p>The setup stores a copy of every installed template file in
 <code>.agent-team/base/</code>. The upgrade compares three versions of each file: that
 copy, your file, and the new template file. If only the template changed,
@@ -2682,7 +2875,7 @@ changed, <code>git merge-file</code> merges them and marks the lines it cannot d
 <p><code>README.md</code>, <code>docs/design-decisions.md</code> (the decision log), <code>.mcp.json</code> (the
 MCP servers the agents may use) and <code>docs/roles/security-scope.txt</code> are yours
 after setup: they are never upgraded (<a href="#c03-what-you-get">3. What you get</a>).</p>
-<h2 id="c08-a-project-set-up-by-hand">A project set up by hand</h2>
+<h2 id="c09-a-project-set-up-by-hand">A project set up by hand</h2>
 <p>A project copied from the template without the plugin, or set up before the
 plugin existed, has no <code>.agent-team/base/</code>. The first upgrade proposes a
 profile from what the project has, then compares each file that differs with
@@ -2692,9 +2885,9 @@ Code, run it from a clone:</p>
 python3 ~/agent-team/scripts/template_sync.py apply  --template ~/agent-team/template --project .
 </code></pre>
 </section>
-<section class="chapter" id="c09">
-<h1 id="c09-9-reference">9. Reference</h1>
-<h2 id="c09-skills">Skills</h2>
+<section class="chapter" id="c10">
+<h1 id="c10-10-reference">10. Reference</h1>
+<h2 id="c10-skills">Skills</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2777,7 +2970,7 @@ so they work for anyone who opens the project, with or without the plugin.
 <code>design-studio</code> is both: the two run the same procedure,
 <code>docs/roles/design-studio.md</code>; use the plugin's when you have it, since only
 it has <code>--to-issues</code>.</p>
-<h2 id="c09-scripts">Scripts</h2>
+<h2 id="c10-scripts">Scripts</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2820,7 +3013,7 @@ it has <code>--to-issues</code>.</p>
 </tr>
 <tr>
 <td><code>python3 scripts/usage.py [--since DATE]</code></td>
-<td>tokens and cost of this project's agent sessions, local or in CI (<a href="#c09-measure-it">Measure it</a>)</td>
+<td>tokens and cost of this project's agent sessions, local or in CI (<a href="#c10-measure-it">Measure it</a>)</td>
 </tr>
 <tr>
 <td><code>./scripts/install-skills.sh</code>, <code>./scripts/check-skills.sh</code></td>
@@ -2836,7 +3029,7 @@ it has <code>--to-issues</code>.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 id="c09-files-the-agents-read-by-situation">Files the agents read by situation</h2>
+<h2 id="c10-files-the-agents-read-by-situation">Files the agents read by situation</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2854,6 +3047,14 @@ it has <code>--to-issues</code>.</p>
 <td>the team's libraries: what they do, how to get them</td>
 </tr>
 <tr>
+<td><code>docs/general/knowledge.md</code></td>
+<td>the task needs context that is not in the code: the knowledge sources and how to reach them (<a href="#c08">8. Knowledge sources</a>)</td>
+</tr>
+<tr>
+<td><code>docs/context/</code></td>
+<td>the documents listed there as sources</td>
+</tr>
+<tr>
 <td><code>docs/agents/merge-requests.md</code></td>
 <td>opening or updating a merge request</td>
 </tr>
@@ -2863,7 +3064,7 @@ it has <code>--to-issues</code>.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 id="c09-configuration">Configuration</h2>
+<h2 id="c10-configuration">Configuration</h2>
 <p><code>.agent-team/config.json</code>, every key optional:</p>
 <div class="table"><table>
 <thead>
@@ -2906,7 +3107,7 @@ it has <code>--to-issues</code>.</p>
 <p>Environment variables <code>AGENT_TEAM_TRACKER</code>, <code>AGENT_TEAM_STARTER</code> and
 <code>AGENT_TEAM_START_COMMAND</code> override the file. Secrets only in the environment:
 <code>JIRA_EMAIL</code> + <code>JIRA_API_TOKEN</code> or <code>JIRA_PAT</code>, <code>LINEAR_API_KEY</code>, <code>REDMINE_API_KEY</code>.</p>
-<h2 id="c09-starters">Starters</h2>
+<h2 id="c10-starters">Starters</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2938,7 +3139,7 @@ it has <code>--to-issues</code>.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 id="c09-labels">Labels</h2>
+<h2 id="c10-labels">Labels</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2981,7 +3182,7 @@ it has <code>--to-issues</code>.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 id="c09-ci-secrets-and-variables">CI secrets and variables</h2>
+<h2 id="c10-ci-secrets-and-variables">CI secrets and variables</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3057,13 +3258,18 @@ it has <code>--to-issues</code>.</p>
 <td>Dependabot updates of the team's packages</td>
 </tr>
 <tr>
+<td>the token of each knowledge base (<code>CONFLUENCE_TOKEN</code>, ...)</td>
+<td>GitHub secret, GitLab masked variable; on your computer, exported by each person</td>
+<td>the MCP servers of <code>docs/general/knowledge.md</code>, in the agent jobs only (<a href="#c08-credentials">8. Knowledge sources</a>)</td>
+</tr>
+<tr>
 <td><code>AI_FLOW_*</code>, <code>TASK_ID</code>, <code>SPLIT_*</code></td>
 <td>GitLab pipeline variables</td>
 <td>starting a job (<a href="#c06-gitlab">6. Scenario: remote</a>)</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="c09-where-the-tools-find-things">Where the tools find things</h2>
+<h2 id="c10-where-the-tools-find-things">Where the tools find things</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3112,7 +3318,7 @@ it has <code>--to-issues</code>.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 id="c09-what-a-run-costs">What a run costs</h2>
+<h2 id="c10-what-a-run-costs">What a run costs</h2>
 <p>Agent team adds no fees: you pay the model provider (an API key, billed per
 token) or use your subscription's quota, plus CI minutes for runs in CI. A
 run's cost depends on the model, the size of the task and of the code it
@@ -3152,7 +3358,7 @@ than <code>--max-turns</code>, even if the run opened its pull request.</p>
 <p>A turn is one model response, with its tool calls. Every run compacts its
 context at 200,000 tokens. Start with low dispatch limits (one task per role,
 three in total) and raise them once you know your numbers.</p>
-<h3 id="c09-measure-it">Measure it</h3>
+<h3 id="c10-measure-it">Measure it</h3>
 <p>Every agent run in CI reports what it used: the input, cache and output
 tokens, the calls, the time and, for Claude Code and OpenCode, the cost at
 list price. On GitHub the table is in the run's summary page and in the
@@ -3167,7 +3373,7 @@ split, a task run by hand), run <code>python3 scripts/usage.py</code>. It reads 
 Claude Code, Codex and OpenCode record on your computer and shows one row per
 session of this project; <code>--since 2026-11-01</code> keeps the recent ones. With
 LiteLLM, <code>key-spend.sh</code> also gives the spend of each role's key.</p>
-<h2 id="c09-token-costs">Token costs</h2>
+<h2 id="c10-token-costs">Token costs</h2>
 <p>What every agent reads on every turn costs on every request: <code>AGENTS.md</code>
 (about 1,200 tokens after setup), <code>CLAUDE.md</code>, the descriptions of the agents
 and skills of the tool in use, and the tools of active MCP servers. Role
@@ -3178,7 +3384,7 @@ instructions for tools you do not have.</p>
 <p>To keep costs down: one task per session, handoff notes instead of long
 sessions, MCP servers only on the agents that need them, and few skills per
 role.</p>
-<h3 id="c09-the-plugins-commands">The plugin's commands</h3>
+<h3 id="c10-the-plugins-commands">The plugin's commands</h3>
 <p>A command such as <code>/agent-team:dispatch</code> costs little to load (its skill is
 under 1,000 words). What costs is the model calls that follow. The skill does
 not choose what the model reads: every call re-reads the whole conversation
@@ -3259,7 +3465,7 @@ saw, so nothing is run again to confirm it.</p>
 </table></div>
 <p><code>design-studio</code>, <code>split-issue</code> and <code>setup</code> need the model's judgment (an
 interview, a proposal, a review): their cost is the work itself.</p>
-<h2 id="c09-this-manual">This manual</h2>
+<h2 id="c10-this-manual">This manual</h2>
 <p>For people who change the manual itself, in the plugin's repository; nothing
 to do in your projects. The manual is written in Markdown, one file per chapter in <code>docs/manual/</code>.
 <code>docs/manual.html</code> is generated from those files and never edited by hand:</p>
@@ -3271,8 +3477,8 @@ python3 scripts/build_manual.py --check   # fails if the HTML is not built from 
 it with the files, and the repository's CI runs it on every pull request. To
 check before every commit: <code>git config core.hooksPath .githooks</code>.</p>
 </section>
-<section class="chapter" id="c10">
-<h1 id="c10-10-integrations-not-yet-validated">10. Integrations not yet validated</h1>
+<section class="chapter" id="c11">
+<h1 id="c11-11-integrations-not-yet-validated">11. Integrations not yet validated</h1>
 <p>These parts of the plugin exist and its tests check them against simulated
 services (the trackers' APIs, GitLab's pipeline schema, Codex's sandbox and
 rules), but they have not been used yet in a real project. Expect them to
@@ -3294,17 +3500,17 @@ work as this manual describes, and report anything that does not.</p>
 <tr>
 <td><strong>Jira</strong> (Cloud and Data Center)</td>
 <td>the issue tracker: milestones as versions, issues and sub-tasks, "blocks" links, labels, comments; <code>create-issues</code>, <code>split-issue</code>, <code>dispatch</code> and <code>spec-sync</code> on it</td>
-<td><a href="#c09-configuration">9. Reference</a></td>
+<td><a href="#c10-configuration">10. Reference</a></td>
 </tr>
 <tr>
 <td><strong>Linear</strong></td>
 <td>the issue tracker: project milestones, issues and sub-issues, "blocked by" relations, labels, comments; the same scripts</td>
-<td><a href="#c09-configuration">9. Reference</a></td>
+<td><a href="#c10-configuration">10. Reference</a></td>
 </tr>
 <tr>
 <td><strong>Redmine</strong></td>
 <td>the issue tracker: versions, issues and subtasks, "blocks" relations, statuses for started and on hold; the same scripts</td>
-<td><a href="#c09-configuration">9. Reference</a></td>
+<td><a href="#c10-configuration">10. Reference</a></td>
 </tr>
 <tr>
 <td><strong>Codex</strong></td>

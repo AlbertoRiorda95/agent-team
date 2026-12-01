@@ -24,3 +24,7 @@ max_concurrent_threads_per_session = 3
 command = "npx"
 args = ["-y", "@playwright/mcp@latest"]
 enabled = false
+
+# The knowledge bases of docs/general/knowledge.md: one [mcp_servers.<name>]
+# each, with the token read from the environment (bearer_token_env_var, or
+# env_vars for a command), never written here. SETUP.md, D5.

@@ -18,7 +18,7 @@ Everything in [4. Run the project](04-run-the-project.md) applies.
 | A full trail: issue, plan comment, branch, merge request, CI results | An hour of set-up: secrets, labels, branch protection, required checks |
 | The whole team (people too) sees the same board: issues, milestones, merge requests | Agents in CI never start other agents: alignment follow-ups are yours to create |
 | Merges can start the next tasks automatically | Untrusted text: issues are read as task descriptions, and only members can start agents |
-| Several tools in one project, chosen per role | Each tool needs its own secrets and app; GitLab and Codex are not yet tested in a real project ([10](10-integrations-not-yet-validated.md)) |
+| Several tools in one project, chosen per role | Each tool needs its own secrets and app; GitLab and Codex are not yet tested in a real project ([10](11-integrations-not-yet-validated.md)) |
 
 Choose it once the project has a backlog, when you want work to continue
 while you are away, or when several people review the team's work.
@@ -125,7 +125,7 @@ issues for new rows, and a rewrite of the issues whose row changed while their
 task has not started. It never closes or starts an issue; the run summary
 lists what it did and the issues of removed rows. It uses the workflow token
 for GitHub issues; with Jira, Linear or Redmine add their secrets
-([9. Reference](09-reference.md#ci-secrets-and-variables)).
+([10. Reference](10-reference.md#ci-secrets-and-variables)).
 
 ### Split from the issue
 
@@ -315,7 +315,7 @@ changes on a branch:
 
 - Each task is one agent run, and each `@claude` mention one more. The CI
   minutes are those of your plan. Each run's summary page shows the tokens
-  and the cost it used ([9. Measure it](09-reference.md#measure-it)).
+  and the cost it used ([9. Measure it](10-reference.md#measure-it)).
 - Agents in CI are bounded by the job timeout, compact at 200,000 tokens and never
   run in the background, so a run ends with a merge request or a comment
   saying why it could not.
