@@ -2,7 +2,10 @@
 
 Every MR runs the project CI: build, type check, test, static analysis,
 SBOM and license report, license policy, vulnerabilities, secrets and
-misconfigurations (`ci/scan.sh`).
+misconfigurations (`ci/scan.sh`). The check required on `main` is `ci-ok`.
+<!-- CUSTOMIZE: with the project's own CI ("project_ci": "own"), setup writes
+     here its files, its required check(s) and `security-ok` when
+     security.yml is kept. -->
 - A red CI is part of your task: fix the cause, never weaken the check. Do not
   edit `ci/scanners.env`, skip a test or add an ignore rule without the user's
   explicit approval in the MR.

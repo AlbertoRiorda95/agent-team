@@ -77,9 +77,20 @@ Ask for the exact command lines:
 - any type check or static analysis step
 
 ### C2. CI
-The project CI (`.github/workflows/ci.yml`, `.gitlab/ci/ci.yml`) is written
+First ask whether the project keeps a CI of its own: one already in the
+repository (`.github/workflows/`, `.gitlab-ci.yml`), or a template of the
+organization it includes (`include: project: ...` on GitLab, a reusable
+workflow on GitHub). If you found one, show what it runs and propose to keep
+it. The answer is the profile's `project_ci` (F2):
+- **`template`** (default): the template's CI, filled in below. An existing
+  CI is a source: carry its steps over, then it is replaced.
+- **`own`**: the project's CI stays as it is, and the upgrade never touches
+  it. The template adds next to it only the security checks it lacks, and the
+  agent jobs. See "Your own CI" below.
+
+The template's CI (`.github/workflows/ci.yml`, `.gitlab/ci/ci.yml`) is written
 for npm. Fill it in from the answers to B and C, or from what you find in the
-repository (an existing CI is a source too: keep its steps):
+repository:
 - toolchain: the setup action on GitHub (`actions/setup-node`,
   `setup-python`, `setup-java`, `setup-go`...) and the image on GitLab;
 - install, lint, type check, build and test commands; the lockfile used as
@@ -108,6 +119,42 @@ Ask about the policies in `ci/scanners.env`: vulnerability threshold (default
 forbidden licenses such as AGPL; add `HIGH` to block restricted ones such as
 GPL), and whether some licenses must be moved between categories (a
 `trivy.yaml` with a `license:` section).
+
+#### Your own CI (`project_ci: own`)
+The agents need four things from a CI, whoever wrote it. Read the project's
+CI, check each one, and propose only the changes that are missing:
+1. **It runs on every MR**, including the agents' branches, and runs the
+   commands of `AGENTS.md` → `## Commands` (the agents run the same ones
+   before pushing). When they differ, the CI's are the truth: write them in
+   `## Commands`, never change the CI to match.
+2. **One check to require on `main`** that fails when any job that must pass
+   fails: the name of its aggregate job, or of each required job. Write the
+   name(s) in `docs/agents/ci.md` (first paragraph) and use them in the
+   protection of `main` (platform steps).
+3. **The security checks**: static analysis, SBOM and licenses,
+   vulnerabilities, a weekly scan of `main`. For each one the CI already has,
+   keep it and say so; when it lacks them, keep the template's
+   `.github/workflows/security.yml` (a workflow of its own, with its
+   `security-ok` check to require too) or `.gitlab/ci/security.yml` (an
+   `include:` line in the project's `.gitlab-ci.yml`), and fill in their
+   `CUSTOMIZE` lines as for the template's CI. When it has them all, delete
+   the file. Policies stay in `ci/scanners.env` either way.
+4. **GitLab only**: the agent jobs live in the same pipeline. Add to the
+   project's `.gitlab-ci.yml` the `include:` of `.gitlab/ci/agents.yml` (and
+   of `spec-sync.yml` with that feature), the `ai` stage, a `workflow:rule`
+   that lets pipelines started by the API or a trigger run (see
+   `.gitlab-ci.yml.example`), and `rules: - if: $AI_FLOW_INPUT` / `when:
+   never` on its own jobs, or every agent run also runs the whole CI. With an
+   included organization template, propose these lines; when the template
+   forbids them, say what the agent jobs need and leave it to the user.
+
+With a package to publish (D4): on GitHub `publish.yml` is kept either way;
+on GitLab, when the project's pipeline has no publish job, propose one that
+runs `./ci/registry.sh login`, the tests and `./ci/registry.sh publish` on a
+`v*` tag in the `release` environment, as in the template's `.gitlab/ci/ci.yml`.
+
+Show every change to the project's CI as a diff and apply it only on the
+user's yes: it is their pipeline.
 
 ### D. Folder layout
 For each role, the folders it owns. Propose the defaults below, adjusted to
@@ -358,6 +405,7 @@ lost: a later profile change plus the template upgrade brings it back.
   for example frontend on OpenCode (`"runners": {"frontend": "opencode"}`; on
   GitHub also the `AGENT_RUNNERS` variable, see `agents.yml`).
 - **CI platform**: `github`, `gitlab`, `both` (rare) or `none`.
+- **Project CI** (`project_ci`): `template` (default) or `own`, from C2.
 - **Tracker**: from block F (`github`, `gitlab`, `local`, `jira`, `linear`,
   `redmine`, or `none` for no issues at all).
 - **Roles**: the seven by default; drop those the project does not need
@@ -438,6 +486,7 @@ skill adds its description to every session.
 | Design system | `.claude/skills/design-system/SKILL.md` (rewrite; keep it under ~60 lines) |
 | Removed role | delete `docs/roles/<role>.md`, `.claude/agents/<role>.md`, `.opencode/agents/<role>.md`; remove it from `AGENTS.md` (on-demand roles) and `docs/agents/workflow.md` (sequence), `CLAUDE.md`, `scripts/create-labels.sh`, the model expression in `.github/workflows/agents.yml`. For writer also delete `scripts/hooks/writer-writes.sh`, `docs/software/` and the `document` skill (`.claude/skills/document/`, `.agents/skills/document/`). For security also delete `scripts/hooks/security-*.sh`, `docs/roles/security-scope.txt`, `docs/security/` and the matching `.gitignore` lines |
 | Username | `.github/CODEOWNERS` |
+| Own CI (`project_ci: own`) | the project's CI files, only on the user's yes (C2, "Your own CI"); `docs/agents/ci.md` (the required check); `.github/workflows/security.yml` or `.gitlab/ci/security.yml` (kept and filled in, or deleted); `AGENTS.md` → `## Commands` (the CI's commands) |
 | CI | `.github/workflows/ci.yml` and `.gitlab/ci/ci.yml` (toolchain, commands, cache key, build output; keep `ci-ok` listing every job that must pass: in a monorepo, one job per package, add them all to its `needs`); `ci/scanners.env` (policies); `trivy.yaml` only if license categories change |
 | API contract | `AGENTS.md` → `## API contract` (path and generator); `docs/api/README.md`; `docs/roles/frontend.md` and `docs/roles/backend.md` if the wording differs; `.github/CODEOWNERS` (add the contract path) |
 | Commands allowed in CI | the `TOOLS` line of the `claude` job in `.github/workflows/agents.yml`, `--allowedTools` in `claude.yml` and in the `claude` job of `.gitlab/ci/agents.yml`: replace `Bash(npm:*)`, `Bash(npx:*)`, `Bash(node:*)` with the commands of block C, each named by what it runs (`Bash(python3 -m pytest:*)`, `Bash(uv run pytest:*)`, `Bash(pip install -r requirements.txt)`, `Bash(ruff:*)`, `Bash(mypy:*)`, `Bash(./mvnw:*)`, `Bash(go test:*)`). Never a shell or an interpreter alone (`Bash`, `Bash(python3:*)`, `Bash(bash:*)`, `Bash(curl:*)`): it runs anything, and the rest of the list stops mattering. A command that is not allowed costs the agent a turn |
@@ -664,7 +713,7 @@ create something (labels) run only on the user's yes.
 |---|---|---|
 | Secrets of the profile: the model keys or tokens (`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY`, provider keys), `REGISTRY_TOKEN`, the tokens of the knowledge bases (D5) and the others the kept workflows name | `gh secret list`: every name is there (it shows names, never values) | `glab variable list`: every name is there, masked |
 | Labels | on the user's yes `./scripts/create-labels.sh`, then `gh label list --limit 200`: the `agent:` labels and `alignment-needed` | `glab label list`: `alignment-needed` |
-| Protection of `main`, `ci-ok` the required check, branches up to date before merging | `gh api repos/{owner}/{repo}/rules/branches/main` (rulesets) or `gh api repos/{owner}/{repo}/branches/main/protection` (classic): `ci-ok` among the required checks, strict policy on | `glab api projects/:id/protected_branches/main`: push and merge not open to everyone; "Pipelines must succeed" in the merge request settings |
+| Protection of `main`, `ci-ok` the required check (with your own CI: its check, and `security-ok` when `security.yml` is kept), branches up to date before merging | `gh api repos/{owner}/{repo}/rules/branches/main` (rulesets) or `gh api repos/{owner}/{repo}/branches/main/protection` (classic): `ci-ok` among the required checks, strict policy on | `glab api projects/:id/protected_branches/main`: push and merge not open to everyone; "Pipelines must succeed" in the merge request settings |
 | With a team registry (D3): Dependabot's access to it, the `registries:` entry of `.github/dependabot.yml` and the Dependabot secret `DEPENDABOT_REGISTRY_TOKEN` (a read-only token) | `gh secret list --app dependabot`: the name is there | — |
 | Weekly security scan, and Dependabot security updates | in `ci.yml` already (`schedule`): nothing to create. Ask the user to turn on Settings > Code security > Dependabot alerts and security updates; check `gh api repos/{owner}/{repo}/vulnerability-alerts` (204: on) | a pipeline schedule on the default branch, weekly (Build > Pipeline schedules, for example `17 6 * * 1`): `glab schedule list` shows it, active |
 | The Claude GitHub app, the OpenCode app (if in the profile) | no API check: the first agent run shows it; say so | none |

@@ -24,11 +24,27 @@ features, the major for changes that break existing projects.
   token among the secrets it checks.
 - `CODEOWNERS` covers `.codex/`, `.mcp.json` and `opencode.json`: a new MCP
   server or tool setting needs the user's review.
+- Your own CI: the profile's new `project_ci` key is `template` (the
+  default, as before) or `own`. With `own` the template's `ci.yml` and
+  `.gitlab/ci/ci.yml` are not installed and the upgrade never touches the
+  project's CI; the agent jobs stay. The security checks the project's CI
+  lacks come as a separate file: `.github/workflows/security.yml` (its own
+  `security-ok` check to require) or `.gitlab/ci/security.yml` (one
+  `include:` line; jobs named `security-*`), with the same jobs as the
+  template's CI (a test compares them). Setup asks first in block C2 and, under
+  "Your own CI", checks the four things the agents need from any CI: it
+  runs on every MR with the commands of `AGENTS.md`, one required check
+  (written in `docs/agents/ci.md`), the security checks, and on GitLab the
+  agent jobs in the same pipeline; every change to the project's CI is shown
+  as a diff and applied only on the user's yes. The `local-ci` skill reads
+  the project's own CI files.
 
 ### Documentation
 - Manual: new chapter 8, "Knowledge sources"; "Change and upgrade",
   "Reference" and "Integrations not yet validated" become chapters 9, 10
   and 11.
+- Manual: "Your own CI" in chapter 3, with `project_ci` in the profile table,
+  the required check in chapter 4 and the switch in chapter 9.
 
 ### Upgrade notes
 - Nothing is required. To give the agents context sources, ask the lead
@@ -36,6 +52,11 @@ features, the major for changes that break existing projects.
   of the manual; each token is a secret you create on the platform.
 - `CODEOWNERS`: with your own username in it, the upgrade may show a
   conflict on the three new lines; keep them with your username.
+- Nothing changes for an existing project: without `project_ci` it keeps the
+  template's CI. To keep your own CI instead, set `"project_ci": "own"` in
+  `.agent-team/config.json`, run the upgrade, then follow "Your own CI" in
+  block C2 of the template's `SETUP.md` (and require `security-ok` on `main`
+  if `security.yml` stays).
 
 ## 1.6.0 - 2026-11-30
 

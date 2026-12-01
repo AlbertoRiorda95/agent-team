@@ -394,6 +394,60 @@ class WeeklyScan(unittest.TestCase):
                                            "when": "on_failure"}])
 
 
+@unittest.skipUnless(HAS_YAML, "PyYAML not installed")
+class OwnCi(unittest.TestCase):
+    """"project_ci": "own" keeps the project's CI: the template's ci.yml is not
+    installed, and security.yml runs the same scan jobs next to it."""
+
+    def load(self, *path):
+        import yaml
+        with open(os.path.join(TEMPLATE, *path)) as f:
+            return yaml.safe_load(f)
+
+    def test_the_profile_picks_one_or_the_other(self):
+        comps = profile.Components.load(TEMPLATE)
+        files = (".github/workflows/ci.yml", ".github/workflows/security.yml",
+                 ".gitlab/ci/ci.yml", ".gitlab/ci/security.yml")
+        for project_ci, wanted in (("template", (True, False, True, False)), ("own", (False, True, False, True))):
+            active, _ = profile.tags({"ci": "both", "project_ci": project_ci})
+            self.assertEqual(tuple(comps.wanted(f, active) for f in files), wanted, project_ci)
+        self.assertNotIn("own_ci", profile.tags({})[0])              # an existing config keeps the template's CI
+        with self.assertRaises(profile.ProfileError):
+            profile.resolve({"project_ci": "mine"})
+
+    def test_github_security_jobs_are_the_ci_ones(self):
+        ci = self.load(".github", "workflows", "ci.yml")
+        sec = self.load(".github", "workflows", "security.yml")
+        for job in ("static-analysis", "sbom-licenses", "vulnerabilities", "security-alert"):
+            self.assertEqual(sec["jobs"][job], ci["jobs"][job], job)
+        self.assertEqual(sec[True], ci[True])                          # same triggers, the weekly scan included
+        self.assertEqual(sec["permissions"], ci["permissions"])
+        ok = sec["jobs"]["security-ok"]
+        self.assertEqual(set(ok["needs"]), {"static-analysis", "sbom-licenses", "vulnerabilities"})
+        self.assertEqual(ok["steps"], ci["jobs"]["ci-ok"]["steps"])
+        self.assertNotEqual(sec["concurrency"]["group"], ci["concurrency"]["group"])
+
+    def test_gitlab_security_jobs_are_the_ci_ones(self):
+        ci = self.load(".gitlab", "ci", "ci.yml")
+        sec = self.load(".gitlab", "ci", "security.yml")
+        base = {k: v for k, v in sec[".security"].items() if k != "stage"}
+        self.assertEqual(base, ci[".ci"])
+        for name in ("static-analysis", "sbom-licenses", "vulnerabilities"):
+            mine, theirs = dict(sec["security-" + name]), dict(ci[name])
+            self.assertEqual(mine.pop("extends"), ".security")
+            self.assertEqual(theirs.pop("extends"), ".ci")
+            theirs.pop("stage")
+            if "needs" in theirs:
+                theirs["needs"] = ["security-" + n for n in theirs["needs"]]
+            self.assertEqual(mine, theirs, name)
+        alert, theirs = dict(sec["security-alert"]), dict(ci["security-alert"])
+        self.assertEqual(alert.pop("needs"), ["security-" + n for n in theirs.pop("needs")])
+        alert.pop("script"); theirs.pop("script")
+        self.assertEqual(alert, theirs)
+        # no job name of the project's pipeline is taken
+        self.assertTrue(all(k.startswith(("security-", ".security")) for k in sec))
+
+
 @unittest.skipUnless(SCHEMA, "check-jsonschema not installed")
 class GitHubFiles(unittest.TestCase):
     def test_dependabot(self):

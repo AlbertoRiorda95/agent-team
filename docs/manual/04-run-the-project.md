@@ -635,7 +635,9 @@ when one was skipped on purpose. In a monorepo whose `build-test` is a matrix
 them to the `needs` of `ci-ok` (setup does it): a check named after one package
 would block every PR that does not touch it, and the plain `build-test` GitHub
 suggests never runs. On GitLab, protect `main` and require the
-pipeline to pass.
+pipeline to pass. With your own CI ([3. Your own CI](03-set-up-a-project.md#your-own-ci)),
+the required check is your CI's, plus `security-ok` when the template's
+`security.yml` runs next to it.
 
 Security stays current after the merge too. Every week the CI scans `main`
 again (static analysis, SBOM, vulnerabilities, secrets), without the build

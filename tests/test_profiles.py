@@ -34,6 +34,8 @@ PROFILES = {
     "local-only": {"harnesses": ["claude", "codex", "opencode"], "ci": "none", "tracker": "local",
                    "features": ["spec-sync"]},
     "no-tracker": {"harnesses": ["opencode"], "ci": "none", "tracker": "none", "features": []},
+    "own-ci": {"harnesses": ["claude"], "ci": "both", "project_ci": "own", "tracker": "github",
+               "features": ["ci-agents"]},
 }
 
 
@@ -128,6 +130,15 @@ class Rendered(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(d["opencode-claude-gitlab"], ".agents")))   # OpenCode reads .claude/skills
         self.assertTrue(os.path.exists(os.path.join(d["no-tracker"], ".agents/skills/handoff/SKILL.md")))
         self.assertFalse(os.path.exists(os.path.join(d["no-tracker"], "scripts/create-issues.py")))
+        # the project's own CI: no ci.yml of the template, security.yml next to it
+        for rel, present in ((".github/workflows/ci.yml", False), (".github/workflows/security.yml", True),
+                             (".gitlab/ci/ci.yml", False), (".gitlab/ci/security.yml", True),
+                             (".github/workflows/agents.yml", True), (".gitlab/ci/agents.yml", True)):
+            self.assertEqual(os.path.exists(os.path.join(d["own-ci"], rel)), present, rel)
+        self.assertFalse(os.path.exists(os.path.join(d["full"], ".github/workflows/security.yml")))
+        example = open(os.path.join(d["own-ci"], ".gitlab-ci.yml.example")).read()
+        self.assertIn("local: .gitlab/ci/security.yml", example)
+        self.assertNotIn("local: .gitlab/ci/ci.yml", example)
         self.assertTrue(os.path.exists(os.path.join(d["no-tracker"], "scripts/agent-team.py")))
         oc = json.load(open(os.path.join(d["opencode-claude-gitlab"], "opencode.json")))
         self.assertIn("litellm", oc["provider"])

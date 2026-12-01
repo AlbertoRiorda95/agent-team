@@ -42,6 +42,7 @@ Examples:
 | Codex instead of Claude Code | `"harnesses": ["codex"]` | adds `.codex/` and `.agents/skills/`, removes `.claude/` and `CLAUDE.md` if unchanged, switches the CI jobs |
 | Jira instead of GitHub issues | `"tracker": "jira"` plus its settings | adds the Jira adapter, removes the GitHub workflows that need GitHub issues |
 | Security back | add `"security"` to `roles` | adds its prompt, agents and scope file |
+| Your own CI instead of the template's | `"project_ci": "own"` | removes `ci.yml` (or `.gitlab/ci/ci.yml`) if you never changed it, otherwise keeps it for you to decide; adds `security.yml`; then the steps of [Your own CI](03-set-up-a-project.md#your-own-ci) |
 
 After a tool change, the upgrade lists what that tool needs once: trust and
 hooks for Codex, new CI secrets and variables.

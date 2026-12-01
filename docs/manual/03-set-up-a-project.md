@@ -88,6 +88,7 @@ The profile says which parts of the template your project uses. It lives in
 | `harnesses` | `claude`, `codex`, `opencode` | the tools people and CI use. The first one is the lead tool: it runs every role not listed in `runners` |
 | `runners` | role → tool | roles that run on another tool, for example the optimizer on Codex |
 | `ci` | `github`, `gitlab`, `both`, `none` | the CI platform of the project |
+| `project_ci` | `template` (default), `own` | whose CI checks the project: the template's, or the one you already have ([Your own CI](#your-own-ci)) |
 | `tracker` | `auto`, `github`, `gitlab`, `local`, `jira`, `linear`, `redmine`, `none` | where the issues live ([4. Issues](04-run-the-project.md#issues)); `auto` means GitHub or GitLab from the Git remote, `local` without one |
 | `roles` | the six roles | drop the ones you do not need |
 | `features` | see below | optional parts |
@@ -118,6 +119,33 @@ back ([9. Change and upgrade](09-change-and-upgrade.md)).
 | Local | your tool(s); `ci` for the project's CI; `tracker` `none`, `local` or the one you already use; `spec-sync` with a tracker, if you like |
 | Remote repository | one or more tools; `ci` and `tracker` the same platform; `ci-agents`, plus `team-tasks`, `split`, `dispatch`, `spec-sync` as you like |
 | Custom orchestrator | the tools your orchestrator runs; the tracker of its intake; a `start_command` ([7. Scenario: custom](07-scenario-custom.md)) |
+
+## Your own CI
+
+The template ships a CI (`ci.yml` on GitHub, `.gitlab/ci/ci.yml` on GitLab):
+build, tests, UI, static analysis, licenses, vulnerabilities and a weekly
+scan of `main`. If your project already has a CI, or your organization
+includes a shared CI template in every project, keep yours: set
+`"project_ci": "own"` in the profile (the setup asks).
+
+With `own`:
+- the template's CI files are not installed, and the upgrade never touches
+  your CI;
+- the agent jobs are still added: on GitHub they are workflows of their
+  own; on GitLab the setup proposes the `include:` lines, the `ai` stage and a
+  rule that keeps your jobs out of the pipelines that start an agent, and
+  applies them only on your yes;
+- the security checks come as a separate file, only for the checks your CI
+  lacks: `.github/workflows/security.yml`, a workflow with its own required
+  check `security-ok`, or `.gitlab/ci/security.yml`, one `include:` line
+  (its jobs start with `security-` so that they do not clash with yours). The
+  setup deletes it when your CI already scans;
+- the setup checks that your CI runs on every merge request and the same
+  commands as `AGENTS.md` (when they differ, your CI wins), and writes in
+  `docs/agents/ci.md` the check to require on `main`.
+
+To move an existing project from the template's CI to yours, or back, change
+`project_ci` and run the upgrade ([9. Change and upgrade](09-change-and-upgrade.md#change-the-profile)).
 
 ## What you get
 

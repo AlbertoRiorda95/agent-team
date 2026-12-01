@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:7fc2a694cdbe5387f0c5e104d99a70fa553f5a3f35ed0100c581c0819def15fe">
+<meta name="manual-source" content="sha256:309933072ab0565a6b6a10ce651e6cbe7e13b228fb901e5c8d4980bc6c71abdf">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -66,7 +66,7 @@ h1{font-size:26px}
 <nav aria-label="Contents">
 <p class="brand">Agent team</p>
 <p class="sub">User manual</p>
-<ol><li><a href="#c00">Agent team: user manual</a></li><li><a href="#c01">1. What Agent team is</a><ol><li><a href="#c01-you-are-the-lead">You are the lead</a></li><li><a href="#c01-the-team">The team</a></li><li><a href="#c01-how-work-flows">How work flows</a></li><li><a href="#c01-how-the-team-develops">How the team develops</a></li><li><a href="#c01-three-scenarios">Three scenarios</a></li><li><a href="#c01-what-you-get-in-the-repository">What you get in the repository</a></li><li><a href="#c01-words-used-in-this-manual">Words used in this manual</a></li></ol></li><li><a href="#c02">2. Install</a><ol><li><a href="#c02-before-you-start">Before you start</a></li><li><a href="#c02-in-claude-code">In Claude Code</a></li><li><a href="#c02-in-codex-or-opencode">In Codex or OpenCode</a></li><li><a href="#c02-without-the-plugin">Without the plugin</a></li><li><a href="#c02-updating-the-plugin">Updating the plugin</a></li><li><a href="#c02-what-each-tool-needs">What each tool needs</a></li></ol></li><li><a href="#c03">3. Set up a project</a><ol><li><a href="#c03-the-steps">The steps</a></li><li><a href="#c03-the-profile">The profile</a></li><li><a href="#c03-what-you-get">What you get</a></li><li><a href="#c03-after-the-setup">After the setup</a></li></ol></li><li><a href="#c04">4. Run the project</a><ol><li><a href="#c04-the-workflow">The workflow</a></li><li><a href="#c04-design">Design</a></li><li><a href="#c04-issues">Issues</a></li><li><a href="#c04-split">Split</a></li><li><a href="#c04-start">Start</a></li><li><a href="#c04-while-a-task-runs">While a task runs</a></li><li><a href="#c04-change-the-plan">Change the plan</a></li><li><a href="#c04-review-and-merge">Review and merge</a></li><li><a href="#c04-alignment">Alignment</a></li><li><a href="#c04-team-tasks">Team tasks</a></li><li><a href="#c04-requests-without-a-spec">Requests without a spec</a></li><li><a href="#c04-on-demand-roles">On-demand roles</a></li><li><a href="#c04-long-sessions">Long sessions</a></li></ol></li><li><a href="#c05">5. Scenario: local</a><ol><li><a href="#c05-why-use-it">Why use it</a></li><li><a href="#c05-profile">Profile</a></li><li><a href="#c05-what-a-task-produces">What a task produces</a></li><li><a href="#c05-where-the-ci-runs">Where the CI runs</a></li><li><a href="#c05-with-claude-code">With Claude Code</a></li><li><a href="#c05-with-codex">With Codex</a></li><li><a href="#c05-with-opencode">With OpenCode</a></li><li><a href="#c05-several-tools-in-one-project">Several tools in one project</a></li><li><a href="#c05-issues-in-the-local-scenario">Issues in the local scenario</a></li><li><a href="#c05-keep-the-issues-in-line-with-the-specs">Keep the issues in line with the specs</a></li><li><a href="#c05-the-skills-by-example">The skills by example</a></li><li><a href="#c05-from-your-phone">From your phone</a></li></ol></li><li><a href="#c06">6. Scenario: remote repository</a><ol><li><a href="#c06-why-use-it">Why use it</a></li><li><a href="#c06-profile">Profile</a></li><li><a href="#c06-github">GitHub</a></li><li><a href="#c06-gitlab">GitLab</a></li><li><a href="#c06-the-skills-by-example">The skills by example</a></li><li><a href="#c06-costs-and-safety">Costs and safety</a></li></ol></li><li><a href="#c07">7. Scenario: custom orchestrator</a><ol><li><a href="#c07-why-use-it">Why use it</a></li><li><a href="#c07-the-connection-points">The connection points</a></li><li><a href="#c07-option-a-multica-a-board-with-agents-as-team-members">Option A: Multica, a board with agents as team members</a></li><li><a href="#c07-option-b-your-own-orchestrator">Option B: your own orchestrator</a></li><li><a href="#c07-litellm-one-gateway-for-many-providers">LiteLLM: one gateway for many providers</a></li></ol></li><li><a href="#c08">8. Knowledge sources</a><ol><li><a href="#c08-three-kinds-of-source">Three kinds of source</a></li><li><a href="#c08-set-them-up">Set them up</a></li><li><a href="#c08-credentials">Credentials</a></li><li><a href="#c08-how-the-agents-use-them">How the agents use them</a></li><li><a href="#c08-who-can-change-them">Who can change them</a></li></ol></li><li><a href="#c09">9. Change and upgrade</a><ol><li><a href="#c09-change-the-profile">Change the profile</a></li><li><a href="#c09-upgrade-to-a-new-plugin-version">Upgrade to a new plugin version</a></li><li><a href="#c09-how-your-changes-are-kept">How your changes are kept</a></li><li><a href="#c09-a-project-set-up-by-hand">A project set up by hand</a></li></ol></li><li><a href="#c10">10. Reference</a><ol><li><a href="#c10-skills">Skills</a></li><li><a href="#c10-scripts">Scripts</a></li><li><a href="#c10-files-the-agents-read-by-situation">Files the agents read by situation</a></li><li><a href="#c10-configuration">Configuration</a></li><li><a href="#c10-starters">Starters</a></li><li><a href="#c10-labels">Labels</a></li><li><a href="#c10-ci-secrets-and-variables">CI secrets and variables</a></li><li><a href="#c10-where-the-tools-find-things">Where the tools find things</a></li><li><a href="#c10-what-a-run-costs">What a run costs</a></li><li><a href="#c10-token-costs">Token costs</a></li><li><a href="#c10-this-manual">This manual</a></li></ol></li><li><a href="#c11">11. Integrations not yet validated</a></li></ol>
+<ol><li><a href="#c00">Agent team: user manual</a></li><li><a href="#c01">1. What Agent team is</a><ol><li><a href="#c01-you-are-the-lead">You are the lead</a></li><li><a href="#c01-the-team">The team</a></li><li><a href="#c01-how-work-flows">How work flows</a></li><li><a href="#c01-how-the-team-develops">How the team develops</a></li><li><a href="#c01-three-scenarios">Three scenarios</a></li><li><a href="#c01-what-you-get-in-the-repository">What you get in the repository</a></li><li><a href="#c01-words-used-in-this-manual">Words used in this manual</a></li></ol></li><li><a href="#c02">2. Install</a><ol><li><a href="#c02-before-you-start">Before you start</a></li><li><a href="#c02-in-claude-code">In Claude Code</a></li><li><a href="#c02-in-codex-or-opencode">In Codex or OpenCode</a></li><li><a href="#c02-without-the-plugin">Without the plugin</a></li><li><a href="#c02-updating-the-plugin">Updating the plugin</a></li><li><a href="#c02-what-each-tool-needs">What each tool needs</a></li></ol></li><li><a href="#c03">3. Set up a project</a><ol><li><a href="#c03-the-steps">The steps</a></li><li><a href="#c03-the-profile">The profile</a></li><li><a href="#c03-your-own-ci">Your own CI</a></li><li><a href="#c03-what-you-get">What you get</a></li><li><a href="#c03-after-the-setup">After the setup</a></li></ol></li><li><a href="#c04">4. Run the project</a><ol><li><a href="#c04-the-workflow">The workflow</a></li><li><a href="#c04-design">Design</a></li><li><a href="#c04-issues">Issues</a></li><li><a href="#c04-split">Split</a></li><li><a href="#c04-start">Start</a></li><li><a href="#c04-while-a-task-runs">While a task runs</a></li><li><a href="#c04-change-the-plan">Change the plan</a></li><li><a href="#c04-review-and-merge">Review and merge</a></li><li><a href="#c04-alignment">Alignment</a></li><li><a href="#c04-team-tasks">Team tasks</a></li><li><a href="#c04-requests-without-a-spec">Requests without a spec</a></li><li><a href="#c04-on-demand-roles">On-demand roles</a></li><li><a href="#c04-long-sessions">Long sessions</a></li></ol></li><li><a href="#c05">5. Scenario: local</a><ol><li><a href="#c05-why-use-it">Why use it</a></li><li><a href="#c05-profile">Profile</a></li><li><a href="#c05-what-a-task-produces">What a task produces</a></li><li><a href="#c05-where-the-ci-runs">Where the CI runs</a></li><li><a href="#c05-with-claude-code">With Claude Code</a></li><li><a href="#c05-with-codex">With Codex</a></li><li><a href="#c05-with-opencode">With OpenCode</a></li><li><a href="#c05-several-tools-in-one-project">Several tools in one project</a></li><li><a href="#c05-issues-in-the-local-scenario">Issues in the local scenario</a></li><li><a href="#c05-keep-the-issues-in-line-with-the-specs">Keep the issues in line with the specs</a></li><li><a href="#c05-the-skills-by-example">The skills by example</a></li><li><a href="#c05-from-your-phone">From your phone</a></li></ol></li><li><a href="#c06">6. Scenario: remote repository</a><ol><li><a href="#c06-why-use-it">Why use it</a></li><li><a href="#c06-profile">Profile</a></li><li><a href="#c06-github">GitHub</a></li><li><a href="#c06-gitlab">GitLab</a></li><li><a href="#c06-the-skills-by-example">The skills by example</a></li><li><a href="#c06-costs-and-safety">Costs and safety</a></li></ol></li><li><a href="#c07">7. Scenario: custom orchestrator</a><ol><li><a href="#c07-why-use-it">Why use it</a></li><li><a href="#c07-the-connection-points">The connection points</a></li><li><a href="#c07-option-a-multica-a-board-with-agents-as-team-members">Option A: Multica, a board with agents as team members</a></li><li><a href="#c07-option-b-your-own-orchestrator">Option B: your own orchestrator</a></li><li><a href="#c07-litellm-one-gateway-for-many-providers">LiteLLM: one gateway for many providers</a></li></ol></li><li><a href="#c08">8. Knowledge sources</a><ol><li><a href="#c08-three-kinds-of-source">Three kinds of source</a></li><li><a href="#c08-set-them-up">Set them up</a></li><li><a href="#c08-credentials">Credentials</a></li><li><a href="#c08-how-the-agents-use-them">How the agents use them</a></li><li><a href="#c08-who-can-change-them">Who can change them</a></li></ol></li><li><a href="#c09">9. Change and upgrade</a><ol><li><a href="#c09-change-the-profile">Change the profile</a></li><li><a href="#c09-upgrade-to-a-new-plugin-version">Upgrade to a new plugin version</a></li><li><a href="#c09-how-your-changes-are-kept">How your changes are kept</a></li><li><a href="#c09-a-project-set-up-by-hand">A project set up by hand</a></li></ol></li><li><a href="#c10">10. Reference</a><ol><li><a href="#c10-skills">Skills</a></li><li><a href="#c10-scripts">Scripts</a></li><li><a href="#c10-files-the-agents-read-by-situation">Files the agents read by situation</a></li><li><a href="#c10-configuration">Configuration</a></li><li><a href="#c10-starters">Starters</a></li><li><a href="#c10-labels">Labels</a></li><li><a href="#c10-ci-secrets-and-variables">CI secrets and variables</a></li><li><a href="#c10-where-the-tools-find-things">Where the tools find things</a></li><li><a href="#c10-what-a-run-costs">What a run costs</a></li><li><a href="#c10-token-costs">Token costs</a></li><li><a href="#c10-this-manual">This manual</a></li></ol></li><li><a href="#c11">11. Integrations not yet validated</a></li></ol>
 </nav>
 <main>
 <section class="chapter" id="c00">
@@ -724,6 +724,11 @@ branch and you merge it yourself (<code>git merge chore/agent-team-setup</code>)
 <td>the CI platform of the project</td>
 </tr>
 <tr>
+<td><code>project_ci</code></td>
+<td><code>template</code> (default), <code>own</code></td>
+<td>whose CI checks the project: the template's, or the one you already have (<a href="#c03-your-own-ci">Your own CI</a>)</td>
+</tr>
+<tr>
 <td><code>tracker</code></td>
 <td><code>auto</code>, <code>github</code>, <code>gitlab</code>, <code>local</code>, <code>jira</code>, <code>linear</code>, <code>redmine</code>, <code>none</code></td>
 <td>where the issues live (<a href="#c04-issues">4. Issues</a>); <code>auto</code> means GitHub or GitLab from the Git remote, <code>local</code> without one</td>
@@ -805,6 +810,29 @@ back (<a href="#c09">9. Change and upgrade</a>).</p>
 </tr>
 </tbody>
 </table></div>
+<h2 id="c03-your-own-ci">Your own CI</h2>
+<p>The template ships a CI (<code>ci.yml</code> on GitHub, <code>.gitlab/ci/ci.yml</code> on GitLab):
+build, tests, UI, static analysis, licenses, vulnerabilities and a weekly
+scan of <code>main</code>. If your project already has a CI, or your organization
+includes a shared CI template in every project, keep yours: set
+<code>"project_ci": "own"</code> in the profile (the setup asks).</p>
+<p>With <code>own</code>:
+- the template's CI files are not installed, and the upgrade never touches
+  your CI;
+- the agent jobs are still added: on GitHub they are workflows of their
+  own; on GitLab the setup proposes the <code>include:</code> lines, the <code>ai</code> stage and a
+  rule that keeps your jobs out of the pipelines that start an agent, and
+  applies them only on your yes;
+- the security checks come as a separate file, only for the checks your CI
+  lacks: <code>.github/workflows/security.yml</code>, a workflow with its own required
+  check <code>security-ok</code>, or <code>.gitlab/ci/security.yml</code>, one <code>include:</code> line
+  (its jobs start with <code>security-</code> so that they do not clash with yours). The
+  setup deletes it when your CI already scans;
+- the setup checks that your CI runs on every merge request and the same
+  commands as <code>AGENTS.md</code> (when they differ, your CI wins), and writes in
+  <code>docs/agents/ci.md</code> the check to require on <code>main</code>.</p>
+<p>To move an existing project from the template's CI to yours, or back, change
+<code>project_ci</code> and run the upgrade (<a href="#c09-change-the-profile">9. Change and upgrade</a>).</p>
 <h2 id="c03-what-you-get">What you get</h2>
 <div class="table"><table>
 <thead>
@@ -1589,7 +1617,9 @@ when one was skipped on purpose. In a monorepo whose <code>build-test</code> is 
 them to the <code>needs</code> of <code>ci-ok</code> (setup does it): a check named after one package
 would block every PR that does not touch it, and the plain <code>build-test</code> GitHub
 suggests never runs. On GitLab, protect <code>main</code> and require the
-pipeline to pass.</p>
+pipeline to pass. With your own CI (<a href="#c03-your-own-ci">3. Your own CI</a>),
+the required check is your CI's, plus <code>security-ok</code> when the template's
+<code>security.yml</code> runs next to it.</p>
 <p>Security stays current after the merge too. Every week the CI scans <code>main</code>
 again (static analysis, SBOM, vulnerabilities, secrets), without the build
 and the tests: a vulnerability published after the merge fails it, and the
@@ -2849,6 +2879,11 @@ on a branch and ends with a commit for you to review.</p>
 <td>add <code>"security"</code> to <code>roles</code></td>
 <td>adds its prompt, agents and scope file</td>
 </tr>
+<tr>
+<td>Your own CI instead of the template's</td>
+<td><code>"project_ci": "own"</code></td>
+<td>removes <code>ci.yml</code> (or <code>.gitlab/ci/ci.yml</code>) if you never changed it, otherwise keeps it for you to decide; adds <code>security.yml</code>; then the steps of <a href="#c03-your-own-ci">Your own CI</a></td>
+</tr>
 </tbody>
 </table></div>
 <p>After a tool change, the upgrade lists what that tool needs once: trust and
@@ -3075,7 +3110,7 @@ it has <code>--to-issues</code>.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>harnesses</code>, <code>runners</code>, <code>ci</code>, <code>roles</code>, <code>features</code></td>
+<td><code>harnesses</code>, <code>runners</code>, <code>ci</code>, <code>project_ci</code>, <code>roles</code>, <code>features</code></td>
 <td>the profile (<a href="#c03-the-profile">3. Set up a project</a>)</td>
 </tr>
 <tr>

@@ -31,8 +31,8 @@ the agent-team repository is cloned (`$AGENT_TEAM_HOME`) instead.
 
 Only the files of the profile are installed, so ask first (one round, with the
 defaults proposed): blocks F and F2 of `${CLAUDE_PLUGIN_ROOT}/template/SETUP.md`
-(scenario, issue tracker, harnesses and role runners, CI platform, roles,
-features). Write the answers to a file outside the repository, for example
+(scenario, issue tracker, harnesses and role runners, CI platform and whether
+the project keeps its own CI (block C2), roles, features). Write the answers to a file outside the repository, for example
 `${TMPDIR:-/tmp}/agent-team-profile.json`, in the format of block F2. Show the
 profile in one line and ask for the user's yes.
 

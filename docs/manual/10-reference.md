@@ -68,7 +68,7 @@ it has `--to-issues`.
 
 | Key | Meaning |
 |---|---|
-| `harnesses`, `runners`, `ci`, `roles`, `features` | the profile ([3. Set up a project](03-set-up-a-project.md#the-profile)) |
+| `harnesses`, `runners`, `ci`, `project_ci`, `roles`, `features` | the profile ([3. Set up a project](03-set-up-a-project.md#the-profile)) |
 | `tracker` | `auto` (GitHub or GitLab from the remote, `local` without one), `github`, `gitlab`, `local`, `jira`, `linear`, `redmine`, `none` |
 | `starter`, `start_command` | how a task starts (below) |
 | `local` | `{"dir": "docs/tasks"}` |

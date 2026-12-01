@@ -350,11 +350,12 @@ class GitLabPipeline(unittest.TestCase):
     KEYWORDS = {"default", "include", "stages", "variables", "workflow", "image", "services", "cache",
                 "before_script", "after_script"}
 
+    PROFILE = {"ci": "gitlab", "tracker": "gitlab", "features": ["ci-agents", "team-tasks", "split", "spec-sync"]}
+
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp()
-        profile.render_tree(TEMPLATE, cls.tmp, {"ci": "gitlab", "tracker": "gitlab",
-                                                "features": ["ci-agents", "team-tasks", "split", "spec-sync"]})
+        profile.render_tree(TEMPLATE, cls.tmp, cls.PROFILE)
         def load(rel):
             with open(os.path.join(cls.tmp, rel)) as f:
                 return YAML.safe_load(f) or {}
@@ -402,6 +403,16 @@ class GitLabPipeline(unittest.TestCase):
         put(p, YAML.safe_dump(self.merged, sort_keys=False))
         r = run([SCHEMA, "--builtin-schema", "vendor.gitlab-ci", p])
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+class GitLabPipelineOwnCi(GitLabPipeline):
+    """The same checks with the project's own CI: security.yml in place of ci.yml."""
+
+    PROFILE = dict(GitLabPipeline.PROFILE, project_ci="own")
+
+    def test_security_jobs_replace_the_ci(self):
+        self.assertIn("security-vulnerabilities", self.jobs)
+        self.assertNotIn("build", self.jobs)
 
 
 if __name__ == "__main__":
