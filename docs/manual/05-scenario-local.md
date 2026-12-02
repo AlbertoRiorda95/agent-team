@@ -213,7 +213,7 @@ To have dispatch open the session for you, set a start command in
 ```
 
 The command runs without a shell, with `{id}`, `{role}` and the other values
-of [9. Starters](10-reference.md#starters) filled in.
+of [10. Starters](10-reference.md#starters) filled in.
 
 ## Keep the issues in line with the specs
 

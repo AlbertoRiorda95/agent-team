@@ -50,7 +50,7 @@ for your yes. To run a whole flow in one go, add `--to-issues`:
 ```
 
 Both stop before dispatch: starting agents costs tokens or quota
-([9. What a run costs](10-reference.md#what-a-run-costs)), so you start them
+([10. What a run costs](10-reference.md#what-a-run-costs)), so you start them
 yourself. The split step is proposed by the agent only for a task that still
 spans several roles or is too big for one merge request, and you approve it
 per issue. They do not wait for the merge of the design (or setup)

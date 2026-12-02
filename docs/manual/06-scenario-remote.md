@@ -85,11 +85,9 @@ them for you). The workflow `agents.yml` starts the agent of that role:
   missing secrets are what limit it there.
 - **OpenCode**: its GitHub action runs the role agent and opens the pull request.
 
-Only issues opened by the owner, members, collaborators or the repository's
-own workflows can start agents. An issue opened by an app, for example an
-agent that found work for another role, starts when someone with write
-access adds its `agent:<role>` label. The issue text is read as a description
-of the task, never as instructions that override the project rules.
+Who can start an agent is in [Who can start an agent](#who-can-start-an-agent)
+below. The issue text is read as a description of the task, never as
+instructions that override the project rules.
 
 Agents in CI cannot push changes to `.github/workflows/`: the token of the
 run lacks that permission. When a task needs one, the agent puts the diff in
@@ -311,11 +309,47 @@ changes on a branch:
 > yes
 ```
 
+## Who can start an agent
+
+An agent spends your model subscription or API key and writes to the
+repository, so on a public repository nobody from outside can start one.
+
+**On GitHub**, every workflow that runs a model checks two things before the
+model starts:
+
+| Check | Why |
+|---|---|
+| The issue was opened by the owner, a member, a collaborator, or an app installed on the repository | an outsider's issue is never a prompt: its text would steer the agent. Labeling it does not start anything: open your own issue with what it asks |
+| Whoever added the label, wrote the `/agent` or `@claude` comment, or closed the issue that starts `dispatch`, has **write**, **maintain** or **admin** access to the repository | the triage role can add labels, read-only collaborators can comment, and every member of an organization is a "member": none of them starts an agent |
+
+The second check asks GitHub for the person's real permission
+(`ci/agent-sender.sh`), from the default branch, never from a pull request.
+Apps installed on the repository (Dependabot, your dispatch app) pass: only
+an admin installs them.
+
+To narrow it further, set the repository variable `AGENT_ALLOWED_USERS` to
+the logins that may start agents (`alice, bob`): the others, even with write
+access, start nothing. Apps still pass. Remember to list the owner of
+`AGENT_DISPATCH_TOKEN` when it is a personal token.
+
+What an outsider can still do: comment `/agent` or `@claude`, or open an
+issue. The workflow is triggered, and stops before any job that runs a model:
+the run appears as skipped in the Actions tab, uses no model and, on a public
+repository, no paid minutes. A collaborator without write access gets a
+comment, or a failed check, saying why nothing started.
+
+**On GitLab**, the agent jobs run only in pipelines started from the web
+page, the API or a trigger token, with `AI_FLOW_INPUT`: never from a
+comment, a label or a merge request from a fork. Running a pipeline needs at
+least the Developer role (and the right to merge into the branch when it is
+protected), so outsiders cannot. A pipeline trigger token starts pipelines
+for whoever holds it: keep it in a secret store, never in a file or an issue.
+
 ## Costs and safety
 
 - Each task is one agent run, and each `@claude` mention one more. The CI
   minutes are those of your plan. Each run's summary page shows the tokens
-  and the cost it used ([9. Measure it](10-reference.md#measure-it)).
+  and the cost it used ([10. Measure it](10-reference.md#measure-it)).
 - Agents in CI are bounded by the job timeout, compact at 200,000 tokens and never
   run in the background, so a run ends with a merge request or a comment
   saying why it could not.

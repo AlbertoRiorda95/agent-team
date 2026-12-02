@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:309933072ab0565a6b6a10ce651e6cbe7e13b228fb901e5c8d4980bc6c71abdf">
+<meta name="manual-source" content="sha256:a81076b2796cb09c065a836b7c30dd8bdde5d7e9035e6b79a2d174e45407cadf">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -66,7 +66,7 @@ h1{font-size:26px}
 <nav aria-label="Contents">
 <p class="brand">Agent team</p>
 <p class="sub">User manual</p>
-<ol><li><a href="#c00">Agent team: user manual</a></li><li><a href="#c01">1. What Agent team is</a><ol><li><a href="#c01-you-are-the-lead">You are the lead</a></li><li><a href="#c01-the-team">The team</a></li><li><a href="#c01-how-work-flows">How work flows</a></li><li><a href="#c01-how-the-team-develops">How the team develops</a></li><li><a href="#c01-three-scenarios">Three scenarios</a></li><li><a href="#c01-what-you-get-in-the-repository">What you get in the repository</a></li><li><a href="#c01-words-used-in-this-manual">Words used in this manual</a></li></ol></li><li><a href="#c02">2. Install</a><ol><li><a href="#c02-before-you-start">Before you start</a></li><li><a href="#c02-in-claude-code">In Claude Code</a></li><li><a href="#c02-in-codex-or-opencode">In Codex or OpenCode</a></li><li><a href="#c02-without-the-plugin">Without the plugin</a></li><li><a href="#c02-updating-the-plugin">Updating the plugin</a></li><li><a href="#c02-what-each-tool-needs">What each tool needs</a></li></ol></li><li><a href="#c03">3. Set up a project</a><ol><li><a href="#c03-the-steps">The steps</a></li><li><a href="#c03-the-profile">The profile</a></li><li><a href="#c03-your-own-ci">Your own CI</a></li><li><a href="#c03-what-you-get">What you get</a></li><li><a href="#c03-after-the-setup">After the setup</a></li></ol></li><li><a href="#c04">4. Run the project</a><ol><li><a href="#c04-the-workflow">The workflow</a></li><li><a href="#c04-design">Design</a></li><li><a href="#c04-issues">Issues</a></li><li><a href="#c04-split">Split</a></li><li><a href="#c04-start">Start</a></li><li><a href="#c04-while-a-task-runs">While a task runs</a></li><li><a href="#c04-change-the-plan">Change the plan</a></li><li><a href="#c04-review-and-merge">Review and merge</a></li><li><a href="#c04-alignment">Alignment</a></li><li><a href="#c04-team-tasks">Team tasks</a></li><li><a href="#c04-requests-without-a-spec">Requests without a spec</a></li><li><a href="#c04-on-demand-roles">On-demand roles</a></li><li><a href="#c04-long-sessions">Long sessions</a></li></ol></li><li><a href="#c05">5. Scenario: local</a><ol><li><a href="#c05-why-use-it">Why use it</a></li><li><a href="#c05-profile">Profile</a></li><li><a href="#c05-what-a-task-produces">What a task produces</a></li><li><a href="#c05-where-the-ci-runs">Where the CI runs</a></li><li><a href="#c05-with-claude-code">With Claude Code</a></li><li><a href="#c05-with-codex">With Codex</a></li><li><a href="#c05-with-opencode">With OpenCode</a></li><li><a href="#c05-several-tools-in-one-project">Several tools in one project</a></li><li><a href="#c05-issues-in-the-local-scenario">Issues in the local scenario</a></li><li><a href="#c05-keep-the-issues-in-line-with-the-specs">Keep the issues in line with the specs</a></li><li><a href="#c05-the-skills-by-example">The skills by example</a></li><li><a href="#c05-from-your-phone">From your phone</a></li></ol></li><li><a href="#c06">6. Scenario: remote repository</a><ol><li><a href="#c06-why-use-it">Why use it</a></li><li><a href="#c06-profile">Profile</a></li><li><a href="#c06-github">GitHub</a></li><li><a href="#c06-gitlab">GitLab</a></li><li><a href="#c06-the-skills-by-example">The skills by example</a></li><li><a href="#c06-costs-and-safety">Costs and safety</a></li></ol></li><li><a href="#c07">7. Scenario: custom orchestrator</a><ol><li><a href="#c07-why-use-it">Why use it</a></li><li><a href="#c07-the-connection-points">The connection points</a></li><li><a href="#c07-option-a-multica-a-board-with-agents-as-team-members">Option A: Multica, a board with agents as team members</a></li><li><a href="#c07-option-b-your-own-orchestrator">Option B: your own orchestrator</a></li><li><a href="#c07-litellm-one-gateway-for-many-providers">LiteLLM: one gateway for many providers</a></li></ol></li><li><a href="#c08">8. Knowledge sources</a><ol><li><a href="#c08-three-kinds-of-source">Three kinds of source</a></li><li><a href="#c08-set-them-up">Set them up</a></li><li><a href="#c08-credentials">Credentials</a></li><li><a href="#c08-how-the-agents-use-them">How the agents use them</a></li><li><a href="#c08-who-can-change-them">Who can change them</a></li></ol></li><li><a href="#c09">9. Change and upgrade</a><ol><li><a href="#c09-change-the-profile">Change the profile</a></li><li><a href="#c09-upgrade-to-a-new-plugin-version">Upgrade to a new plugin version</a></li><li><a href="#c09-how-your-changes-are-kept">How your changes are kept</a></li><li><a href="#c09-a-project-set-up-by-hand">A project set up by hand</a></li></ol></li><li><a href="#c10">10. Reference</a><ol><li><a href="#c10-skills">Skills</a></li><li><a href="#c10-scripts">Scripts</a></li><li><a href="#c10-files-the-agents-read-by-situation">Files the agents read by situation</a></li><li><a href="#c10-configuration">Configuration</a></li><li><a href="#c10-starters">Starters</a></li><li><a href="#c10-labels">Labels</a></li><li><a href="#c10-ci-secrets-and-variables">CI secrets and variables</a></li><li><a href="#c10-where-the-tools-find-things">Where the tools find things</a></li><li><a href="#c10-what-a-run-costs">What a run costs</a></li><li><a href="#c10-token-costs">Token costs</a></li><li><a href="#c10-this-manual">This manual</a></li></ol></li><li><a href="#c11">11. Integrations not yet validated</a></li></ol>
+<ol><li><a href="#c00">Agent team: user manual</a></li><li><a href="#c01">1. What Agent team is</a><ol><li><a href="#c01-you-are-the-lead">You are the lead</a></li><li><a href="#c01-the-team">The team</a></li><li><a href="#c01-how-work-flows">How work flows</a></li><li><a href="#c01-how-the-team-develops">How the team develops</a></li><li><a href="#c01-three-scenarios">Three scenarios</a></li><li><a href="#c01-what-you-get-in-the-repository">What you get in the repository</a></li><li><a href="#c01-words-used-in-this-manual">Words used in this manual</a></li></ol></li><li><a href="#c02">2. Install</a><ol><li><a href="#c02-before-you-start">Before you start</a></li><li><a href="#c02-in-claude-code">In Claude Code</a></li><li><a href="#c02-in-codex-or-opencode">In Codex or OpenCode</a></li><li><a href="#c02-without-the-plugin">Without the plugin</a></li><li><a href="#c02-updating-the-plugin">Updating the plugin</a></li><li><a href="#c02-what-each-tool-needs">What each tool needs</a></li></ol></li><li><a href="#c03">3. Set up a project</a><ol><li><a href="#c03-the-steps">The steps</a></li><li><a href="#c03-the-profile">The profile</a></li><li><a href="#c03-your-own-ci">Your own CI</a></li><li><a href="#c03-what-you-get">What you get</a></li><li><a href="#c03-after-the-setup">After the setup</a></li></ol></li><li><a href="#c04">4. Run the project</a><ol><li><a href="#c04-the-workflow">The workflow</a></li><li><a href="#c04-design">Design</a></li><li><a href="#c04-issues">Issues</a></li><li><a href="#c04-split">Split</a></li><li><a href="#c04-start">Start</a></li><li><a href="#c04-while-a-task-runs">While a task runs</a></li><li><a href="#c04-change-the-plan">Change the plan</a></li><li><a href="#c04-review-and-merge">Review and merge</a></li><li><a href="#c04-alignment">Alignment</a></li><li><a href="#c04-team-tasks">Team tasks</a></li><li><a href="#c04-requests-without-a-spec">Requests without a spec</a></li><li><a href="#c04-on-demand-roles">On-demand roles</a></li><li><a href="#c04-long-sessions">Long sessions</a></li></ol></li><li><a href="#c05">5. Scenario: local</a><ol><li><a href="#c05-why-use-it">Why use it</a></li><li><a href="#c05-profile">Profile</a></li><li><a href="#c05-what-a-task-produces">What a task produces</a></li><li><a href="#c05-where-the-ci-runs">Where the CI runs</a></li><li><a href="#c05-with-claude-code">With Claude Code</a></li><li><a href="#c05-with-codex">With Codex</a></li><li><a href="#c05-with-opencode">With OpenCode</a></li><li><a href="#c05-several-tools-in-one-project">Several tools in one project</a></li><li><a href="#c05-issues-in-the-local-scenario">Issues in the local scenario</a></li><li><a href="#c05-keep-the-issues-in-line-with-the-specs">Keep the issues in line with the specs</a></li><li><a href="#c05-the-skills-by-example">The skills by example</a></li><li><a href="#c05-from-your-phone">From your phone</a></li></ol></li><li><a href="#c06">6. Scenario: remote repository</a><ol><li><a href="#c06-why-use-it">Why use it</a></li><li><a href="#c06-profile">Profile</a></li><li><a href="#c06-github">GitHub</a></li><li><a href="#c06-gitlab">GitLab</a></li><li><a href="#c06-the-skills-by-example">The skills by example</a></li><li><a href="#c06-who-can-start-an-agent">Who can start an agent</a></li><li><a href="#c06-costs-and-safety">Costs and safety</a></li></ol></li><li><a href="#c07">7. Scenario: custom orchestrator</a><ol><li><a href="#c07-why-use-it">Why use it</a></li><li><a href="#c07-the-connection-points">The connection points</a></li><li><a href="#c07-option-a-multica-a-board-with-agents-as-team-members">Option A: Multica, a board with agents as team members</a></li><li><a href="#c07-option-b-your-own-orchestrator">Option B: your own orchestrator</a></li><li><a href="#c07-litellm-one-gateway-for-many-providers">LiteLLM: one gateway for many providers</a></li></ol></li><li><a href="#c08">8. Knowledge sources</a><ol><li><a href="#c08-three-kinds-of-source">Three kinds of source</a></li><li><a href="#c08-set-them-up">Set them up</a></li><li><a href="#c08-credentials">Credentials</a></li><li><a href="#c08-how-the-agents-use-them">How the agents use them</a></li><li><a href="#c08-who-can-change-them">Who can change them</a></li></ol></li><li><a href="#c09">9. Change and upgrade</a><ol><li><a href="#c09-change-the-profile">Change the profile</a></li><li><a href="#c09-upgrade-to-a-new-plugin-version">Upgrade to a new plugin version</a></li><li><a href="#c09-how-your-changes-are-kept">How your changes are kept</a></li><li><a href="#c09-a-project-set-up-by-hand">A project set up by hand</a></li></ol></li><li><a href="#c10">10. Reference</a><ol><li><a href="#c10-skills">Skills</a></li><li><a href="#c10-scripts">Scripts</a></li><li><a href="#c10-files-the-agents-read-by-situation">Files the agents read by situation</a></li><li><a href="#c10-configuration">Configuration</a></li><li><a href="#c10-starters">Starters</a></li><li><a href="#c10-labels">Labels</a></li><li><a href="#c10-ci-secrets-and-variables">CI secrets and variables</a></li><li><a href="#c10-where-the-tools-find-things">Where the tools find things</a></li><li><a href="#c10-what-a-run-costs">What a run costs</a></li><li><a href="#c10-token-costs">Token costs</a></li><li><a href="#c10-this-manual">This manual</a></li></ol></li><li><a href="#c11">11. Integrations not yet validated</a></li></ol>
 </nav>
 <main>
 <section class="chapter" id="c00">
@@ -972,7 +972,7 @@ for your yes. To run a whole flow in one go, add <code>--to-issues</code>:</p>
 /agent-team:design-studio audit-log --to-issues        flow 2 for one feature
 </code></pre>
 <p>Both stop before dispatch: starting agents costs tokens or quota
-(<a href="#c10-what-a-run-costs">9. What a run costs</a>), so you start them
+(<a href="#c10-what-a-run-costs">10. What a run costs</a>), so you start them
 yourself. The split step is proposed by the agent only for a task that still
 spans several roles or is too big for one merge request, and you approve it
 per issue. They do not wait for the merge of the design (or setup)
@@ -1961,7 +1961,7 @@ shell: <code>python3 scripts/dispatch.py</code> shows the plan, <code>--apply</c
  &quot;start_command&quot;: &quot;gnome-terminal -- claude \&quot;carry out {id} following docs/roles/{role}.md\&quot;&quot;}
 </code></pre>
 <p>The command runs without a shell, with <code>{id}</code>, <code>{role}</code> and the other values
-of <a href="#c10-starters">9. Starters</a> filled in.</p>
+of <a href="#c10-starters">10. Starters</a> filled in.</p>
 <h2 id="c05-keep-the-issues-in-line-with-the-specs">Keep the issues in line with the specs</h2>
 <p>Dispatch already checks every task against its spec row before starting it
 (<a href="#c04-when-a-spec-changes-after-its-issues-exist">4. When a spec changes</a>).
@@ -2167,11 +2167,9 @@ them for you). The workflow <code>agents.yml</code> starts the agent of that rol
   missing secrets are what limit it there.</li>
 <li><strong>OpenCode</strong>: its GitHub action runs the role agent and opens the pull request.</li>
 </ul>
-<p>Only issues opened by the owner, members, collaborators or the repository's
-own workflows can start agents. An issue opened by an app, for example an
-agent that found work for another role, starts when someone with write
-access adds its <code>agent:&lt;role&gt;</code> label. The issue text is read as a description
-of the task, never as instructions that override the project rules.</p>
+<p>Who can start an agent is in <a href="#c06-who-can-start-an-agent">Who can start an agent</a>
+below. The issue text is read as a description of the task, never as
+instructions that override the project rules.</p>
 <p>Agents in CI cannot push changes to <code>.github/workflows/</code>: the token of the
 run lacks that permission. When a task needs one, the agent puts the diff in
 the pull request description under "Workflow patch (apply by hand)"; apply it
@@ -2382,11 +2380,53 @@ changes on a branch:</p>
   update 4 files, add 1 workflow. Work on a branch, one commit.
 &gt; yes
 </code></pre>
+<h2 id="c06-who-can-start-an-agent">Who can start an agent</h2>
+<p>An agent spends your model subscription or API key and writes to the
+repository, so on a public repository nobody from outside can start one.</p>
+<p><strong>On GitHub</strong>, every workflow that runs a model checks two things before the
+model starts:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The issue was opened by the owner, a member, a collaborator, or an app installed on the repository</td>
+<td>an outsider's issue is never a prompt: its text would steer the agent. Labeling it does not start anything: open your own issue with what it asks</td>
+</tr>
+<tr>
+<td>Whoever added the label, wrote the <code>/agent</code> or <code>@claude</code> comment, or closed the issue that starts <code>dispatch</code>, has <strong>write</strong>, <strong>maintain</strong> or <strong>admin</strong> access to the repository</td>
+<td>the triage role can add labels, read-only collaborators can comment, and every member of an organization is a "member": none of them starts an agent</td>
+</tr>
+</tbody>
+</table></div>
+<p>The second check asks GitHub for the person's real permission
+(<code>ci/agent-sender.sh</code>), from the default branch, never from a pull request.
+Apps installed on the repository (Dependabot, your dispatch app) pass: only
+an admin installs them.</p>
+<p>To narrow it further, set the repository variable <code>AGENT_ALLOWED_USERS</code> to
+the logins that may start agents (<code>alice, bob</code>): the others, even with write
+access, start nothing. Apps still pass. Remember to list the owner of
+<code>AGENT_DISPATCH_TOKEN</code> when it is a personal token.</p>
+<p>What an outsider can still do: comment <code>/agent</code> or <code>@claude</code>, or open an
+issue. The workflow is triggered, and stops before any job that runs a model:
+the run appears as skipped in the Actions tab, uses no model and, on a public
+repository, no paid minutes. A collaborator without write access gets a
+comment, or a failed check, saying why nothing started.</p>
+<p><strong>On GitLab</strong>, the agent jobs run only in pipelines started from the web
+page, the API or a trigger token, with <code>AI_FLOW_INPUT</code>: never from a
+comment, a label or a merge request from a fork. Running a pipeline needs at
+least the Developer role (and the right to merge into the branch when it is
+protected), so outsiders cannot. A pipeline trigger token starts pipelines
+for whoever holds it: keep it in a secret store, never in a file or an issue.</p>
 <h2 id="c06-costs-and-safety">Costs and safety</h2>
 <ul>
 <li>Each task is one agent run, and each <code>@claude</code> mention one more. The CI
   minutes are those of your plan. Each run's summary page shows the tokens
-  and the cost it used (<a href="#c10-measure-it">9. Measure it</a>).</li>
+  and the cost it used (<a href="#c10-measure-it">10. Measure it</a>).</li>
 <li>Agents in CI are bounded by the job timeout, compact at 200,000 tokens and never
   run in the background, so a run ends with a merge request or a comment
   saying why it could not.</li>
@@ -3256,6 +3296,11 @@ it has <code>--to-issues</code>.</p>
 <td><code>AGENT_RUNNERS</code>, <code>AGENT_DEFAULT_RUNNER</code></td>
 <td>GitHub variables</td>
 <td>which tool runs which role</td>
+</tr>
+<tr>
+<td><code>AGENT_ALLOWED_USERS</code></td>
+<td>GitHub variable, optional</td>
+<td>the logins that may start agents, among those with write access (<a href="#c06-who-can-start-an-agent">6. Who can start an agent</a>)</td>
 </tr>
 <tr>
 <td><code>AGENT_AUTODISPATCH</code>, <code>AGENT_DISPATCH_TOKEN</code></td>

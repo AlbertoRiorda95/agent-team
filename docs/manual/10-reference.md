@@ -112,6 +112,7 @@ Environment variables `AGENT_TEAM_TRACKER`, `AGENT_TEAM_STARTER` and
 | `AGENT_PR_TOKEN` | GitHub secret | Codex pull requests that start the CI |
 | `OPENCODE_MODEL`, provider keys | variable, secrets | OpenCode jobs |
 | `AGENT_RUNNERS`, `AGENT_DEFAULT_RUNNER` | GitHub variables | which tool runs which role |
+| `AGENT_ALLOWED_USERS` | GitHub variable, optional | the logins that may start agents, among those with write access ([6. Who can start an agent](06-scenario-remote.md#who-can-start-an-agent)) |
 | `AGENT_AUTODISPATCH`, `AGENT_DISPATCH_TOKEN` | GitHub variable, secret | dispatch at every merge |
 | `AGENT_DISPATCH_PER_ROLE`, `AGENT_DISPATCH_MAX` | GitHub variables | its limits (1 and 3) |
 | `GITLAB_ACCESS_TOKEN` | GitLab variable | splits; `spec-sync`; Codex and OpenCode merge requests |

@@ -338,6 +338,10 @@
    "ci_gitlab and ci_agents"
   ],
   [
+   "ci/agent-sender.sh",
+   "ci_github and ci_agents"
+  ],
+  [
    "ci/agent-owner.sh",
    "ci_agents"
   ],

@@ -39,10 +39,25 @@ features, the major for changes that break existing projects.
   as a diff and applied only on the user's yes. The `local-ci` skill reads
   the project's own CI files.
 
+- Who starts an agent on GitHub: whoever adds the label, writes the `/agent`
+  or `@claude` comment, or closes the issue that starts `dispatch` must have
+  write, maintain or admin access to the repository, checked with GitHub's
+  API by the new `ci/agent-sender.sh` (from the default branch). Before, the
+  workflows trusted `author_association`, which counts every organization
+  member and read-only collaborators, and the triage role could start an
+  agent with a label. Apps installed on the repository pass. The optional
+  `AGENT_ALLOWED_USERS` variable narrows it to a list of logins. Every
+  workflow that runs a model checks it before the model starts: the `route`
+  job of `agents.yml` (through `ci/agent-owner.sh`, whose `CHECK_SENDER` and
+  `AUTHOR` are gone), `claude.yml` (which now also filters on
+  `author_association`), `split.yml`, `claude-review.yml` (a `sender` job)
+  and `dispatch.yml`.
+
 ### Documentation
 - Manual: new chapter 8, "Knowledge sources"; "Change and upgrade",
   "Reference" and "Integrations not yet validated" become chapters 9, 10
   and 11.
+- Manual: "Who can start an agent" in chapter 6, for GitHub and GitLab.
 - Manual: "Your own CI" in chapter 3, with `project_ci` in the profile table,
   the required check in chapter 4 and the switch in chapter 9.
 
@@ -52,6 +67,11 @@ features, the major for changes that break existing projects.
   of the manual; each token is a secret you create on the platform.
 - `CODEOWNERS`: with your own username in it, the upgrade may show a
   conflict on the three new lines; keep them with your username.
+- Who starts an agent: nothing to do. People with only the triage role, or
+  read-only collaborators, can no longer start agents; give write access to
+  those who should. To narrow it further, set `AGENT_ALLOWED_USERS`. If you
+  had edited the `route` step of `agents.yml`, the upgrade shows a conflict
+  where `CHECK_SENDER` and `AUTHOR` were: keep `SENDER` and `ALLOWED_USERS`.
 - Nothing changes for an existing project: without `project_ci` it keeps the
   template's CI. To keep your own CI instead, set `"project_ci": "own"` in
   `.agent-team/config.json`, run the upgrade, then follow "Your own CI" in

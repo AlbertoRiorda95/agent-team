@@ -277,15 +277,43 @@ class AgentOwner(unittest.TestCase):
         rc, out, log, _ = self.owner(state, "github", EVENT="issue_comment", NUMBER="131", IS_PR="true")
         self.assertEqual((rc, out.get("role"), out.get("issue")), (0, "frontend", "125"), log)
 
-    def test_an_issue_opened_by_an_app_needs_a_writer_to_label_it(self):
-        state = {"issues": {"62": ["agent:devops"]}, "prs": {}, "perm": {"alberto": "admin"}}
-        env = dict(EVENT="issues", NUMBER="62", LABEL="agent:devops", CHECK_SENDER="1", AUTHOR="claude[bot]",
-                   GH_REPO="o/r")
-        rc, out, log, _ = self.owner(state, "github", SENDER="alberto", **env)
-        self.assertEqual((rc, out.get("role")), (0, "devops"), log)
-        rc, out, log, _ = self.owner(state, "github", SENDER="someone", **env)
+    def test_only_writers_start_an_agent(self):
+        """Whoever adds the label or writes the comment needs write access: a read-only
+        collaborator, an organization member without access or triage start nothing."""
+        state = {"issues": {"62": ["agent:devops"]}, "prs": {},
+                 "perm": {"alberto": "admin", "dev": "write", "lead": "maintain", "reader": "read",
+                          "triager": "triage"}}
+        for sender, allowed in (("alberto", True), ("dev", True), ("lead", True), ("reader", False),
+                                ("triager", False), ("stranger", False), ("dispatcher[bot]", True)):
+            for event in ("issues", "issue_comment"):
+                with self.subTest(sender=sender, event=event):
+                    env = dict(EVENT=event, NUMBER="62", GH_REPO="o/r", SENDER=sender)
+                    if event == "issues":
+                        env["LABEL"] = "agent:devops"
+                    else:
+                        env["IS_PR"] = "false"
+                    if sender == "stranger":
+                        state["perm"]["stranger"] = "none"
+                    rc, out, log, _ = self.owner(state, "github", **env)
+                    self.assertEqual(rc, 0, log)
+                    if allowed:
+                        self.assertEqual(out.get("role"), "devops", log)
+                    else:
+                        self.assertNotIn("role", out, log)
+                        self.assertIn("cannot write to the repository", out["why"])
+
+    def test_the_allowed_users_narrow_it(self):
+        state = {"issues": {"62": ["agent:devops"]}, "prs": {}, "perm": {"alberto": "admin", "dev": "write"}}
+        env = dict(EVENT="issues", NUMBER="62", LABEL="agent:devops", GH_REPO="o/r",
+                   ALLOWED_USERS="Alberto, someone-else")
+        rc, out, log, _ = self.owner(state, "github", SENDER="alberto", **env)    # logins ignore case
+        self.assertEqual(out.get("role"), "devops", log)
+        rc, out, log, calls = self.owner(state, "github", SENDER="dev", **env)
         self.assertNotIn("role", out, log)
-        self.assertIn("cannot write to the repository", out["why"])
+        self.assertIn("AGENT_ALLOWED_USERS", out["why"])
+        self.assertFalse([c for c in calls if "collaborators" in c], calls)       # no API call needed
+        rc, out, log, _ = self.owner(state, "github", SENDER="dispatcher[bot]", **env)
+        self.assertEqual(out.get("role"), "devops", log)                         # an installed app
 
     def test_nobody_owns_it(self):
         prs = {"9": {"headRefName": "fix", "isCrossRepository": False, "closingIssuesReferences": []},
@@ -446,6 +474,47 @@ class OwnCi(unittest.TestCase):
         self.assertEqual(alert, theirs)
         # no job name of the project's pipeline is taken
         self.assertTrue(all(k.startswith(("security-", ".security")) for k in sec))
+
+
+@unittest.skipUnless(HAS_YAML, "PyYAML not installed")
+class WhoStartsAgents(unittest.TestCase):
+    """Every GitHub workflow that runs a model checks who asked (ci/agent-sender.sh)
+    before the job that spends the subscription."""
+
+    def load(self, name):
+        import yaml
+        with open(os.path.join(TEMPLATE, ".github", "workflows", name)) as f:
+            return yaml.safe_load(f)["jobs"]
+
+    def runs_sender(self, steps):
+        return any("agent-sender.sh" in str(st.get("run", "")) and "SENDER" in st.get("env", {}) for st in steps)
+
+    def test_route_passes_the_sender(self):
+        env = self.load("agents.yml")["route"]["steps"][1]["env"]
+        self.assertEqual(env["SENDER"], "${{ github.event.sender.login }}")
+        self.assertEqual(env["ALLOWED_USERS"], "${{ vars.AGENT_ALLOWED_USERS }}")
+        self.assertNotIn("CHECK_SENDER", env)
+        for job in ("claude", "opencode", "codex"):
+            self.assertIn("needs.route.outputs.role != ''", self.load("agents.yml")[job]["if"], job)
+
+    def test_claude_mentions(self):
+        jobs = self.load("claude.yml")
+        self.assertIn("author_association", jobs["owner"]["if"])
+        self.assertTrue(self.runs_sender(jobs["owner"]["steps"]))
+        self.assertIn("needs.owner.outputs.allowed == 'true'", jobs["claude"]["if"])
+
+    def test_review_split_and_dispatch(self):
+        review = self.load("claude-review.yml")
+        self.assertTrue(self.runs_sender(review["sender"]["steps"]))
+        self.assertEqual(review["sender"]["steps"][0]["with"]["ref"], "${{ github.event.repository.default_branch }}")
+        for job in ("standards", "spec"):
+            self.assertEqual(review[job]["needs"], "sender", job)
+        for name, job in (("split.yml", "split"), ("dispatch.yml", "dispatch")):
+            steps = self.load(name)[job]["steps"]
+            i = next(n for n, st in enumerate(steps) if "agent-sender.sh" in str(st.get("run", "")))
+            self.assertTrue(self.runs_sender(steps), name)
+            later = [str(st.get("run", "")) + str(st.get("uses", "")) for st in steps[i + 1:]]
+            self.assertTrue(any("claude-code-action" in x or "dispatch.py" in x for x in later), name)
 
 
 @unittest.skipUnless(SCHEMA, "check-jsonschema not installed")

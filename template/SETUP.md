@@ -383,6 +383,9 @@ GitHub workflows read both, so only the secret changes), Codex
 as the provider documents them, or LiteLLM)? And whether they want team tasks
 (`agent:team`: one agent does a whole issue across several roles, without
 subagents, one MR: `docs/roles/team.md`).
+On GitHub, only people with write access to the repository start agents;
+ask whether to narrow it to some of them (the `AGENT_ALLOWED_USERS` variable,
+a list of logins; with a personal `AGENT_DISPATCH_TOKEN`, include its owner).
 
 For the remote and custom scenarios also ask where the issues live. GitHub or
 GitLab need nothing more. For local files, Jira, Linear or Redmine read
