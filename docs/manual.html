@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:8256a8f20747a1a3bbf4533195198b61a21cb61fb0a6d9ab80c56be4737b4989">
+<meta name="manual-source" content="sha256:4a4e23096f4e82a24b4b629d396393a0f1466d1b6988a6ee317d04a0c2b2c934">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -2852,13 +2852,55 @@ points to, decides what may leave:
   details is not sent: the agent asks you.
 - <strong>Visible</strong>: the report lists the searches and fetches made, as they were
   sent.</p>
-<p>It is a rule the agent follows, not a filter: to limit where it can go at
-all, keep the allowed domains short (see "Public sites" above) and leave web
-search off for the roles that do not need it.</p>
-<p>The same skill, with no reference to the plugin, is in
-<code>extras/skills/anonymize-queries/</code> of the agent-team repository: copy the
-folder into <code>.claude/skills/</code> (Claude Code) or <code>.agents/skills/</code> (Codex,
-OpenCode) of any project.</p>
+<h3 id="c08-what-is-enforced">What is enforced</h3>
+<p>A skill is a rule the agent follows: the model decides when to load it, and
+the anonymizing is its judgment. What a program can check, a hook checks,
+<code>scripts/hooks/web-query.sh</code>, before the query leaves:
+- <strong>The rules are loaded.</strong> The first query of a session is blocked until the
+  skill's text is in the session; the agent reads it and tries again.
+- <strong>Nothing that identifies.</strong> A query is blocked when it carries a secret (a
+  token, a key, a <code>password=</code> in a URL, a long random string), an absolute
+  path, an IP address (but <code>127.0.0.1</code>), an internal host (<code>.internal</code>,
+  <code>.local</code>, <code>.corp</code>...), an email, the repository's name or owner, the
+  folder's name, the user or host name, or a word of
+  <code>docs/general/private-terms.txt</code>.
+- <strong>The reason is given.</strong> The agent sees why and rewrites the query; it does
+  not work around the hook. The file and the hooks are in <code>CODEOWNERS</code>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What is checked</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code</td>
+<td><code>WebSearch</code>, <code>WebFetch</code> (the URL), the <code>web</code> MCP server's tools</td>
+<td><code>PreToolUse</code> hook in <code>.claude/settings.json</code>, also in CI</td>
+</tr>
+<tr>
+<td>Codex</td>
+<td>the <code>web</code> MCP server's tools</td>
+<td><code>PreToolUse</code> hook in <code>.codex/hooks.json</code>. Codex's own web search runs on OpenAI's side and no hook sees it, so <code>.codex/config.toml</code> turns it off (<code>web_search = "disabled"</code>); declare a search MCP server named <code>web</code> to search with the check</td>
+</tr>
+<tr>
+<td>OpenCode</td>
+<td><code>websearch</code>, <code>webfetch</code>, the <code>web</code> MCP server's tools (<code>web_*</code>)</td>
+<td>the plugin <code>.opencode/plugins/anonymize-queries.js</code>, which runs the same script. It cannot see the session, so the first-query check does not apply</td>
+</tr>
+</tbody>
+</table></div>
+<p>What no hook judges: whether rewritten code still reveals the project's
+logic. That stays with the skill, and with the report, which lists the
+searches made. To limit where the agents can go at all, keep the allowed
+domains short (see "Public sites" above) and leave web search out of the
+tools of the roles that do not need it.</p>
+<h3 id="c08-in-a-project-without-the-plugin">In a project without the plugin</h3>
+<p>The <code>extras/anonymize-queries/</code> folder of the agent-team repository has the
+same skill, the hook and the OpenCode plugin, with a README on where to copy
+them; nothing else of the template is needed.</p>
 <h2 id="c08-who-can-change-them">Who can change them</h2>
 <p><code>.mcp.json</code>, <code>.codex/</code>, <code>opencode.json</code>, <code>.claude/</code> and the workflows are in
 <code>CODEOWNERS</code>: a merge request that adds a server or a domain needs your
@@ -3062,7 +3104,7 @@ python3 ~/agent-team/scripts/template_sync.py apply  --template ~/agent-team/tem
 <tr>
 <td></td>
 <td><code>anonymize-queries</code></td>
-<td>before a web search, a fetch or an online tool about the project's code: the query names the technology, never the project, its logic or the machine; also in <code>extras/skills/</code> for any project</td>
+<td>before a web search, a fetch or an online tool about the project's code: the query names the technology, never the project, its logic or the machine; <code>scripts/hooks/web-query.sh</code> blocks what a program can recognize. Also in <code>extras/anonymize-queries/</code> for any project</td>
 </tr>
 </tbody>
 </table></div>
@@ -3156,6 +3198,10 @@ it has <code>--to-issues</code>.</p>
 <tr>
 <td><code>docs/general/knowledge.md</code></td>
 <td>the task needs context that is not in the code: the knowledge sources and how to reach them (<a href="#c08">8. Knowledge sources</a>)</td>
+</tr>
+<tr>
+<td><code>docs/general/private-terms.txt</code></td>
+<td>read by the hook, not the agents: the project's words a web search must never carry (<a href="#c08-searching-online">8. Searching online</a>)</td>
 </tr>
 <tr>
 <td><code>docs/context/</code></td>
@@ -3420,7 +3466,13 @@ it has <code>--to-issues</code>.</p>
 <td>Hooks</td>
 <td><code>.claude/settings.json</code> → <code>scripts/hooks/</code> (the roles' own: <code>role-hooks.sh</code>)</td>
 <td><code>.codex/hooks.json</code> → <code>scripts/hooks/</code>, once you trust them</td>
-<td>none</td>
+<td><code>.opencode/plugins/</code> (only the check of web queries)</td>
+</tr>
+<tr>
+<td>Web search</td>
+<td><code>WebSearch</code>, <code>WebFetch</code>, checked by <code>web-query.sh</code></td>
+<td>its own search off (<code>web_search</code> in <code>.codex/config.toml</code>: no hook sees it); a <code>web</code> MCP server, checked</td>
+<td><code>websearch</code>, <code>webfetch</code>, checked by the plugin</td>
 </tr>
 <tr>
 <td>Settings</td>

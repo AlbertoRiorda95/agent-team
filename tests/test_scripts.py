@@ -476,24 +476,123 @@ class OwnCi(unittest.TestCase):
         self.assertTrue(all(k.startswith(("security-", ".security")) for k in sec))
 
 
-@unittest.skipUnless(HAS_YAML, "PyYAML not installed")
 class AnonymizeQueries(unittest.TestCase):
-    """The skill exists in the template for both harnesses and as a standalone
-    copy in extras/, and the three are the same file."""
+    """The anonymize-queries skill and its check: the copies in the template
+    and in extras/ are the same files, every tool runs the check, and the check
+    lets technical queries through and blocks what identifies the project."""
+    HOOK = os.path.join(ROOT, "template/scripts/hooks/web-query.sh")
+    SENTINEL = "Every query sent outside is stored by someone else"
 
     def test_the_copies_are_equal(self):
-        paths = [os.path.join(ROOT, d, "anonymize-queries/SKILL.md") for d in
-                 ("template/.claude/skills", "template/.agents/skills", "extras/skills")]
-        texts = [open(p, encoding="utf-8").read() for p in paths]
-        self.assertTrue(texts[0].startswith("---\nname: anonymize-queries\n"))
-        for p, t in zip(paths[1:], texts[1:]):
-            self.assertEqual(t, texts[0], f"{p} differs from the template's .claude copy")
+        x = "extras/anonymize-queries/"
+        for copies in (
+            ["template/.claude/skills/anonymize-queries/SKILL.md", "template/.agents/skills/anonymize-queries/SKILL.md",
+             x + ".claude/skills/anonymize-queries/SKILL.md"],
+            ["template/scripts/hooks/web-query.sh", x + "scripts/hooks/web-query.sh"],
+            ["template/.opencode/plugins/anonymize-queries.js", x + ".opencode/plugins/anonymize-queries.js"],
+        ):
+            texts = [open(os.path.join(ROOT, p), encoding="utf-8").read() for p in copies]
+            for p, t in zip(copies[1:], texts[1:]):
+                self.assertEqual(t, texts[0], f"{p} differs from {copies[0]}")
+        skill = open(os.path.join(ROOT, "template/.claude/skills/anonymize-queries/SKILL.md"), encoding="utf-8").read()
+        self.assertTrue(skill.startswith("---\nname: anonymize-queries\n"))
+        self.assertIn(self.SENTINEL, skill)   # what the hook looks for in the transcript
+        self.assertTrue(os.access(os.path.join(ROOT, x, "scripts/hooks/web-query.sh"), os.X_OK))
 
-    def test_agents_md_points_to_it(self):
-        text = open(os.path.join(ROOT, "template/AGENTS.md"), encoding="utf-8").read()
-        self.assertIn("`anonymize-queries` skill", text)
+    def test_every_tool_runs_the_check(self):
+        t = os.path.join(ROOT, "template")
+        self.assertIn("`anonymize-queries` skill", open(os.path.join(t, "AGENTS.md"), encoding="utf-8").read())
+        claude = json.load(open(os.path.join(t, ".claude/settings.json")))["hooks"]["PreToolUse"]
+        m = [h for h in claude if any("web-query.sh" in c["command"] for c in h["hooks"])]
+        self.assertEqual(len(m), 1)
+        for tool in ("WebSearch", "WebFetch", "mcp__web__search"):
+            self.assertRegex(tool, "^(" + m[0]["matcher"] + ")$")
+        codex = json.load(open(os.path.join(t, ".codex/hooks.json")))["hooks"]["PreToolUse"]
+        self.assertTrue(any("web-query.sh" in c["command"] and h["matcher"] == "^mcp__web__" for h in codex for c in h["hooks"]))
+        self.assertRegex(open(os.path.join(t, ".codex/config.toml"), encoding="utf-8").read(), r'(?m)^web_search = "disabled"$')
+        components = json.load(open(os.path.join(t, "scripts/agentteam/components.json")))["files"]
+        self.assertLess(components.index(["scripts/hooks/web-query.sh", ""]),
+                        components.index(["scripts/hooks/*", "harness_claude or harness_codex"]))
+
+    def run_hook(self, tool, text, project, transcript=True, terms=None):
+        tr = os.path.join(project, "transcript.jsonl")
+        with open(tr, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"content": self.SENTINEL}) if transcript else "{}")
+        if terms is not None:
+            os.makedirs(os.path.join(project, "docs/general"), exist_ok=True)
+            with open(os.path.join(project, "docs/general/private-terms.txt"), "w", encoding="utf-8") as f:
+                f.write(terms)
+        key = "url" if tool in ("WebFetch", "webfetch") else "query"
+        payload = {"tool_name": tool, "tool_input": {key: text}, "cwd": project, "transcript_path": tr}
+        r = subprocess.run([self.HOOK], input=json.dumps(payload), capture_output=True, text=True)
+        return r.returncode, r.stderr
+
+    def test_the_check(self):
+        with tempfile.TemporaryDirectory() as d:
+            project = os.path.join(d, "acme-billing")
+            os.makedirs(project)
+            subprocess.run(["git", "init", "-q", project], check=True)
+            subprocess.run(["git", "-C", project, "remote", "add", "origin",
+                            "git@github.com:acmecorp/acme-billing.git"], check=True)
+            passes = [
+                ("WebSearch", "TypeError cannot read properties of undefined reading field typescript 5"),
+                ("WebSearch", "prisma 5 findMany include duplicate rows"),
+                ("WebSearch", "node listen EADDRINUSE 127.0.0.1 port 3000"),
+                ("WebSearch", "github actions runner ubuntu cache restore"),
+                ("WebFetch", "https://stackoverflow.com/questions/12345678/how-to-fix-typeerror-cannot-read-properties-of-undefined"),
+                ("mcp__web__search", "python 3.12.1 asyncio TaskGroup cancel"),
+                ("webfetch", "https://docs.python.org/3/library/asyncio-task.html"),
+            ]
+            blocked = [
+                ("WebSearch", "error at /home/anna/src/tax.ts:42", "absolute path"),
+                ("WebSearch", "C:\\Users\\anna\\app crash", "absolute path"),
+                ("WebSearch", "ECONNREFUSED 10.12.0.7:5432", "IP address"),
+                ("WebSearch", "connect db-prod.acme.internal refused", "internal host"),
+                ("WebSearch", "mail to anna@example.com bounced", "email"),
+                ("WebSearch", "token ghp_abcdefghijklmnopqrstuvwxyz0123 invalid", "secret"),
+                ("WebFetch", "https://example.com/api?api_key=abc123", "secret"),
+                ("WebSearch", "jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0 invalid", "secret"),
+                ("WebSearch", "commit 9a82e18f3c2b4d5e6f708192a3b4c5d6e7f80910 broke the build", "long random string"),
+                ("WebSearch", "acme-billing invoices endpoint 500", "acme-billing"),
+                ("WebSearch", "Acmecorp deploy fails", "acmecorp"),
+                ("mcp__web__search", "falcon importer timeout", "falcon"),
+            ]
+            terms = "# comment\nfalcon\nabc\n"
+            for tool, text in passes:
+                code, err = self.run_hook(tool, text, project, terms=terms)
+                self.assertEqual(code, 0, f"{text}: {err}")
+            for tool, text, why in blocked:
+                code, err = self.run_hook(tool, text, project, terms=terms)
+                self.assertEqual(code, 2, text)
+                self.assertIn(why, err, text)
+            # a word under four letters is ignored; "!word" lets a default term through
+            self.assertEqual(self.run_hook("WebSearch", "abc framework error", project, terms=terms)[0], 0)
+            self.assertEqual(self.run_hook("WebSearch", "Acmecorp deploy fails", project, terms="!acmecorp\n")[0], 0)
+            # the first query of a session waits for the skill
+            code, err = self.run_hook("WebSearch", "prisma 5 findMany", project, transcript=False)
+            self.assertEqual(code, 2)
+            self.assertIn("anonymize-queries", err)
+
+    @unittest.skipUnless(shutil.which("node"), "node not installed")
+    def test_the_opencode_plugin(self):
+        plugin = os.path.join(ROOT, "template/.opencode/plugins/anonymize-queries.js")
+        script = """
+const { AnonymizeQueries } = await import(process.argv[1])
+const h = await AnonymizeQueries({ directory: process.argv[2], worktree: process.argv[2] })
+const out = []
+for (const [tool, args] of [["websearch", {query: "vite 5 hmr docker"}], ["websearch", {query: "error in /home/anna/x.ts"}],
+                            ["webfetch", {url: "http://10.0.0.5/admin"}], ["web_search", {query: "bob@example.com"}],
+                            ["read", {filePath: "/home/anna/x"}]]) {
+  try { await h["tool.execute.before"]({ tool }, { args }); out.push("pass") } catch (e) { out.push("block") }
+}
+console.log(out.join(" "))
+"""
+        r = subprocess.run(["node", "--input-type=module", "-e", script, plugin, os.path.join(ROOT, "template")],
+                           capture_output=True, text=True)
+        self.assertEqual(r.stdout.strip(), "pass block block block pass", r.stderr)
 
 
+@unittest.skipUnless(HAS_YAML, "PyYAML not installed")
 class WhoStartsAgents(unittest.TestCase):
     """Every GitHub workflow that runs a model checks who asked (ci/agent-sender.sh)
     before the job that spends the subscription."""

@@ -258,6 +258,10 @@
    "harness_claude"
   ],
   [
+   "scripts/hooks/web-query.sh",
+   ""
+  ],
+  [
    "scripts/hooks/*",
    "harness_claude or harness_codex"
   ],

@@ -360,6 +360,16 @@ write each one as a section of `docs/general/knowledge.md`:
 No sources: leave `docs/general/knowledge.md` with its example removed,
 saying "None yet."; `docs/context/` keeps only its README.
 
+Then the words that must never leave the project. When an agent debugs, it
+may search the web; `scripts/hooks/web-query.sh` blocks a search or a fetch
+that carries the repository's name and owner, paths, IPs, internal hosts,
+emails or secrets. Ask which other words a stranger could recognize the
+project by (customers, partners, product and codenames, internal services,
+people) and write them in `docs/general/private-terms.txt`, one per line.
+When the owner or the repository is named like a public product, add
+`!<name>` so a search about that product is not blocked. Nothing to add:
+leave the file with its comments.
+
 ### E. Design system
 - Brand colors, fonts, spacing scale, base components, breakpoints.
 - If the user has none yet, keep the template's generic tokens and say so.

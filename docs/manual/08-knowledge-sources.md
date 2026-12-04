@@ -176,14 +176,39 @@ points to, decides what may leave:
 - **Visible**: the report lists the searches and fetches made, as they were
   sent.
 
-It is a rule the agent follows, not a filter: to limit where it can go at
-all, keep the allowed domains short (see "Public sites" above) and leave web
-search off for the roles that do not need it.
+### What is enforced
 
-The same skill, with no reference to the plugin, is in
-`extras/skills/anonymize-queries/` of the agent-team repository: copy the
-folder into `.claude/skills/` (Claude Code) or `.agents/skills/` (Codex,
-OpenCode) of any project.
+A skill is a rule the agent follows: the model decides when to load it, and
+the anonymizing is its judgment. What a program can check, a hook checks,
+`scripts/hooks/web-query.sh`, before the query leaves:
+- **The rules are loaded.** The first query of a session is blocked until the
+  skill's text is in the session; the agent reads it and tries again.
+- **Nothing that identifies.** A query is blocked when it carries a secret (a
+  token, a key, a `password=` in a URL, a long random string), an absolute
+  path, an IP address (but `127.0.0.1`), an internal host (`.internal`,
+  `.local`, `.corp`...), an email, the repository's name or owner, the
+  folder's name, the user or host name, or a word of
+  `docs/general/private-terms.txt`.
+- **The reason is given.** The agent sees why and rewrites the query; it does
+  not work around the hook. The file and the hooks are in `CODEOWNERS`.
+
+| Tool | What is checked | How |
+|---|---|---|
+| Claude Code | `WebSearch`, `WebFetch` (the URL), the `web` MCP server's tools | `PreToolUse` hook in `.claude/settings.json`, also in CI |
+| Codex | the `web` MCP server's tools | `PreToolUse` hook in `.codex/hooks.json`. Codex's own web search runs on OpenAI's side and no hook sees it, so `.codex/config.toml` turns it off (`web_search = "disabled"`); declare a search MCP server named `web` to search with the check |
+| OpenCode | `websearch`, `webfetch`, the `web` MCP server's tools (`web_*`) | the plugin `.opencode/plugins/anonymize-queries.js`, which runs the same script. It cannot see the session, so the first-query check does not apply |
+
+What no hook judges: whether rewritten code still reveals the project's
+logic. That stays with the skill, and with the report, which lists the
+searches made. To limit where the agents can go at all, keep the allowed
+domains short (see "Public sites" above) and leave web search out of the
+tools of the roles that do not need it.
+
+### In a project without the plugin
+
+The `extras/anonymize-queries/` folder of the agent-team repository has the
+same skill, the hook and the OpenCode plugin, with a README on where to copy
+them; nothing else of the template is needed.
 
 ## Who can change them
 

@@ -84,3 +84,10 @@ before relying on it.
 
 When you report on your work, list the external searches and fetches you
 made, as you sent them, so the user can see what left.
+
+## When a query is blocked
+
+The project may run a check before a query leaves (a hook or a plugin, such
+as `web-query.sh`). When it blocks one, it says why: rewrite the query
+without that detail. Never work around it: no other tool, no shell command
+that fetches the same thing, no splitting the detail across queries.

@@ -14,6 +14,13 @@ sandbox_mode = "workspace-write"
 # the context.
 model_auto_compact_token_limit = 200000
 
+# Codex's own web search runs on OpenAI's side: no hook sees its queries, so
+# scripts/hooks/web-query.sh cannot keep the project out of them. It stays off;
+# to search, declare a search MCP server named "web" (below): its calls go
+# through the hook (.codex/hooks.json). Set "cached" or "live" only if you
+# accept unchecked queries (the anonymize-queries skill is then the only rule).
+web_search = "disabled"
+
 [agents]
 # At most three role agents at once: two agents never edit the same file.
 max_concurrent_threads_per_session = 3
@@ -28,3 +35,11 @@ enabled = false
 # The knowledge bases of docs/general/knowledge.md: one [mcp_servers.<name>]
 # each, with the token read from the environment (bearer_token_env_var, or
 # env_vars for a command), never written here. SETUP.md, D5.
+
+# A web search the hook checks: an MCP server named "web", so its tools are
+# mcp__web__*. Pick a maintained server and pin its version
+# (docs/agents/dependencies.md); its key comes from the environment.
+# [mcp_servers.web]
+# command = "npx"
+# args = ["-y", "<search MCP server package>@<version>"]
+# env_vars = ["<SEARCH_API_KEY>"]

@@ -20,7 +20,7 @@
 | | `/local-ci` | runs the CI checks on your computer and fixes the failures; for convenience or instead of a missing CI |
 | | `/document` | has the `writer` agent write or update the software documentation in `docs/software/` |
 | | `design-system` | the project's tokens and visual rules, preloaded by designer and frontend |
-| | `anonymize-queries` | before a web search, a fetch or an online tool about the project's code: the query names the technology, never the project, its logic or the machine; also in `extras/skills/` for any project |
+| | `anonymize-queries` | before a web search, a fetch or an online tool about the project's code: the query names the technology, never the project, its logic or the machine; `scripts/hooks/web-query.sh` blocks what a program can recognize. Also in `extras/anonymize-queries/` for any project |
 
 Claude can propose `next`, `design-studio`, `create-issues`, `split-issue` and
 `dispatch` by itself; each shows its plan and asks before changing anything.
@@ -59,6 +59,7 @@ it has `--to-issues`.
 | `docs/agents/dependencies.md` | before adding a dependency or writing something generic |
 | `docs/general/libraries.md` | the team's libraries: what they do, how to get them |
 | `docs/general/knowledge.md` | the task needs context that is not in the code: the knowledge sources and how to reach them ([8. Knowledge sources](08-knowledge-sources.md)) |
+| `docs/general/private-terms.txt` | read by the hook, not the agents: the project's words a web search must never carry ([8. Searching online](08-knowledge-sources.md#searching-online)) |
 | `docs/context/` | the documents listed there as sources |
 | `docs/agents/merge-requests.md` | opening or updating a merge request |
 | `docs/agents/ci.md` | a check fails, or tests, UI, workflows or CI change |
@@ -132,7 +133,8 @@ Environment variables `AGENT_TEAM_TRACKER`, `AGENT_TEAM_STARTER` and
 | Roles | `.claude/agents/*.md` | `.codex/agents/*.toml` | `.opencode/agents/*.md` |
 | Skills | `.claude/skills/` | `.agents/skills/` | `.claude/skills/` or `.agents/skills/` |
 | Forbidden commands | `.claude/settings.json` | `.codex/rules/agent-team.rules` | `permission` in `opencode.json` and agents |
-| Hooks | `.claude/settings.json` → `scripts/hooks/` (the roles' own: `role-hooks.sh`) | `.codex/hooks.json` → `scripts/hooks/`, once you trust them | none |
+| Hooks | `.claude/settings.json` → `scripts/hooks/` (the roles' own: `role-hooks.sh`) | `.codex/hooks.json` → `scripts/hooks/`, once you trust them | `.opencode/plugins/` (only the check of web queries) |
+| Web search | `WebSearch`, `WebFetch`, checked by `web-query.sh` | its own search off (`web_search` in `.codex/config.toml`: no hook sees it); a `web` MCP server, checked | `websearch`, `webfetch`, checked by the plugin |
 | Settings | `.claude/settings.json` | `.codex/config.toml` | `opencode.json` |
 
 ## What a run costs

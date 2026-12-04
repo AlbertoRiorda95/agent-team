@@ -61,18 +61,32 @@ features, the major for changes that break existing projects.
   tools instead of online formatters and decoders; the searches made are
   listed in the report. `AGENTS.md` has a "Searching online" section that
   points to it, and `docs/general/knowledge.md` a rule.
+- The check that enforces it, `scripts/hooks/web-query.sh`: before a query
+  leaves, it blocks one that carries a secret, an absolute path, an IP, an
+  internal host, an email, the repository's name or owner, the folder's
+  name, the user or host name, or a word of the new
+  `docs/general/private-terms.txt` (setup asks for them in block D5); it
+  also blocks the first query of a session until the skill is read. Claude
+  Code: a `PreToolUse` hook on `WebSearch`, `WebFetch` and the tools of an MCP
+  server named `web`. Codex: the same hook on the `web` server; Codex's own
+  web search, which no hook sees, is turned off in `.codex/config.toml`.
+  OpenCode: the plugin `.opencode/plugins/anonymize-queries.js` runs the same
+  script before `websearch`, `webfetch` and `web_*`. `CODEOWNERS` covers
+  `scripts/hooks/` and the terms file.
 
 ### Repository
-- `extras/skills/anonymize-queries/`: the same skill, to copy into any
-  project, with or without the plugin (a test keeps the three copies equal).
+- `extras/anonymize-queries/`: the skill, the hook and the OpenCode plugin, to
+  copy into any project, with or without the plugin, and a README with the
+  settings for each tool (a test keeps them equal to the template's).
 
 ### Documentation
 - Manual: new chapter 8, "Knowledge sources"; "Change and upgrade",
   "Reference" and "Integrations not yet validated" become chapters 9, 10
   and 11.
 - Manual: "Who can start an agent" in chapter 6, for GitHub and GitLab.
-- Manual: "Searching online" in chapter 8, and the `anonymize-queries`
-  skill in the reference.
+- Manual: "Searching online" in chapter 8, with what the hook enforces for
+  each tool, and the `anonymize-queries` skill, the terms file and web search
+  per tool in the reference.
 - Manual: "Your own CI" in chapter 3, with `project_ci` in the profile table,
   the required check in chapter 4 and the switch in chapter 9.
 
@@ -87,6 +101,11 @@ features, the major for changes that break existing projects.
   those who should. To narrow it further, set `AGENT_ALLOWED_USERS`. If you
   had edited the `route` step of `agents.yml`, the upgrade shows a conflict
   where `CHECK_SENDER` and `AUTHOR` were: keep `SENDER` and `ALLOWED_USERS`.
+- Web queries: with Codex, its own web search is now off (`web_search =
+  "disabled"` in `.codex/config.toml`); set it back to `"cached"` only if you
+  accept unchecked queries, or declare a search MCP server named `web`. Codex
+  asks you to trust the changed `.codex/hooks.json`. A query the hook blocks
+  by mistake: add `!<word>` to `docs/general/private-terms.txt`.
 - Nothing changes for an existing project: without `project_ci` it keeps the
   template's CI. To keep your own CI instead, set `"project_ci": "own"` in
   `.agent-team/config.json`, run the upgrade, then follow "Your own CI" in
