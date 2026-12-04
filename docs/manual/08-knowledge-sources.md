@@ -204,12 +204,6 @@ searches made. To limit where the agents can go at all, keep the allowed
 domains short (see "Public sites" above) and leave web search out of the
 tools of the roles that do not need it.
 
-### In a project without the plugin
-
-The `extras/anonymize-queries/` folder of the agent-team repository has the
-same skill, the hook and the OpenCode plugin, with a README on where to copy
-them; nothing else of the template is needed.
-
 ## Who can change them
 
 `.mcp.json`, `.codex/`, `opencode.json`, `.claude/` and the workflows are in

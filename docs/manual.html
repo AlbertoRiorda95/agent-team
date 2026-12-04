@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:4a4e23096f4e82a24b4b629d396393a0f1466d1b6988a6ee317d04a0c2b2c934">
+<meta name="manual-source" content="sha256:e1bdaf40d24ba025feebb2f81fd19c8c07a9601993c41e8301e7ce991f8c3709">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -2897,10 +2897,6 @@ logic. That stays with the skill, and with the report, which lists the
 searches made. To limit where the agents can go at all, keep the allowed
 domains short (see "Public sites" above) and leave web search out of the
 tools of the roles that do not need it.</p>
-<h3 id="c08-in-a-project-without-the-plugin">In a project without the plugin</h3>
-<p>The <code>extras/anonymize-queries/</code> folder of the agent-team repository has the
-same skill, the hook and the OpenCode plugin, with a README on where to copy
-them; nothing else of the template is needed.</p>
 <h2 id="c08-who-can-change-them">Who can change them</h2>
 <p><code>.mcp.json</code>, <code>.codex/</code>, <code>opencode.json</code>, <code>.claude/</code> and the workflows are in
 <code>CODEOWNERS</code>: a merge request that adds a server or a domain needs your
@@ -3104,7 +3100,7 @@ python3 ~/agent-team/scripts/template_sync.py apply  --template ~/agent-team/tem
 <tr>
 <td></td>
 <td><code>anonymize-queries</code></td>
-<td>before a web search, a fetch or an online tool about the project's code: the query names the technology, never the project, its logic or the machine; <code>scripts/hooks/web-query.sh</code> blocks what a program can recognize. Also in <code>extras/anonymize-queries/</code> for any project</td>
+<td>before a web search, a fetch or an online tool about the project's code: the query names the technology, never the project, its logic or the machine; <code>scripts/hooks/web-query.sh</code> blocks what a program can recognize.</td>
 </tr>
 </tbody>
 </table></div>

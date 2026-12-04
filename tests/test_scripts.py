@@ -477,27 +477,19 @@ class OwnCi(unittest.TestCase):
 
 
 class AnonymizeQueries(unittest.TestCase):
-    """The anonymize-queries skill and its check: the copies in the template
-    and in extras/ are the same files, every tool runs the check, and the check
+    """The anonymize-queries skill and its check: both copies of the skill are
+    the same file, every tool runs the check, and the check
     lets technical queries through and blocks what identifies the project."""
     HOOK = os.path.join(ROOT, "template/scripts/hooks/web-query.sh")
     SENTINEL = "Every query sent outside is stored by someone else"
 
     def test_the_copies_are_equal(self):
-        x = "extras/anonymize-queries/"
-        for copies in (
-            ["template/.claude/skills/anonymize-queries/SKILL.md", "template/.agents/skills/anonymize-queries/SKILL.md",
-             x + ".claude/skills/anonymize-queries/SKILL.md"],
-            ["template/scripts/hooks/web-query.sh", x + "scripts/hooks/web-query.sh"],
-            ["template/.opencode/plugins/anonymize-queries.js", x + ".opencode/plugins/anonymize-queries.js"],
-        ):
-            texts = [open(os.path.join(ROOT, p), encoding="utf-8").read() for p in copies]
-            for p, t in zip(copies[1:], texts[1:]):
-                self.assertEqual(t, texts[0], f"{p} differs from {copies[0]}")
-        skill = open(os.path.join(ROOT, "template/.claude/skills/anonymize-queries/SKILL.md"), encoding="utf-8").read()
-        self.assertTrue(skill.startswith("---\nname: anonymize-queries\n"))
-        self.assertIn(self.SENTINEL, skill)   # what the hook looks for in the transcript
-        self.assertTrue(os.access(os.path.join(ROOT, x, "scripts/hooks/web-query.sh"), os.X_OK))
+        copies = ["template/.claude/skills/anonymize-queries/SKILL.md", "template/.agents/skills/anonymize-queries/SKILL.md"]
+        texts = [open(os.path.join(ROOT, p), encoding="utf-8").read() for p in copies]
+        self.assertEqual(texts[1], texts[0], f"{copies[1]} differs from {copies[0]}")
+        self.assertTrue(texts[0].startswith("---\nname: anonymize-queries\n"))
+        self.assertIn(self.SENTINEL, texts[0])   # what the hook looks for in the transcript
+        self.assertTrue(os.access(self.HOOK, os.X_OK))
 
     def test_every_tool_runs_the_check(self):
         t = os.path.join(ROOT, "template")

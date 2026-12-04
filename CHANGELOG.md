@@ -74,11 +74,6 @@ features, the major for changes that break existing projects.
   script before `websearch`, `webfetch` and `web_*`. `CODEOWNERS` covers
   `scripts/hooks/` and the terms file.
 
-### Repository
-- `extras/anonymize-queries/`: the skill, the hook and the OpenCode plugin, to
-  copy into any project, with or without the plugin, and a README with the
-  settings for each tool (a test keeps them equal to the template's).
-
 ### Documentation
 - Manual: new chapter 8, "Knowledge sources"; "Change and upgrade",
   "Reference" and "Integrations not yet validated" become chapters 9, 10

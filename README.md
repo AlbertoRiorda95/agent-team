@@ -73,7 +73,6 @@ type them.
 skills/             the seven skills above (also usable from Codex and OpenCode)
 scripts/            template_sync.py (install and upgrade), build_manual.py (the HTML manual)
 template/           the project template the plugin installs
-extras/             standalone pieces to copy into any project (the anonymize-queries skill)
 docs/manual/        the user manual, one Markdown file per chapter
 docs/manual.html    the same manual as one page, generated
 tests/              template install and upgrade, profiles, trackers, guardrails, registry

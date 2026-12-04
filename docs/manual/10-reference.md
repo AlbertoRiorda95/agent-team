@@ -20,7 +20,7 @@
 | | `/local-ci` | runs the CI checks on your computer and fixes the failures; for convenience or instead of a missing CI |
 | | `/document` | has the `writer` agent write or update the software documentation in `docs/software/` |
 | | `design-system` | the project's tokens and visual rules, preloaded by designer and frontend |
-| | `anonymize-queries` | before a web search, a fetch or an online tool about the project's code: the query names the technology, never the project, its logic or the machine; `scripts/hooks/web-query.sh` blocks what a program can recognize. Also in `extras/anonymize-queries/` for any project |
+| | `anonymize-queries` | before a web search, a fetch or an online tool about the project's code: the query names the technology, never the project, its logic or the machine; `scripts/hooks/web-query.sh` blocks what a program can recognize. |
 
 Claude can propose `next`, `design-studio`, `create-issues`, `split-issue` and
 `dispatch` by itself; each shows its plan and asks before changing anything.
