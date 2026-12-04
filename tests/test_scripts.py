@@ -477,6 +477,23 @@ class OwnCi(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_YAML, "PyYAML not installed")
+class AnonymizeQueries(unittest.TestCase):
+    """The skill exists in the template for both harnesses and as a standalone
+    copy in extras/, and the three are the same file."""
+
+    def test_the_copies_are_equal(self):
+        paths = [os.path.join(ROOT, d, "anonymize-queries/SKILL.md") for d in
+                 ("template/.claude/skills", "template/.agents/skills", "extras/skills")]
+        texts = [open(p, encoding="utf-8").read() for p in paths]
+        self.assertTrue(texts[0].startswith("---\nname: anonymize-queries\n"))
+        for p, t in zip(paths[1:], texts[1:]):
+            self.assertEqual(t, texts[0], f"{p} differs from the template's .claude copy")
+
+    def test_agents_md_points_to_it(self):
+        text = open(os.path.join(ROOT, "template/AGENTS.md"), encoding="utf-8").read()
+        self.assertIn("`anonymize-queries` skill", text)
+
+
 class WhoStartsAgents(unittest.TestCase):
     """Every GitHub workflow that runs a model checks who asked (ci/agent-sender.sh)
     before the job that spends the subscription."""

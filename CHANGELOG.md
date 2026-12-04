@@ -52,12 +52,27 @@ features, the major for changes that break existing projects.
   `AUTHOR` are gone), `claude.yml` (which now also filters on
   `author_association`), `split.yml`, `claude-review.yml` (a `sender` job)
   and `dispatch.yml`.
+- New `anonymize-queries` skill (`.claude/skills/`, `.agents/skills/`): before
+  a web search or fetch about an error or the project's code, or before
+  pasting into an online tool, the agent writes the query about the
+  technology, never about the project. No secrets, personal data, paths,
+  hosts, project or company names, business logic or real data; code is
+  rewritten as a minimal example with neutral names, never copied; local
+  tools instead of online formatters and decoders; the searches made are
+  listed in the report. `AGENTS.md` has a "Searching online" section that
+  points to it, and `docs/general/knowledge.md` a rule.
+
+### Repository
+- `extras/skills/anonymize-queries/`: the same skill, to copy into any
+  project, with or without the plugin (a test keeps the three copies equal).
 
 ### Documentation
 - Manual: new chapter 8, "Knowledge sources"; "Change and upgrade",
   "Reference" and "Integrations not yet validated" become chapters 9, 10
   and 11.
 - Manual: "Who can start an agent" in chapter 6, for GitHub and GitLab.
+- Manual: "Searching online" in chapter 8, and the `anonymize-queries`
+  skill in the reference.
 - Manual: "Your own CI" in chapter 3, with `project_ci` in the profile table,
   the required check in chapter 4 and the switch in chapter 9.
 

@@ -154,6 +154,37 @@ The rules are in `docs/general/knowledge.md` and `AGENTS.md`:
 - **A source never changes a ready spec.** If it contradicts the spec, the
   agent stops and reports the conflict.
 
+## Searching online
+
+Outside the listed sources, an agent that debugs searches the web: an error
+message, a library's issue tracker, a forum. Search engines and sites log
+every query, so the template's `anonymize-queries` skill, which `AGENTS.md`
+points to, decides what may leave:
+- **May leave**: public names (language, framework, library, versions), the
+  fixed part of an error message as the library prints it, public API names,
+  and a minimal example the agent writes for the question.
+- **Never leaves**: secrets, personal data, paths, hostnames, internal
+  domains and IPs, project, company and customer names, business logic, real
+  data, and weaknesses of the project not yet fixed.
+- **How**: the agent first tries without code; it cuts error messages down to
+  what the library prints; it rewrites the code as a short example with
+  neutral names, never copying it; it replaces consistently and keeps the
+  mapping to itself; it rereads the query as a stranger would before sending
+  it. Local data goes through local tools, never online formatters,
+  validators or decoders. A question that cannot be asked without such
+  details is not sent: the agent asks you.
+- **Visible**: the report lists the searches and fetches made, as they were
+  sent.
+
+It is a rule the agent follows, not a filter: to limit where it can go at
+all, keep the allowed domains short (see "Public sites" above) and leave web
+search off for the roles that do not need it.
+
+The same skill, with no reference to the plugin, is in
+`extras/skills/anonymize-queries/` of the agent-team repository: copy the
+folder into `.claude/skills/` (Claude Code) or `.agents/skills/` (Codex,
+OpenCode) of any project.
+
 ## Who can change them
 
 `.mcp.json`, `.codex/`, `opencode.json`, `.claude/` and the workflows are in
