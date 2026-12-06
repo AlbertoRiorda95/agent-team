@@ -192,7 +192,12 @@ Gradle, Go workspaces) is used by the other packages of the repository from
 the workspace, never from the registry: the registry serves the team's other
 projects, and Dependabot proposes the new versions only to them. Dependabot
 reaches a private registry through the `registries:` entry of
-`.github/dependabot.yml` and the Dependabot secret `DEPENDABOT_REGISTRY_TOKEN`.
+`.github/dependabot.yml` and the Dependabot secret `DEPENDABOT_REGISTRY_TOKEN`. For npm, a root
+`.npmrc` names the scope's registry (no token). Known limit, not confirmed
+elsewhere: with GitHub Packages as the registry, Dependabot has not proposed a
+new version of the library (it asks for the single version and GitHub Packages
+answers 405), so the consumer may need a pull request opened by the release
+itself, or Renovate.
 
 | Stack | `REGISTRY_KIND` | `publish` | `local` |
 |---|---|---|---|
@@ -324,7 +329,9 @@ A task that is still too big for one merge request is split afterwards
 `create-issues` shows the plan first and creates only on your yes. It adds no
 labels, so nothing starts on its own. Running it again creates only what is
 missing, so run it after every design session. With `--team`, each ready
-spec becomes one [team task](#team-tasks) instead of one issue per row.
+spec becomes one [team task](#team-tasks) instead of one issue per row. A
+spec that already has per-row issues is skipped: `--team` is for specs with no
+issues yet.
 
 ### When a spec changes after its issues exist
 

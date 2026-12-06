@@ -96,6 +96,13 @@ class CreateLabels(unittest.TestCase):
             self.assertTrue(call.startswith("label create ") and call.endswith(" --force"), call)
         return {c.split()[2] for c in p.calls()}
 
+    def test_opencode_job_checkout_keeps_no_credentials(self):
+        """The OpenCode action sets its own push credentials; a kept checkout header makes GitHub refuse the push."""
+        wf = open(os.path.join(os.path.dirname(__file__), "..", "template/.github/workflows/agents.yml")).read()
+        job = wf[wf.index("\n  opencode:\n"):]
+        step = job[job.index("actions/checkout"):]
+        self.assertIn("persist-credentials: false", step[:step.index("- name:")])
+
     def test_full_profile(self):
         got = self.labels({"ci": "github", "tracker": "github",
                            "features": ["ci-agents", "dispatch", "split", "team-tasks"]})

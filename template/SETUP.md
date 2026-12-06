@@ -250,6 +250,8 @@ user-level configuration.
 - **Dependabot**: a `registries:` entry in `.github/dependabot.yml` with
   `token: ${{secrets.DEPENDABOT_REGISTRY_TOKEN}}`, a Dependabot secret
   (Settings > Secrets > Dependabot: Actions secrets are not visible to it).
+  For npm, also commit a root `.npmrc` with `@<scope>:registry=<REGISTRY_URL>`
+  (no token): without it Dependabot stops with `private_registry_config_not_found`.
 - **A library in this repository**: when the library is a workspace of the
   same monorepo (npm, Gradle, Go workspaces), the other packages of the
   repository use the workspace copy, never the registry. The registry serves

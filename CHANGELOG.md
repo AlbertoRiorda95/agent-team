@@ -6,6 +6,21 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.7.1 - 2026-12-06
+
+### Template
+- The `opencode` job of `agents.yml` checks out with `persist-credentials:
+  false`: the OpenCode action sets its own push credentials, and two
+  `Authorization` headers made GitHub refuse the push.
+- `create-issues --team` skips a spec that already has per-row issues.
+- Dependabot with an npm team registry: the setup says to commit a root
+  `.npmrc` with the scope's registry (no token); the manual notes that GitHub
+  Packages may not give Dependabot the new versions of the library.
+
+### Upgrade notes
+- npm with a team registry: commit a root `.npmrc` with
+  `@<scope>:registry=<REGISTRY_URL>`.
+
 ## 1.7.0 - 2026-12-01
 
 ### Template

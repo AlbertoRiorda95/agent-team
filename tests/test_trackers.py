@@ -463,6 +463,19 @@ class TrackerFlow(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertRegex(out, rf"{re.escape(team.id)}.*team")
 
+    def test_team_skips_specs_already_tracked_per_row(self):
+        """create-issues --team after the per-row issues exist: no second set of issues for the same work."""
+        sc = scenarios()[0]
+        json.dump(sc.cfg, open(".agent-team/config.json", "w"))
+        sc.install()
+        rc, out = call("create-issues.py")
+        self.assertEqual(rc, 0, out)
+        before = len(config.tracker(config.load()).issues())
+        rc, out = call("create-issues.py", "--team")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("already tracked per row", out)
+        self.assertEqual(len(config.tracker(config.load()).issues()), before)
+
     def run_existing_dependency(self, sc):
         """A task of a split waits for an issue that already exists, with no plan: no tracker call by hand."""
         json.dump(sc.cfg, open(".agent-team/config.json", "w"))
