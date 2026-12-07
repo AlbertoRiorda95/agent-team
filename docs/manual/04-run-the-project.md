@@ -193,11 +193,12 @@ the workspace, never from the registry: the registry serves the team's other
 projects, and Dependabot proposes the new versions only to them. Dependabot
 reaches a private registry through the `registries:` entry of
 `.github/dependabot.yml` and the Dependabot secret `DEPENDABOT_REGISTRY_TOKEN`. For npm, a root
-`.npmrc` names the scope's registry (no token). Known limit, not confirmed
-elsewhere: with GitHub Packages as the registry, Dependabot has not proposed a
-new version of the library (it asks for the single version and GitHub Packages
-answers 405), so the consumer may need a pull request opened by the release
-itself, or Renovate.
+`.npmrc` names the scope's registry (no token). Known limit: with GitHub
+Packages as the npm registry, Dependabot does not propose a new version of the
+team's library. It asks the registry for the single version
+(`GET /@scope%2fname/<version>`), GitHub Packages answers 405 for every
+version, and Dependabot keeps the one in use. Either the release opens the pull
+request in each consumer itself, or the consumer uses Renovate.
 
 | Stack | `REGISTRY_KIND` | `publish` | `local` |
 |---|---|---|---|
