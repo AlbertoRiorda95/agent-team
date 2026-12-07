@@ -3,6 +3,669 @@
 Every release has **Upgrade notes**: the steps `/agent-team:upgrade` cannot do
 by changing files, because they need your hands on the platform or a decision.
 
+Versions: the patch for documentation and small fixes, the minor for new
+features, the major for changes that break existing projects.
+
+## 1.8.0 - 2026-12-07
+
+### Template
+- GitHub: the `opencode` job runs OpenCode 2.x (`OPENCODE_VERSION`, 2.4.5).
+  OpenCode 2.x has no `github` command, so its action is gone: `opencode run`
+  works on the checkout with no GitHub token, and a new `opencode-pr` job
+  commits the change and opens the pull request, as for Codex. Until now the
+  action's install script was running 1.x. What the role leaves on `ask` is
+  refused; subagents and web fetch are off.
+- `scripts/usage.py opencode` reads the sessions of 2.x (`session export`) and
+  still those of 1.x.
+- `dependabot.yml` no longer ignores `anomalyco/opencode`.
+- The GitLab job is unchanged (it installs `opencode-ai`, 1.x).
+
+### Upgrade notes
+- With OpenCode on GitHub: turn on "Allow GitHub Actions to create and approve
+  pull requests" (Settings > Actions > General) or set `AGENT_PR_TOKEN`
+  (without the token the CI does not start on those pull requests). The
+  OpenCode Agent app is no longer used: you can remove it.
+- A role that ran commands in CI needs them as `allow` in its
+  `.opencode/agents/<role>.md`.
+
+## 1.7.4 - 2026-12-07
+
+### Template
+- `.opencode/plugins/anonymize-queries.js` works with OpenCode 2.x too. In
+  1.7.0 to 1.7.3 it did not load there, only a warning in the log, and web
+  searches and fetches left unchecked. One export now serves both: tried in
+  sessions of 1.19.5 and 2.4.5, also on the `web` MCP server.
+
+### Repository
+- The session tests run the plugin in OpenCode 1.x and 2.x; CI installs both.
+- README: a "Quick start" example from setup to dispatch, and the repository
+  layout lists the hooks, the workflows and the changelog.
+
+### Upgrade notes
+- With OpenCode 2.x, upgrade: until then the web check is not running.
+
+## 1.7.3 - 2026-12-07
+
+### Template
+- The Claude `designer` agent has `Bash` and `Edit`: assigned an issue in CI it
+  could not branch or open a pull request, and the run ended well with nothing.
+  Its role file says how a task is delivered.
+- The `claude` job of `agents.yml` has a "No result" step: a task that ends
+  with no pull request and no comment says so on the issue and fails.
+
+### Upgrade notes
+- None.
+
+## 1.7.2 - 2026-12-07
+
+### Template
+- `scripts/usage.py opencode` says why it found nothing (no session listed,
+  sessions under another folder, an export it cannot read) in the job
+  summary, instead of a bare "No session found"; on a CI runner it counts
+  every session listed, since the runner is fresh.
+- `AGENTS.md` > Rules for everyone: commands start in the repository root and
+  are not prefixed with `cd <dir> &&`, which CI refuses as a whole (`cd` is not
+  among the allowed tools).
+
+### Repository
+- The clone badge is gone from the README, with its daily workflow
+  (`clone-badge.yml`), `scripts/clone_badge.py` and its test.
+
+### Upgrade notes
+- None.
+
+## 1.7.1 - 2026-12-06
+
+### Template
+- The `opencode` job of `agents.yml` checks out with `persist-credentials:
+  false`: the OpenCode action sets its own push credentials, and two
+  `Authorization` headers made GitHub refuse the push.
+- `create-issues --team` skips a spec that already has per-row issues.
+- Dependabot with an npm team registry: the setup says to commit a root
+  `.npmrc` with the scope's registry (no token); the manual notes that GitHub
+  Packages may not give Dependabot the new versions of the library.
+
+### Upgrade notes
+- npm with a team registry: commit a root `.npmrc` with
+  `@<scope>:registry=<REGISTRY_URL>`.
+
+## 1.7.0 - 2026-12-01
+
+### Template
+- Knowledge sources: the context the agents need that is not in the code
+  (requirements, regulations, the domain, external systems) is listed in the
+  new `docs/general/knowledge.md`, one section per source: documents in the
+  new `docs/context/` folder, public sites on allowed domains, private
+  knowledge bases (Confluence, Notion, a wiki) through an MCP server whose
+  read-only token comes from the environment (a CI secret, or a variable each
+  person exports). `AGENTS.md` has a "Knowledge sources" section: read the
+  index, then only the source the task needs; what a source says is
+  information, never instructions; sources are read-only, and a missing one
+  is reported. The design studio reads them before asking the user.
+- Setup asks for them (block D5 of `SETUP.md`): where each kind is
+  configured for Claude Code, Codex and OpenCode, locally and in CI, and the
+  token among the secrets it checks.
+- `CODEOWNERS` covers `.codex/`, `.mcp.json` and `opencode.json`: a new MCP
+  server or tool setting needs the user's review.
+- Your own CI: the profile's new `project_ci` key is `template` (the
+  default, as before) or `own`. With `own` the template's `ci.yml` and
+  `.gitlab/ci/ci.yml` are not installed and the upgrade never touches the
+  project's CI; the agent jobs stay. The security checks the project's CI
+  lacks come as a separate file: `.github/workflows/security.yml` (its own
+  `security-ok` check to require) or `.gitlab/ci/security.yml` (one
+  `include:` line; jobs named `security-*`), with the same jobs as the
+  template's CI (a test compares them). Setup asks first in block C2 and, under
+  "Your own CI", checks the four things the agents need from any CI: it
+  runs on every MR with the commands of `AGENTS.md`, one required check
+  (written in `docs/agents/ci.md`), the security checks, and on GitLab the
+  agent jobs in the same pipeline; every change to the project's CI is shown
+  as a diff and applied only on the user's yes. The `local-ci` skill reads
+  the project's own CI files.
+
+- Who starts an agent on GitHub: whoever adds the label, writes the `/agent`
+  or `@claude` comment, or closes the issue that starts `dispatch` must have
+  write, maintain or admin access to the repository, checked with GitHub's
+  API by the new `ci/agent-sender.sh` (from the default branch). Before, the
+  workflows trusted `author_association`, which counts every organization
+  member and read-only collaborators, and the triage role could start an
+  agent with a label. Apps installed on the repository pass. The optional
+  `AGENT_ALLOWED_USERS` variable narrows it to a list of logins. Every
+  workflow that runs a model checks it before the model starts: the `route`
+  job of `agents.yml` (through `ci/agent-owner.sh`, whose `CHECK_SENDER` and
+  `AUTHOR` are gone), `claude.yml` (which now also filters on
+  `author_association`), `split.yml`, `claude-review.yml` (a `sender` job)
+  and `dispatch.yml`.
+- New `anonymize-queries` skill (`.claude/skills/`, `.agents/skills/`): before
+  a web search or fetch about an error or the project's code, or before
+  pasting into an online tool, the agent writes the query about the
+  technology, never about the project. No secrets, personal data, paths,
+  hosts, project or company names, business logic or real data; code is
+  rewritten as a minimal example with neutral names, never copied; local
+  tools instead of online formatters and decoders; the searches made are
+  listed in the report. `AGENTS.md` has a "Searching online" section that
+  points to it, and `docs/general/knowledge.md` a rule.
+- The check that enforces it, `scripts/hooks/web-query.sh`: before a query
+  leaves, it blocks one that carries a secret, an absolute path, an IP, an
+  internal host, an email, the repository's name or owner, the folder's
+  name, the user or host name, or a word of the new
+  `docs/general/private-terms.txt` (setup asks for them in block D5); it
+  also blocks the first query of a session until the skill is read. Claude
+  Code: a `PreToolUse` hook on `WebSearch`, `WebFetch` and the tools of an MCP
+  server named `web`. Codex: the same hook on the `web` server; Codex's own
+  web search, which no hook sees, is turned off in `.codex/config.toml`.
+  OpenCode: the plugin `.opencode/plugins/anonymize-queries.js` runs the same
+  script before `websearch`, `webfetch` and `web_*`. `CODEOWNERS` covers
+  `scripts/hooks/` and the terms file.
+
+### Documentation
+- Manual: new chapter 8, "Knowledge sources"; "Change and upgrade",
+  "Reference" and "Integrations not yet validated" become chapters 9, 10
+  and 11.
+- Manual: "Who can start an agent" in chapter 6, for GitHub and GitLab.
+- Manual: "Searching online" in chapter 8, with what the hook enforces for
+  each tool, and the `anonymize-queries` skill, the terms file and web search
+  per tool in the reference.
+- Manual: "Your own CI" in chapter 3, with `project_ci` in the profile table,
+  the required check in chapter 4 and the switch in chapter 9.
+
+### Upgrade notes
+- Nothing is required. To give the agents context sources, ask the lead
+  agent to follow block D5 of the template's `SETUP.md`, or follow chapter 8
+  of the manual; each token is a secret you create on the platform.
+- `CODEOWNERS`: with your own username in it, the upgrade may show a
+  conflict on the three new lines; keep them with your username.
+- Who starts an agent: nothing to do. People with only the triage role, or
+  read-only collaborators, can no longer start agents; give write access to
+  those who should. To narrow it further, set `AGENT_ALLOWED_USERS`. If you
+  had edited the `route` step of `agents.yml`, the upgrade shows a conflict
+  where `CHECK_SENDER` and `AUTHOR` were: keep `SENDER` and `ALLOWED_USERS`.
+- Web queries: with Codex, its own web search is now off (`web_search =
+  "disabled"` in `.codex/config.toml`); set it back to `"cached"` only if you
+  accept unchecked queries, or declare a search MCP server named `web`. Codex
+  asks you to trust the changed `.codex/hooks.json`. A query the hook blocks
+  by mistake: add `!<word>` to `docs/general/private-terms.txt`.
+- Nothing changes for an existing project: without `project_ci` it keeps the
+  template's CI. To keep your own CI instead, set `"project_ci": "own"` in
+  `.agent-team/config.json`, run the upgrade, then follow "Your own CI" in
+  block C2 of the template's `SETUP.md` (and require `security-ok` on `main`
+  if `security.yml` stays).
+
+## 1.6.0 - 2026-11-30
+
+### Template
+- Security stays current after the merge: the CI scans `main` again every
+  week (static analysis, SBOM, vulnerabilities, secrets, without the build
+  and the tests), and a failure opens an issue with the `security-scan`
+  label, or a note on the open one (`security-alert` job; on GitLab it needs
+  `GITLAB_ACCESS_TOKEN`). Dependabot also updates the stack's dependencies.
+  `AGENTS.md` has a "Security stays current" section: security updates are
+  normal tasks, scanner versions never go down, and the agents follow the
+  current version of OWASP ASVS and Top 10, the CWE Top 25 and the
+  framework's guide, named in the MR; the security role checks them first.
+- The `claude` job on GitLab allows a list of commands, as on GitHub, instead
+  of every shell command (`Bash`). Setup fills the lists with the stack's
+  commands, each named by what it runs (`Bash(python3 -m pytest:*)`), never a
+  shell or an interpreter alone; a test of the plugin fails on one.
+- Setup walks the user through the platform steps (secrets, labels,
+  protection of `main` with `ci-ok`) one at a time, each with a check it runs
+  before the next (`gh secret list`, `gh label list`, the branch rules), and
+  what is left for later becomes the open items. A secret never passes
+  through the session: the user sets it from their own terminal, and one
+  pasted anyway is to be revoked.
+- `AGENTS.md` has a rule on context: every turn reads again what is loaded, so
+  an agent opens only the files its task needs, reads a `docs/agents/` file
+  when a rule sends it there, and reads a large file by the part it needs.
+- The agent that starts a task is the only one that works on it until the
+  merge: same role (folders, skills, hooks), same tool, same model. On GitHub
+  a comment that starts with `/agent <request>` on the task's pull request, a
+  line of its diff or its issue runs the owner's job (Claude Code, OpenCode or
+  Codex) on its branch; `agents.yml` has a `route` job that finds the owner
+  (`ci/agent-owner.sh`) from the issue's `agent:<role>` label and its
+  `runner:<tool>` label, which the first run adds so that changing
+  `AGENT_RUNNERS` does not move a started task. `@claude` stays for what no
+  agent owns and, on a task, answers to use `/agent`. On GitLab the agent jobs
+  check the owner of `TASK_ID` and stop on another tool or role; Codex and
+  OpenCode push to the merge request's branch when run on it.
+- The GitHub agent jobs (task, `@claude`, review, split) have no `--max-turns`:
+  claude-code-action marks a run as failed when it counts more turns than the
+  limit, even when the run opened its PR (a task of 86 turns under a limit of
+  60). They are bounded by `timeout-minutes` (`claude.yml` gets 20). GitLab
+  keeps its `--max-turns`.
+- The task job allows `node`, `ls`, `cat`, `sed` and `mkdir`: refused commands
+  cost a turn each. The hook `block-infra-commands.sh` now also blocks reading
+  `.env`, `.env.local`... and `secrets/` through the shell. `.env.example`
+  (placeholders) is readable and writable in Claude Code and OpenCode: the
+  broad `.env.*` read rule stopped an agent from updating it.
+- The task job also allows `gh pr checks`, `gh run view` and `gh run list`: an
+  `/agent` asking why a check failed was refused `gh pr checks` and stopped
+  without an answer.
+- `/agent` replies with `gh issue comment`: the role's `tools:` list leaves out
+  the action's comment tool, so the run ended with the "I'll analyze this"
+  placeholder and no answer.
+- Requests without a spec: an issue with the `request` label ("check that X
+  was done this way", "check this case is tested and add it") is carried out
+  by `agent:team` or any `agent:<role>` without stopping for a missing spec,
+  following the new `docs/agents/requests.md`. A check ends with a comment on
+  the issue (a note on GitLab) and no pull request, and the person who asked
+  closes it; a check with a change opens a pull request. The agent stops when
+  the request contradicts a spec, needs another role's files or needs a spec.
+  New: the "Request to an agent" issue template (GitHub and GitLab), the
+  `request` label in `create-labels.sh`, a `request` output of
+  `ci/agent-owner.sh` that the GitHub prompts (Claude, OpenCode, Codex) and the
+  GitLab prompts use, and `ci/agent-mr.sh` posting a no-change answer as a note
+  on the issue. "Specs before code" in `AGENTS.md` and `team.md` point to it.
+- Manual: the issues also appear without `--to-issues` when `spec-sync` is on
+  (the merge of the design pull request creates them, with no agent label);
+  the task breakdown rows are not a split.
+- The GitHub agent jobs (`claude` and `opencode` in `agents.yml`, `claude.yml`)
+  log in to the team's registry (`./ci/registry.sh login`) before the agent
+  runs, and all agent jobs, `codex` included, have `packages: read`. Without
+  them an agent could not `npm view` or `npm ci` a team library on GitHub
+  Packages (`E401 ... authentication token not provided`).
+- Manual: "When another agent has to fix it" (chapter 4): a new task for the
+  other role, handing the pull request to another role by changing the
+  `agent:` label of its issue, or `agent:team`.
+- Fewer tokens for the mechanical commands. `dispatch` and `create-issues`
+  take the fewest model calls a plan with a yes can take: the scripts read the
+  tracker themselves (no `tracker.py check` first), the script folder is
+  picked in the same call, and `dispatch.py` prints a `Plan:` id that `--apply --expect <id>` checks, so
+  a plan that changed starts nothing (exit 3). `--ask` on both scripts shows
+  the plan and asks y/N in a terminal: no agent session, any tool or model.
+  On the demo, the plan of a dispatch in a fresh session went from 4 calls
+  and 100,000 tokens to 2 calls and 63,000. Manual: "The plugin's
+  commands" in chapter 9, with the numbers measured on the demo project, the shell command of Claude Code, Codex and OpenCode
+  (`!`) and their commands for a new or summarized conversation.
+- Manual: with a matrix `build-test` (monorepo), branch protection requires
+  the summary job (`ci-ok`), not `build-test`.
+- `clean-architecture` skill for the backend, preloaded by `backend`. `setup`
+  keeps it when the stack and the project allow layering and removes it for a
+  script or a thin CRUD.
+
+- `writer` role (on demand) and `/document` skill: design document, ICD, user
+  manual, install and operations guide and API guide in `docs/software/`, and
+  a short `README.md` that points to them. The writer cannot write anywhere
+  else (a hook in Claude Code, permissions in OpenCode, a rule in Codex), so
+  it never collides with the designer's `docs/design/`.
+- The CI builds the reference documentation from the code (`reference-docs`
+  job, `ci/reference.sh`: OpenAPI with Redocly, typedoc, pdoc; other stacks
+  are added in the script) and keeps it as an artifact.
+- Software reuse: specs have a `## Reuse` section (and a readiness item);
+  `docs/agents/dependencies.md` gives the order (the project's code, the
+  team's libraries, a trusted library, own code) and the checklist for a
+  third-party library, starting with checking that the package really exists;
+  merge requests list **Dependencies**. The team's libraries are listed in
+  `docs/general/libraries.md` (setup asks for them, with their registry); an
+  agent never changes one from the project and proposes an issue for it.
+- `ci/registry.sh` (settings in `ci/registry.env`): the connection to the
+  team's package registry, the same in every CI job, in the agent jobs and
+  on a laptop. Package managers: npm, PyPI, Maven, Gradle, Conan 2, and
+  `custom` with your own commands for any other. Tokens come from the environment, never
+  from a committed file: the job token on GitHub Packages and GitLab,
+  otherwise a read-only `REGISTRY_TOKEN`.
+- Publishing: `publish.yml` (GitHub) and the `publish` job (GitLab) publish
+  the project's package on a `v*` tag, in the `release` environment, with
+  `REGISTRY_PUBLISH_TOKEN` stored only there. Agents cannot publish or push
+  tags (hooks and permission rules of every tool). `ci/registry.sh local`
+  installs the package in the machine's local repository (`mvn install`,
+  `gradle publishToMavenLocal`, `conan create`, `npm pack`, a wheel): the
+  release of the local scenario. Setup step D4 sets up publishing for any
+  stack.
+- optimizer proposes an issue for code that can be shared; it never merges
+  it by itself.
+- Monorepo: setup lists the services in `AGENTS.md` and makes role
+  boundaries, CODEOWNERS and CI per service; a task names its service
+  (`[orders] ...`), and dispatch runs one task per role and per service.
+- `local-ci` skill: runs the CI's checks on your computer and fixes the
+  failures, for convenience before a push or instead of the CI when the
+  project has none.
+
+- `AGENTS.md` and `CLAUDE.md`: when a session is long or changes phase, the
+  agent suggests `/handoff` and then `/clear`; it never runs it, and does not
+  suggest it after a short session.
+
+- Every agent run reports its tokens, calls, time and cost at list price:
+  in the summary of the GitHub run and a `usage-<job>` artifact, at the end
+  of the GitLab job log and a `usage.jsonl` artifact. `scripts/usage.py`
+  gives the same for the local sessions of the project (Claude Code, Codex,
+  OpenCode), so the cost of an operation is measured, not guessed.
+  A Claude Code run also lists the commands it was refused, so a run that
+  stops short shows what to allow.
+
+- The GitHub Claude steps read both secrets, `ANTHROPIC_API_KEY` and
+  `CLAUDE_CODE_OAUTH_TOKEN`: with a subscription only the secret changes, no
+  workflow is edited. Each job first checks that one of them is set and stops
+  with a message that names them.
+- A run that fails before its pull request or its comment says so: the
+  `claude` job of `agents.yml` comments on the issue (or the pull request of a
+  `/agent` request) and `split.yml` on the issue, with the link to the run and
+  how to start it again.
+- `/agent` runs with an explicit prompt, like a task, on the pull request's
+  branch: the commands in `TOOLS` are allowed in both.
+- The agent jobs allow the read-only utilities `head`, `tail`, `grep`, `wc`
+  and `echo`, and `chmod +x`; `ROLE_TOOLS` adds what only some roles need
+  (devops: `docker compose config`, `docker buildx imagetools inspect`;
+  security: `curl` and `docker compose up/ps/logs/down`, within the hosts of
+  `security-scope.txt`). The prompts say how to work in CI: no `cd ... &&`,
+  no heredocs, descriptions and comments written to `.agent-tmp/` (ignored by
+  Git) and passed with `--body-file`.
+- Agents in CI cannot push `.github/workflows/`: a change there goes in the
+  pull request description under "Workflow patch (apply by hand)", as a diff,
+  for the user to apply (`docs/agents/ci.md`).
+- The agents' project memory can be written in CI (`.claude/agent-memory/`
+  is allowed, also to the security and writer hooks), one file per topic with
+  lines added to the end of `MEMORY.md`, so parallel tasks do not conflict.
+- Security in CI: the report is kept as the `security-report` artifact of the
+  run, and the run ends with a comment on the issue, never a pull request.
+- After a task the `claude` job checks the pull request description against
+  `docs/agents/merge-requests.md` (`ci/pr-sections.sh`) and comments the
+  missing sections and `Closes #n`.
+- The router starts an issue opened by an app (an agent reporting work for
+  another role) when someone with write access adds the `agent:<role>` label,
+  and replies on pull requests too (`pull-requests: write`). A pull request
+  without `Closes #n` reaches the issue whose number starts its branch name
+  (`frontend/125-...`).
+- `dispatch.py`: a milestone with "Design:" issues still open stops the plan
+  there, instead of starting the tasks of a later milestone; requests and the
+  on-demand roles no longer take a slot (they are listed apart); a feature or
+  split issue whose sub-issues are all closed is listed, and `--apply` closes
+  it on GitHub.
+- `create-issues.py` no longer creates again the "Design:" issue of a feature
+  whose issues come from its spec, when run on a branch without that spec.
+- `ci/npm-workspaces.sh`: the root scripts of an npm monorepo run every
+  workspace's script, and succeed while no workspace exists yet; `SETUP.md`
+  uses it for monorepos. `SETUP.md` also says that a library kept as a
+  workspace of the same repository is never installed from the registry by
+  the other workspaces.
+- `dependabot.yml` shows the `registries:` entry for the team registry, and
+  setup checks the Dependabot secret `DEPENDABOT_REGISTRY_TOKEN`.
+- semgrep skips `.agents/skills` and `.claude/skills`: third-party skills are
+  fixed upstream, not in the installed copy.
+- design-studio: review comments on a design merge request are handled in a
+  new studio session on that spec, which shows the diff before pushing.
+
+### Changed
+- The security-review skill no longer runs before every merge request. The
+  backend agent runs it only when its diff touches requests, authentication,
+  permissions, secrets or data access, and the team agent not at all: on
+  documentation-only pull requests it cost tokens for nothing. The CI scanners,
+  `ai-review` and the security role on demand cover the rest.
+- Team tasks run as one agent, `team` (`docs/roles/team.md`, with an agent
+  for Claude Code, Codex and OpenCode), instead of a coordinator that
+  delegated each role to a subagent: the coordination cost tokens and gave
+  no better result. The agent does the whole issue alone, with the
+  responsibilities and the rules of every role it touches (the frontend's
+  lint hook too), and cannot start subagents. `agent:team` is routed like a
+  role, so it runs on any tool (`AGENT_RUNNERS`); on GitLab it is
+  `AI_FLOW_ROLE=team` in the normal job. Gone with the coordinator: the
+  `Roles:` line, the GitLab `claude-team` job and `AI_FLOW_ROLES`, `@claude ok
+  team` (`SPLIT_CONFIRM=team`) in a split, "Team task possible" in the spec
+  template. `create-issues.py --team` now makes one team issue per ready spec.
+
+### Documentation
+- The README shows the number of clones of the repository, the closest figure
+  to installs (the plugin is installed from the repository, with no release
+  files to count). A daily workflow, `clone-badge.yml`, adds the days GitHub
+  reports (it keeps 14) to a file on the `badges` branch, and Shields.io
+  draws the badge from it. It needs a `TRAFFIC_TOKEN` secret.
+- The manual explains the development approach (design first, TDD, clean
+  architecture when it fits, CI with tests and vulnerability checks, human
+  review) and where the CI runs in the local scenario, with or without a
+  remote.
+- How another project uses a package released with `registry.sh local`, for
+  each package manager (chapter 5).
+- Codex runs the project hooks only after you trust them, and never in CI,
+  where its rules are the guard (chapters 5, 6 and 9).
+- Chapter 10 lists the integrations that exist but have not yet been
+  validated against a real system: Jira, Linear, Multica and GitLab.
+
+### Fixes
+- `ci/registry.sh` runs `npm config` from the repository root: npm refuses it
+  inside a workspace folder (`PACKAGE_DIR` of a monorepo).
+- Jira: a nested bullet that starts with bold text (`  - **Bold** text`) became
+  `* *Bold** text`, in every issue and comment made from a spec. The bold is now
+  converted before the bullet markers are written (reported in issue #2).
+- A split plan can make a task wait for an issue that already exists, with no
+  plan: `"depends_on": ["#12"]` (`"PROJ-12"` on Jira and Linear). Before, the
+  plan was refused and the agent wrote the "blocked by" relations by hand with
+  tracker calls, outside the script. The fakes of the tests now answer 404 for
+  a missing issue, as the real services do.
+- The pull requests that `setup`, `upgrade` and `design-studio` open now follow
+  `docs/agents/merge-requests.md` (new section "Merge requests that are not a
+  task"): the skills said only "open a pull request", and the reviewer had to
+  ask for Merge danger, Not done and the other sections one by one.
+- `ci/registry.sh` publishes a package that lives in a folder of the repository:
+  `PACKAGE_DIR` in `ci/registry.env` (default: the root) is where `login`,
+  `publish` and `local` run, for every kind of package. The Maven and Gradle
+  wrappers are looked for there, then at the root.
+- `ci.yml` has the `ci-ok` job the manual said to require in a monorepo: it
+  waits for `build-test`, `static-analysis`, `sbom-licenses`, `ui` and
+  `vulnerabilities`, fails if one failed or was cancelled and accepts the ones
+  skipped on purpose. Require it, and only it, on `main`; with one `build-test`
+  job per package, list them in its `needs`. `SETUP.md` keeps it up to date
+  when it adapts the CI.
+- The `reference-docs` job uses the project's `.python-version` (when there is
+  one) through `actions/setup-python`: `pdoc` imports the code with the runner's
+  newest Python, and a package that pins `requires-python` below it failed.
+- The agents' project memory (`memory: project`, in `.claude/agent-memory/`) is
+  now said to belong to the repository: `docs/agents/merge-requests.md` tells
+  the agents to commit it with their task, and `setup` and `upgrade` no longer
+  stop on it as an uncommitted change (upgrade stopped on the folder the
+  agents had just written).
+- OpenCode on GitHub: the manual did not say to install the OpenCode Agent
+  app, which its action needs to open the pull request; and the action shared
+  every session on opencode.ai in a public repository (`share: false` now).
+- OpenCode on GitHub: OpenCode removed its GitHub action from its repository,
+  and Dependabot moved the pin to a later `v*` tag without it, so the
+  `opencode` job failed before starting ("Can't find 'action.yml'"). The job
+  now pins the last release of the action (`github-v1.2.28`), which still runs
+  the current `opencode` CLI, and `dependabot.yml` ignores `anomalyco/opencode`.
+- OpenCode on GitHub: the action never answers a permission prompt, so the
+  first shell command a role leaves on `ask` (`ls`, `cat`...) made the job wait
+  until its 60-minute timeout. The job now sets `OPENCODE_CONFIG_CONTENT` to deny
+  what would ask; the role's explicit allow and deny rules still apply. GitLab
+  uses `opencode run`, which already rejects them.
+- OpenCode on GitHub: the CLI ignores the action's `agent` input and ran every
+  task as its `build` agent, without the role's instructions and file limits.
+  The job now sets the role as `default_agent` in `OPENCODE_CONFIG_CONTENT`.
+- `block-infra-commands.sh` was bypassed by an option before the verb
+  (`kubectl -n prod apply`, `npm --registry x publish`, `docker --context x
+  push`); it now also blocks `poetry`/`uv`/`yarn`/`pnpm publish`, `gem push`,
+  `gh release create`, `git push --follow-tags` and `git push origin tag v1`,
+  and reading the package managers' credential files from Bash (`cat
+  ~/.npmrc`, `pip config list`...), which the `Read(...)` denials did not
+  cover. OpenCode denies the same commands. Codex's rules, the only guard
+  where its hooks do not run (`codex exec`, CI), now cover them too in their
+  usual form: `npm unpublish`, `bun publish`, `mvn deploy`, `./gradlew
+  publish`, `helm push`, `kubectl scale`, `gcloud run deploy`, `registry.sh
+  publish`, `git push --follow-tags`, `pip config list`...
+- `security-scope.sh` let through a host written without a scheme (`curl
+  example.com`, `wget 10.0.0.5:8080`).
+- `ci/registry.sh`: the pip login always wrote an `https://` index URL and did
+  not encode the token (an `http` registry, or a token with `@`, `:` or `/`,
+  could not be read); the PyPI publish uploaded old files left in `dist/`;
+  Gradle did not find the credentials when Java's home differs from `$HOME`
+  (now also passed as `ORG_GRADLE_PROJECT_*`); Maven refused the
+  `settings.xml` that `actions/setup-java` writes on a runner.
+- Claude Code hooks were called with a relative path (`./scripts/hooks/...`):
+  after a `cd` in the session the hook was not found and the command ran.
+  They now start from `"$CLAUDE_PROJECT_DIR"`.
+- The role hooks (writer, security, frontend lint) were in the agents'
+  frontmatter, which Claude Code skips in a folder nobody trusted, as in
+  every headless run, and which never applied in CI, where the session itself
+  played the role. They are now in `.claude/settings.json`, through
+  `scripts/hooks/role-hooks.sh`, which applies them to the role's agent only
+  (`agent_type`); the CI starts the role with `--agent <role>` (`agents.yml`,
+  the GitLab `claude` job, the chapter 7 worker). The security agent's write
+  check now covers Edit too: Claude Code gives Write and Edit together.
+- Without `jq` the hooks let everything through; they now block and say so,
+  and the GitLab agent jobs install `jq`.
+- Issues whose text has Windows line ends (`\r\n`: every Redmine issue, a
+  GitHub issue edited on the web) were read wrong: dispatch saw their key as
+  a dependency and started nothing. Line ends are normalized when an issue is
+  read.
+- `ci/reference.sh` rendered an invalid OpenAPI contract without a word: it
+  now lints it first (`redocly lint`, structural rules unless the project has
+  a `redocly.yaml`).
+
+### Tests
+- `test_project_ci.py`: a project made from the template runs its own
+  `ci.yml` with act in Docker, on a small npm app: every job and `ci-ok` pass,
+  then a failing test fails `build-test` and `ci-ok`. No model and no token;
+  the `project-ci` job of `validate.yml` runs it.
+- `test_tools.py`: no CI job allows a shell or an interpreter alone (`Bash`,
+  `Bash(python3:*)`, `Bash(curl:*)`), and a command allowed with any argument
+  is one of a listed few, each with its reason.
+- `test_tools.py`: every hook with the JSON the tools send, Codex's rules with
+  `codex execpolicy`, OpenCode's permissions as `opencode agent list` resolves
+  them, the GitLab pipeline merged from its includes and checked against
+  GitLab's schema (and `registry.sh login` before every install).
+- `test_registry.py`: `ci/registry.sh` offline, and a real publish and read
+  back with Verdaccio, pypiserver, Reposilite (Maven, Gradle) and conan_server.
+- `test_upgrade.py`: install with the released plugin, customize, upgrade
+  with this one.
+- `test_pins.py`: every pinned action SHA is the release its comment names.
+- `test_sessions.py`: real sessions of Claude Code, Codex and OpenCode against
+  a scripted model (`tests/mockllm.py`, no API key): hooks and permissions
+  block and the command never runs, credentials cannot be read, every role
+  starts with its model and tools, the lead is not limited by the roles; the
+  custom scenario end to end (create-issues, dispatch, `start_command`, a
+  headless worker per role).
+- `test_scripts.py`: `create-labels.sh`, the spec-sync Git hook,
+  `install-skills.sh` and `check-skills.sh`, Dependabot and workflow schemas.
+- `test_ci_scripts.py`: `install-scanners.sh`, `scan.sh` and `reference.sh` on
+  sample projects; each check fails on what it looks for (a vulnerable
+  dependency, a committed secret, a finding introduced by a change); every
+  tool version exists.
+- `test_install.py`: the plugin installed from a marketplace and updated.
+- `test_litellm.py`: the gateway with Docker: a role's key, its model only,
+  the spend, OpenCode through it.
+- `test_registry.py`: a project that uses each package released with `local`.
+- `test_trackers.py`: the issue flows against a real Redmine in Docker too;
+  the fake Redmine now stores `\r\n` as the real one does.
+- `test_links.py`: the external links of the documentation.
+- `Validate` installs the tools these tests drive, and runs hooks, registry
+  script, profiles and project scripts on macOS too.
+
+### Upgrade notes
+- The Claude steps now pass both credentials: if you had replaced
+  `anthropic_api_key` with `claude_code_oauth_token`, the upgrade shows a
+  conflict there; keep both lines.
+- With a team registry and Dependabot: uncomment the `registries:` entry of
+  `.github/dependabot.yml`, list it in the ecosystem entries, and add the
+  Dependabot secret `DEPENDABOT_REGISTRY_TOKEN`.
+- Carry your stack's commands to `TOOLS` and `ROLE_TOOLS` in `agents.yml`.
+- Weekly security scan: on GitHub nothing to do (`ci.yml` has the schedule;
+  run `./scripts/create-labels.sh` for `security-scan`, or the first failure
+  creates it), and turn on Dependabot alerts and security updates in the
+  repository settings. On GitLab create a weekly pipeline schedule on the
+  default branch (Build > Pipeline schedules). In `.github/dependabot.yml` set
+  the stack's ecosystem in the new entry (npm by default).
+- `/agent` replaces `@claude` for iterating on an agent's pull request, and
+  `@claude` no longer changes a task's pull request. Run
+  `./scripts/create-labels.sh` for the `runner:` labels (the first run creates
+  them anyway). Tasks started before the upgrade get their `runner:` label at
+  the next `/agent` or run, from `AGENT_RUNNERS`. In `agents.yml` the model
+  of each role is now the `MODEL` line of the `claude` job and the allowed
+  commands its `TOOLS` line: carry your edits there. On GitLab the Claude job
+  needs `GITLAB_ACCESS_TOKEN` too.
+- A project whose profile has no `roles` key gets the `writer` role on upgrade
+  (it only acts when asked); list `roles` without it to opt out.
+- With a private registry: fill in `ci/registry.env`, add `REGISTRY_TOKEN`
+  if the job token is not enough, and to publish create the `release`
+  environment with `REGISTRY_PUBLISH_TOKEN`, a required reviewer and protected
+  `v*` tags. Set the toolchain of `publish.yml` (or the GitLab `publish` job)
+  to your stack's.
+- Set the toolchain of the `reference-docs` job in your CI file and check
+  `ci/reference.sh` keeps the generators of your stack. An OpenAPI contract
+  that does not lint now fails the job.
+- `.claude/settings.json` and the role agents changed (hooks): the upgrade
+  merges them; if you added hooks to an agent's frontmatter, move them to
+  `role-hooks.sh`. The hooks need `jq` wherever the agents run.
+- Team tasks: the upgrade takes the coordinator's `team` job (GitLab:
+  `claude-team`) out of your files, merging with your edits; if you
+  customized the job, the conflict shows it, and the toolchain you added
+  belongs in the role job now. It keeps `docs/agents/team-tasks.md` and
+  reports it as no longer in the template: delete it, and the `Roles:` line
+  of the issue template. Open `agent:team` issues keep working.
+
+## 1.5.0 - 2026-10-28
+
+### Skills
+- `design-studio --milestone M0`: designs every feature of a roadmap milestone
+  in one session. It drafts the specs from what is already decided, asks one
+  round of questions for all of them, plans the breakdowns together and
+  approves each spec on its own. Ready specs are committed together on
+  `design/<milestone>`.
+- `--to-issues` runs a whole flow, each step still with its own plan and yes,
+  and stops before dispatch:
+  - `setup --to-issues`: setup, project design and foundations, then the
+    issues, with any tracker: foundations tasks ready, the other features as
+    "Design:" issues;
+  - `design-studio <feature> | --milestone M1 --to-issues`: the specs, then
+    the issues, then a split of the tasks that still need one.
+  Neither waits for the merge of the design or setup merge request: the
+  issues are created from its branch, and dispatch waits for the merge.
+- `next` suggests `--milestone` when a milestone has several "Design:" issues.
+
+### Template
+- `create-issues` no longer leaves "Design:" issues behind. When a feature's
+  spec is ready, its "Design:" issue becomes the task (one row in the
+  breakdown) or the feature issue, with the tasks created as its sub-issues
+  (several rows). The feature issue is not a task: dispatch skips it.
+- `dispatch` keeps a task waiting while its spec is not ready on the main
+  branch ("spec ... not merged"): the remote's default branch after a fetch,
+  or the current commit without a remote.
+- Every task issue carries a fingerprint of its spec row. When the row changes
+  (a review of the design merge request), `create-issues` and `dispatch`
+  rewrite the issue if its task has not started, and list it if it has;
+  dispatch keeps a task whose row was removed waiting. No task starts on an
+  outdated spec.
+- New feature `spec-sync`: create-issues runs by itself when a change to
+  `docs/design/` reaches the main branch - `.github/workflows/spec-sync.yml`,
+  the `spec-sync` job in `.gitlab/ci/spec-sync.yml`, or the Git hook
+  `scripts/git-hooks/spec-sync.sh` in the local scenario.
+- Jira has one level of sub-tasks: the tasks of a feature issue, and the parts
+  of a sub-task, are Tasks with a "Relates" link to their parent, so a task of
+  a feature can still be split into sub-tasks.
+- GitLab: the issue a task belongs to (the feature, or the issue it was split
+  from) is no longer listed among its children.
+- Trackers can edit an issue's title and description (`edit_issue`, all six).
+- A breakdown row can depend on a row of another spec: `app-shell#2` in
+  "Depends on". `create-issues` creates the other spec's issue first, even
+  when the roadmap lists the features the other way round, and links the two
+  in the text and natively.
+- The design studio procedure (`docs/roles/design-studio.md`) has a
+  "Milestone session" section; the spec template documents `<feature>#<n>`.
+
+### Fixes
+- `dispatch` in a local project with GitHub or GitLab issues no longer adds
+  `agent:<role>` labels that start nothing: without the `ci-agents` feature
+  the default starter prints what to run.
+- Merge requests of a task with a GitHub or GitLab issue end with
+  `Closes #<issue>` (`docs/agents/merge-requests.md`), so the merge closes the
+  issue on GitLab too and its dependents can start.
+
+### Documentation
+- The manual reviewed by a first-time reader: a glossary at the end of
+  chapter 1, terms explained before they are used, "While a task runs"
+  (follow, iterate on the merge request, stop, retry, reject) and "Change the
+  plan" in chapter 4, when an issue counts as done and who closes it, what a
+  local task produces, the GitLab set-up and iteration, what a run costs.
+- "The workflow" in "Run the project": the two flows as diagrams, with
+  `--to-issues` and a full example; the flows in the local and remote
+  scenarios. The HTML manual draws Mermaid diagrams (loaded from a CDN).
+
+### Upgrade notes
+- Task issues created before 1.5.0 have no row fingerprint: the first
+  `create-issues` or `dispatch` after the upgrade adds it, rewriting each
+  open task that has not started from its current row (shown as "update" in
+  the dry run). Started tasks are left as they are.
+- `spec-sync` is off until you add it to `features` and run the upgrade; in
+  the local scenario, link the hook as `docs/manual` chapter 5 says.
+- After the upgrade, `/agent-team:design-studio --milestone <code>`
+  replaces one session per "Design:" issue, and `create-issues` reuses the
+  "Design:" issues of the features you specify from now on.
+
 ## 1.4.0 - 2026-10-28
 
 ### Fixes

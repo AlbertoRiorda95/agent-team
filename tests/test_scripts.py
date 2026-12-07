@@ -1,0 +1,802 @@
+#!/usr/bin/env python3
+"""The project's helper scripts in a rendered project, with Git and fake CLIs:
+create-labels.sh (a fake gh records the labels), the spec-sync Git hook
+(a merge on main that changes a spec creates the issues of the local
+tracker), check-skills.sh and install-skills.sh (a fake npx records the
+skills.sh calls), and the GitHub files the workflows do not cover
+(dependabot.yml) against the schemas GitHub publishes.
+
+Run: python3 tests/test_scripts.py
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+try:
+    import yaml  # noqa: F401  (the workflow checks; macOS runners have no PyYAML)
+    HAS_YAML = True
+except ImportError:
+    HAS_YAML = False
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+TEMPLATE = os.path.join(ROOT, "template")
+sys.path.insert(0, os.path.join(TEMPLATE, "scripts"))
+from agentteam import profile  # noqa: E402
+
+GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_GLOBAL": os.devnull}
+RECORDER = """#!/bin/sh
+printf '%s\\n' "$*" >> "$RECORD"
+"""
+SPEC = """---
+ready: yes
+---
+# Shell
+
+## Task breakdown
+| # | Role | Task | Depends on | Issue |
+|---|---|---|---|---|
+| 1 | backend | Menu endpoint | - | - |
+| 2 | frontend | Menu | 1 | - |
+"""
+
+
+def put(path, text, mode=None):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write(text)
+    if mode:
+        os.chmod(path, mode)
+
+
+class Project:
+    """A project rendered from the template for a profile, a Git repository on main."""
+
+    def __init__(self, test, cfg):
+        self.dir = tempfile.mkdtemp()
+        test.addCleanup(shutil.rmtree, self.dir, True)
+        profile.render_tree(TEMPLATE, self.dir, cfg)
+        self.bin = os.path.join(self.dir, ".fake-bin")
+        self.record = os.path.join(self.dir, ".record")
+        self.env = dict(os.environ, **GIT_ENV, RECORD=self.record, PATH=self.bin + os.pathsep + os.environ["PATH"])
+        self.git("init", "-q", "-b", "main")
+
+    def path(self, *p):
+        return os.path.join(self.dir, *p)
+
+    def fake(self, name):
+        put(os.path.join(self.bin, name), RECORDER, 0o755)
+
+    def calls(self):
+        if not os.path.exists(self.record):
+            return []
+        with open(self.record) as f:
+            return f.read().splitlines()
+
+    def git(self, *args):
+        return subprocess.run(["git", *args], cwd=self.dir, env=getattr(self, "env", dict(os.environ, **GIT_ENV)),
+                              check=True, capture_output=True, text=True)
+
+    def run(self, *cmd):
+        r = subprocess.run(list(cmd), cwd=self.dir, env=self.env, capture_output=True, text=True, timeout=300)
+        return r.returncode, r.stdout + r.stderr
+
+
+class CreateLabels(unittest.TestCase):
+    def labels(self, cfg):
+        p = Project(self, cfg)
+        p.fake("gh")
+        rc, out = p.run("bash", "scripts/create-labels.sh")
+        self.assertEqual(rc, 0, out)
+        for call in p.calls():
+            self.assertTrue(call.startswith("label create ") and call.endswith(" --force"), call)
+        return {c.split()[2] for c in p.calls()}
+
+    def test_opencode_job_checkout_keeps_no_credentials(self):
+        """The OpenCode action sets its own push credentials; a kept checkout header makes GitHub refuse the push."""
+        wf = open(os.path.join(os.path.dirname(__file__), "..", "template/.github/workflows/agents.yml")).read()
+        job = wf[wf.index("\n  opencode:\n"):]
+        step = job[job.index("actions/checkout"):]
+        self.assertIn("persist-credentials: false", step[:step.index("- name:")])
+
+    def test_opencode_usage_in_ci_says_why_or_counts_the_runner(self):
+        """usage.py opencode: a session listed under another folder is counted on a CI runner (fresh, so it is
+        this job's), and when nothing is counted the summary says why instead of a bare 'No session found'."""
+        d = tempfile.mkdtemp()
+        sessions = json.dumps([{"id": "ses_1", "directory": "/elsewhere", "created": 1000, "updated": 5000}])
+        export = json.dumps({"messages": [{"info": {"providerID": "p", "modelID": "m"}, "parts": [
+            {"type": "step-finish", "tokens": {"input": 7, "output": 3, "cache": {"read": 2}}, "cost": 0.01}]}]})
+        fake = os.path.join(d, "bin", "opencode")
+        os.makedirs(os.path.dirname(fake))
+        with open(fake, "w") as f:
+            f.write(f"#!/bin/sh\n[ \"$1\" = export ] && echo 'Exporting...' && cat <<'E'\n{export}\nE\n"
+                    f"[ \"$1\" = session ] && cat \"$LISTED\"\nexit 0\n")
+        os.chmod(fake, 0o755)
+        listed = os.path.join(d, "listed.json")
+        script = os.path.join(TEMPLATE, "scripts", "usage.py")
+
+        def run(ci, sessions_json):
+            with open(listed, "w") as f:
+                f.write(sessions_json)
+            env = {k: v for k, v in os.environ.items() if k not in ("CI", "GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY")}
+            env.update(PATH=os.path.dirname(fake) + os.pathsep + env["PATH"], LISTED=listed, HOME=d)
+            if ci:
+                env["GITHUB_ACTIONS"] = "true"
+            out = os.path.join(d, "u.jsonl")
+            if os.path.exists(out):
+                os.remove(out)
+            r = subprocess.run([sys.executable, script, "opencode", "--json", out], capture_output=True, text=True,
+                               cwd=d, env=env)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            rows = []
+            if os.path.exists(out):
+                with open(out) as f:
+                    rows = [json.loads(x) for x in f]
+            return r.stdout, rows
+
+        text, rows = run(True, sessions)
+        self.assertEqual([(x["input"], x["output"], x["cost_usd"]) for x in rows], [(7, 3, 0.01)], text)
+        text, rows = run(False, sessions)
+        self.assertEqual(rows, [])
+        self.assertIn("sessions are in /elsewhere", text)
+        text, rows = run(True, "[]")
+        self.assertIn("listed no session", text)
+
+    def test_every_claude_role_can_deliver_a_task(self):
+        """A role started in CI runs with the tools of its agent file: without Bash it cannot branch or open a
+        pull request, and the run ends well with nothing."""
+        folder = os.path.join(TEMPLATE, ".claude", "agents")
+        for name in sorted(os.listdir(folder)):
+            with self.subTest(agent=name), open(os.path.join(folder, name)) as f:
+                tools = {t.strip() for t in f.read().split("\ntools:", 1)[1].split("\n", 1)[0].split(",")}
+                self.assertIn("Bash", tools)
+                self.assertTrue(tools & {"Write", "Edit"})
+
+    @unittest.skipUnless(HAS_YAML and shutil.which("jq"), "needs PyYAML and jq")
+    def test_a_task_with_no_result_is_said_on_the_issue(self):
+        """The "No result" step of the claude job: no pull request and no new comment -> comment and fail."""
+        with open(os.path.join(TEMPLATE, ".github", "workflows", "agents.yml")) as f:
+            steps = yaml.safe_load(f)["jobs"]["claude"]["steps"]
+        script = next(s for s in steps if s.get("name") == "No result")["run"]
+        d = tempfile.mkdtemp()
+        with open(os.path.join(d, "gh"), "w") as f:
+            f.write('''#!/bin/bash
+jq_arg() { while [ $# -gt 0 ]; do [ "$1" = --jq ] && { echo "$2"; return; }; shift; done; }
+case "$1 $2" in
+  "api "*) echo 2026-01-02T00:00:00Z ;;
+  "pr list") echo "$PRS" | jq -r "$(jq_arg "$@")" ;;
+  "issue view") echo "$ISSUE_JSON" | jq -r "$(jq_arg "$@")" ;;
+  "issue comment") echo said >> "$RECORD" ;;
+esac
+''')
+        os.chmod(os.path.join(d, "gh"), 0o755)
+        record = os.path.join(d, "record")
+        closing = '[{"number": 9, "closingIssuesReferences": [{"number": 5}]}]'
+        new = '{"comments": [{"createdAt": "2026-01-02T00:01:00Z"}]}'
+        old = '{"comments": [{"createdAt": "2026-01-01T00:00:00Z"}]}'
+        for prs, issue, silent in (("[]", old, True), (closing, old, False), ("[]", new, False)):
+            with self.subTest(prs=prs, comments=issue):
+                if os.path.exists(record):
+                    os.remove(record)
+                env = dict(os.environ, PATH=d + os.pathsep + os.environ["PATH"], PRS=prs, ISSUE_JSON=issue,
+                           RECORD=record, ISSUE="5", GH_REPO="o/r", GITHUB_RUN_ID="1", RUN="url")
+                r = subprocess.run(["bash", "-e", "-c", script], capture_output=True, text=True, env=env, cwd=d)
+                self.assertEqual(r.returncode, 1 if silent else 0, r.stdout + r.stderr)
+                self.assertEqual(os.path.exists(record), silent)
+
+    @unittest.skipUnless(HAS_YAML, "needs PyYAML")
+    def test_the_opencode_pr_job(self):
+        """opencode-pr: the patch goes on a branch with a pull request that closes the issue; no change posts the
+        message; neither says so and fails; a pull request GitHub refuses is said on the issue."""
+        with open(os.path.join(TEMPLATE, ".github", "workflows", "agents.yml")) as f:
+            steps = yaml.safe_load(f)["jobs"]["opencode-pr"]["steps"]
+        script = next(x for x in steps if x.get("name") == "Open the pull request, or add to it")["run"]
+        env = dict(os.environ, **GIT_ENV)
+
+        def run(summary, change, refuse=False):
+            d = tempfile.mkdtemp()
+            repo, origin, out = (os.path.join(d, x) for x in ("repo", "origin.git", "out"))
+            os.makedirs(out)
+            git = lambda *a, cwd=repo: subprocess.run(["git", *a], cwd=cwd, env=env, check=True,
+                                                      capture_output=True, text=True).stdout
+            git("init", "-q", "--bare", "-b", "main", origin, cwd=d)
+            git("init", "-q", "-b", "main", repo, cwd=d)
+            with open(os.path.join(repo, "a.md"), "w") as f:
+                f.write("one\n")
+            git("add", "-A")
+            git("commit", "-q", "-m", "x")
+            git("remote", "add", "origin", origin)
+            patch = ""
+            if change:
+                with open(os.path.join(repo, "a.md"), "w") as f:
+                    f.write("two\n")
+                patch = git("diff", "--binary")
+                git("checkout", "-q", "a.md")
+            for name, text in (("change.patch", patch), ("summary.md", summary)):
+                with open(os.path.join(out, name), "w") as f:
+                    f.write(text)
+            record = os.path.join(d, "record")
+            with open(os.path.join(d, "gh"), "w") as f:
+                f.write('#!/bin/sh\necho "$*" >> "$RECORD"\n[ "$1 $2" = "pr create" ] && { [ -z "$REFUSE" ] || exit 1; '
+                        'echo https://example/pr/1; }\nexit 0\n')
+            os.chmod(os.path.join(d, "gh"), 0o755)
+            r = subprocess.run(["bash", "-e", "-c", script], cwd=repo, capture_output=True, text=True, env=dict(
+                env, PATH=d + os.pathsep + env["PATH"], RECORD=record, RUNNER_TEMP=d, ROLE="writer", ISSUE="5",
+                PR="", BRANCH="", GITHUB_RUN_ID="9", RUN="url", REFUSE="1" if refuse else ""))
+            with open(record) as f:
+                calls = f.read()
+            branches = git("branch", "--list", cwd=origin)
+            return r, calls, branches
+
+        r, calls, branches = run("## Summary\ndone\n", True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("agent/writer-5-9", branches)
+        self.assertIn("pr create --head agent/writer-5-9", calls)
+        r, calls, branches = run("Checked, nothing to change.\n", False)
+        self.assertEqual((r.returncode, branches), (0, ""), r.stderr)
+        self.assertIn("issue comment 5 --body-file", calls)
+        r, calls, _ = run("\n", False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("without a change or a message", calls)
+        r, calls, branches = run("done\n", True, refuse=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("could not be opened", calls)
+        self.assertIn("agent/writer-5-9", branches)
+
+    def test_full_profile(self):
+        got = self.labels({"ci": "github", "tracker": "github",
+                           "features": ["ci-agents", "dispatch", "split", "team-tasks"]})
+        roles = {f"agent:{r}" for r in ("designer", "frontend", "backend", "optimizer", "devops", "security", "writer")}
+        self.assertEqual(got, roles | {"agent:team", "agent:split", "hold", "alignment-needed", "request", "ai-review", "security-scan",
+                                       "runner:claude", "runner:opencode", "runner:codex"})
+
+    def test_only_the_roles_of_the_project(self):
+        got = self.labels({"ci": "github", "tracker": "github", "features": ["ci-agents"],
+                           "roles": ["backend", "devops"]})
+        self.assertEqual({g for g in got if g.startswith("agent:")}, {"agent:backend", "agent:devops"})
+        self.assertNotIn("hold", got)                           # no dispatch feature
+
+
+class SpecSyncHook(unittest.TestCase):
+    """The local spec-sync: a merge on main that changes docs/design/ creates the issues."""
+
+    def setUp(self):
+        self.p = Project(self, {"ci": "none", "tracker": "local", "features": ["spec-sync"]})
+        put(self.p.path(".agent-team", "config.json"), json.dumps({"tracker": "local", "starter": "print"}))
+        put(self.p.path(".gitignore"), "docs/tasks/\n.fake-bin/\n.record\n")
+        self.p.git("add", "-A")
+        self.p.git("commit", "-q", "-m", "project")
+        for name in ("post-merge", "post-commit"):            # as scripts/git-hooks/spec-sync.sh says
+            os.symlink("../../scripts/git-hooks/spec-sync.sh", self.p.path(".git", "hooks", name))
+
+    def tasks(self):
+        d = self.p.path("docs", "tasks")
+        return sorted(os.listdir(d)) if os.path.isdir(d) else []
+
+    def test_merge_on_main_creates_the_issues(self):
+        self.p.git("checkout", "-q", "-b", "design/shell")
+        put(self.p.path("docs", "design", "shell.md"), SPEC)
+        self.p.git("add", "-A")
+        self.p.git("commit", "-q", "-m", "design: shell")
+        self.assertEqual(self.tasks(), [])                     # not on main: nothing
+        self.p.git("checkout", "-q", "main")
+        r = self.p.git("merge", "-q", "--no-ff", "-m", "merge design", "design/shell")
+        self.assertIn("spec-sync: docs/design/ changed on main", r.stdout + r.stderr)
+        self.assertEqual(len(self.tasks()), 2, r.stdout + r.stderr)
+        r = self.p.git("commit", "-q", "--allow-empty", "-m", "unrelated")
+        self.assertNotIn("spec-sync", r.stdout + r.stderr)     # docs/design/ unchanged
+
+    def test_failure_never_blocks_git(self):
+        put(self.p.path(".agent-team", "config.json"), "{not json")
+        put(self.p.path("docs", "design", "shell.md"), SPEC)
+        self.p.git("add", "-A")
+        r = self.p.git("commit", "-q", "-m", "design: shell")   # check=True: the commit succeeds
+        self.assertIn("spec-sync", r.stderr)
+
+
+class Skills(unittest.TestCase):
+    def test_install_skills_for_each_harness(self):
+        p = Project(self, {"harnesses": ["claude", "codex", "opencode"], "ci": "none", "tracker": "local"})
+        p.fake("npx")
+        rc, out = p.run("bash", "scripts/install-skills.sh")
+        self.assertEqual(rc, 0, out)
+        calls = p.calls()
+        self.assertTrue(calls)
+        for c in calls:
+            with self.subTest(call=c):
+                self.assertTrue(c.startswith("skills add "), c)
+                self.assertIn("-a claude-code -a codex -a opencode", c)
+                self.assertTrue(c.endswith(" -y"), c)
+
+    def test_install_skills_claude_only(self):
+        p = Project(self, {"harnesses": ["claude"], "ci": "none", "tracker": "local"})
+        p.fake("npx")
+        self.assertEqual(p.run("bash", "scripts/install-skills.sh")[0], 0)
+        self.assertTrue(all(" -a claude-code -y" in c and "codex" not in c for c in p.calls()))
+
+    def test_check_skills(self):
+        p = Project(self, {"harnesses": ["claude"], "ci": "none", "tracker": "local"})
+        rc, out = p.run("bash", "scripts/check-skills.sh")
+        self.assertEqual(rc, 1, out)                          # nothing installed yet: the preloaded skills are missing
+        missing = sorted({line.split("'")[1] for line in out.splitlines() if line.startswith("MISSING")})
+        self.assertTrue(missing)
+        for s in missing:                                     # what install-skills.sh would add
+            put(p.path(".claude", "skills", s, "SKILL.md"), f"---\nname: {s}\n---\n")
+        put(p.path(".claude", "skills", missing[0], "scripts", "run.sh"), "echo\n")
+        rc, out = p.run("bash", "scripts/check-skills.sh")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("OK: every preloaded skill is installed", out)
+        self.assertIn(f".claude/skills/{missing[0]}/scripts/run.sh", out)
+
+    def test_install_skills_installs_what_the_agents_preload(self):
+        """Every skill an agent preloads is one install-skills.sh installs, or one the template ships."""
+        p = Project(self, {"harnesses": ["claude"], "ci": "none", "tracker": "local"})
+        p.fake("npx")
+        p.run("bash", "scripts/install-skills.sh")
+        installed = set()
+        for c in p.calls():
+            args = c.split()
+            installed |= {args[i + 1] for i, a in enumerate(args) if a == "-s"}
+        rc, out = p.run("bash", "scripts/check-skills.sh")
+        missing = {line.split("'")[1] for line in out.splitlines() if line.startswith("MISSING")}
+        self.assertEqual(missing - installed, set())
+
+
+SCHEMA = shutil.which(os.environ.get("CHECK_JSONSCHEMA_BIN") or "check-jsonschema")
+
+
+FAKE_FORGE = r"""#!/usr/bin/env python3
+# gh and glab, answering from $STATE and recording every call in $RECORD
+import json, os, re, sys
+a = sys.argv[1:]
+st = json.load(open(os.environ["STATE"]))
+open(os.environ["RECORD"], "a").write(os.path.basename(sys.argv[0]) + " " + " ".join(a) + "\n")
+def labels(n):
+    return st["issues"].get(str(n), [])
+if a[:2] == ["pr", "view"]:
+    print(json.dumps(st["prs"][a[2]]))
+elif a[:2] == ["pr", "list"]:
+    n = int(re.search(r"\.number == (\d+)", a[a.index("--jq") + 1]).group(1))
+    for num, p in st["prs"].items():
+        if any(c["number"] == n for c in p["closingIssuesReferences"]):
+            print(num, p["headRefName"]); break
+elif a[0] == "api" and "/collaborators/" in a[1]:
+    print(st.get("perm", {}).get(a[1].split("/collaborators/")[1].split("/")[0], "read"))
+elif a[:2] == ["issue", "view"] and "--output" in a:
+    print(json.dumps({"labels": labels(a[2])}))
+elif a[:2] == ["issue", "view"]:
+    print("\n".join(labels(a[2])))
+"""
+
+
+class AgentOwner(unittest.TestCase):
+    """ci/agent-owner.sh: the agent that starts a task is the only one that works on it."""
+
+    def owner(self, state, *args, **env):
+        p = Project(self, {"ci": "github", "tracker": "github", "features": ["ci-agents"]})
+        for name in ("gh", "glab"):
+            put(os.path.join(p.bin, name), FAKE_FORGE, 0o755)
+        put(p.path(".state.json"), json.dumps(state))
+        e = dict(p.env, STATE=p.path(".state.json"), DEFAULT_RUNNER="claude", **env)
+        r = subprocess.run(["bash", "ci/agent-owner.sh", *args], cwd=p.dir, env=e, capture_output=True, text=True)
+        out = dict(line.split("=", 1) for line in r.stdout.splitlines() if "=" in line)
+        return r.returncode, out, r.stdout + r.stderr, p.calls()
+
+    def test_a_task_records_its_tool(self):
+        rc, out, log, calls = self.owner({"issues": {"5": ["agent:writer"]}, "prs": {}}, "github",
+                                         EVENT="issues", NUMBER="5", LABEL="agent:writer", RECORD_RUNNER="1",
+                                         RUNNERS='{"agent:writer":"opencode"}')
+        self.assertEqual(rc, 0, log)
+        self.assertEqual((out["role"], out["runner"], out["issue"], out["mode"]), ("writer", "opencode", "5", "task"))
+        self.assertIn("gh issue edit 5 --add-label runner:opencode", calls)
+
+    def test_a_request_is_flagged(self):
+        """An issue with the request label has no spec: the prompts follow docs/agents/requests.md."""
+        for labels, want in ((["agent:team", "request"], "true"), (["agent:team"], "false")):
+            with self.subTest(labels=labels):
+                rc, out, log, _ = self.owner({"issues": {"5": labels}, "prs": {}}, "github",
+                                             EVENT="issues", NUMBER="5", LABEL="agent:team")
+                self.assertEqual((rc, out["role"], out["request"]), (0, "team", want), log)
+
+    def test_the_recorded_tool_wins(self):
+        """Changing AGENT_RUNNERS does not move a task that has started."""
+        rc, out, log, calls = self.owner({"issues": {"5": ["agent:writer", "runner:claude"]}, "prs": {}}, "github",
+                                         EVENT="issues", NUMBER="5", LABEL="agent:writer", RECORD_RUNNER="1",
+                                         RUNNERS='{"agent:writer":"opencode"}')
+        self.assertEqual(out["runner"], "claude", log)
+        self.assertFalse([c for c in calls if "edit" in c], calls)
+
+    def test_a_comment_on_the_pull_request_reaches_its_owner(self):
+        state = {"issues": {"5": ["agent:writer", "runner:opencode"]},
+                 "prs": {"9": {"headRefName": "feat/5-guide", "isCrossRepository": False,
+                               "closingIssuesReferences": [{"number": 5}]}}}
+        rc, out, log, _ = self.owner(state, "github", EVENT="issue_comment", NUMBER="9", IS_PR="true")
+        self.assertEqual(rc, 0, log)
+        self.assertEqual((out["role"], out["runner"], out["issue"], out["pr"], out["branch"], out["mode"]),
+                         ("writer", "opencode", "5", "9", "feat/5-guide", "iterate"))
+        rc, out, log, _ = self.owner(state, "github", EVENT="issue_comment", NUMBER="5", IS_PR="false")
+        self.assertEqual((out["pr"], out["branch"]), ("9", "feat/5-guide"), log)
+
+    def test_a_pull_request_without_closes_reaches_the_issue_of_its_branch(self):
+        state = {"issues": {"125": ["agent:frontend", "runner:claude"]},
+                 "prs": {"131": {"headRefName": "frontend/125-config-form", "isCrossRepository": False,
+                                 "closingIssuesReferences": []}}}
+        rc, out, log, _ = self.owner(state, "github", EVENT="issue_comment", NUMBER="131", IS_PR="true")
+        self.assertEqual((rc, out.get("role"), out.get("issue")), (0, "frontend", "125"), log)
+
+    def test_only_writers_start_an_agent(self):
+        """Whoever adds the label or writes the comment needs write access: a read-only
+        collaborator, an organization member without access or triage start nothing."""
+        state = {"issues": {"62": ["agent:devops"]}, "prs": {},
+                 "perm": {"alberto": "admin", "dev": "write", "lead": "maintain", "reader": "read",
+                          "triager": "triage"}}
+        for sender, allowed in (("alberto", True), ("dev", True), ("lead", True), ("reader", False),
+                                ("triager", False), ("stranger", False), ("dispatcher[bot]", True)):
+            for event in ("issues", "issue_comment"):
+                with self.subTest(sender=sender, event=event):
+                    env = dict(EVENT=event, NUMBER="62", GH_REPO="o/r", SENDER=sender)
+                    if event == "issues":
+                        env["LABEL"] = "agent:devops"
+                    else:
+                        env["IS_PR"] = "false"
+                    if sender == "stranger":
+                        state["perm"]["stranger"] = "none"
+                    rc, out, log, _ = self.owner(state, "github", **env)
+                    self.assertEqual(rc, 0, log)
+                    if allowed:
+                        self.assertEqual(out.get("role"), "devops", log)
+                    else:
+                        self.assertNotIn("role", out, log)
+                        self.assertIn("cannot write to the repository", out["why"])
+
+    def test_the_allowed_users_narrow_it(self):
+        state = {"issues": {"62": ["agent:devops"]}, "prs": {}, "perm": {"alberto": "admin", "dev": "write"}}
+        env = dict(EVENT="issues", NUMBER="62", LABEL="agent:devops", GH_REPO="o/r",
+                   ALLOWED_USERS="Alberto, someone-else")
+        rc, out, log, _ = self.owner(state, "github", SENDER="alberto", **env)    # logins ignore case
+        self.assertEqual(out.get("role"), "devops", log)
+        rc, out, log, calls = self.owner(state, "github", SENDER="dev", **env)
+        self.assertNotIn("role", out, log)
+        self.assertIn("AGENT_ALLOWED_USERS", out["why"])
+        self.assertFalse([c for c in calls if "collaborators" in c], calls)       # no API call needed
+        rc, out, log, _ = self.owner(state, "github", SENDER="dispatcher[bot]", **env)
+        self.assertEqual(out.get("role"), "devops", log)                         # an installed app
+
+    def test_nobody_owns_it(self):
+        prs = {"9": {"headRefName": "fix", "isCrossRepository": False, "closingIssuesReferences": []},
+               "10": {"headRefName": "x", "isCrossRepository": True, "closingIssuesReferences": [{"number": 5}]}}
+        state = {"issues": {"5": ["agent:backend"], "6": ["bug"]}, "prs": prs}
+        for number, is_pr, why in (("9", "true", "closes no issue"), ("10", "true", "fork"),
+                                   ("6", "false", "no agent:<role> label")):
+            with self.subTest(number=number):
+                rc, out, log, _ = self.owner(state, "github", EVENT="issue_comment", NUMBER=number, IS_PR=is_pr)
+                self.assertEqual(rc, 0, log)
+                self.assertNotIn("role", out)
+                self.assertIn(why, out["why"])
+
+    def test_gitlab_stops_another_tool_or_role(self):
+        state = {"issues": {"5": ["agent:writer", "runner:opencode"], "6": ["agent:backend"]}, "prs": {}}
+        rc, _, log, _ = self.owner(state, "gitlab", "claude", TASK_ID="5")
+        self.assertEqual(rc, 1, log)
+        self.assertIn("AI_FLOW_HARNESS=opencode", log)
+        rc, _, log, _ = self.owner(state, "gitlab", "opencode", TASK_ID="5", AI_FLOW_ROLE="backend")
+        self.assertEqual(rc, 1, log)
+        rc, _, log, calls = self.owner(state, "gitlab", "codex", TASK_ID="6")
+        self.assertEqual((rc, log.strip()), (0, "backend"))
+        self.assertIn("glab issue update 6 --label runner:codex", calls)
+
+
+class PrSections(unittest.TestCase):
+    """ci/pr-sections.sh names the sections of docs/agents/merge-requests.md a description lacks."""
+
+    def run_it(self, body, issue="12"):
+        r = subprocess.run(["bash", os.path.join(TEMPLATE, "ci", "pr-sections.sh"), "-", issue], input=body,
+                           capture_output=True, text=True)
+        return r.returncode, r.stdout.split("\n")[:-1]
+
+    def test_complete(self):
+        body = ("## Summary\nx\n## Evidence\nx\n**Merge danger**: two-way\n## Not done\n### Reviewer checks\n"
+                "## Alignment impact\nnone\n## Dependencies\nnone\n\nCloses #12\n")
+        self.assertEqual(self.run_it(body), (0, []))
+
+    def test_missing(self):
+        rc, missing = self.run_it("## Summary\nCloses #3\n")
+        self.assertEqual(rc, 1)
+        self.assertEqual(missing, ["Evidence", "Merge danger", "Not done", "Reviewer checks", "Alignment impact",
+                                   "Dependencies", "Closes #12"])
+
+    def test_the_merge_request_sections_are_the_checked_ones(self):
+        text = open(os.path.join(TEMPLATE, "docs", "agents", "merge-requests.md")).read()
+        for s in ("Summary", "Evidence", "Merge danger", "Not done", "Reviewer checks", "Alignment impact", "Dependencies"):
+            self.assertIn(f"**{s}**", text)
+
+
+@unittest.skipUnless(HAS_YAML, "PyYAML not installed")
+class CiOk(unittest.TestCase):
+    """ci-ok is the check to require on main: it must wait for every job that has to pass."""
+
+    def setUp(self):
+        import yaml
+        with open(os.path.join(TEMPLATE, ".github", "workflows", "ci.yml")) as f:
+            self.jobs = yaml.safe_load(f)["jobs"]
+
+    def test_it_needs_the_jobs_that_gate_a_change(self):
+        needs = set(self.jobs["ci-ok"]["needs"])
+        self.assertEqual(needs, {"build-test", "static-analysis", "sbom-licenses", "ui", "vulnerabilities"})
+        self.assertTrue(needs <= set(self.jobs))
+
+    def test_it_runs_even_when_a_job_fails_and_fails_on_failure_or_cancel(self):
+        job = self.jobs["ci-ok"]
+        self.assertEqual(job["if"], "always()")
+        script = job["steps"][0]["run"]
+        for result in ("failure", "cancelled"):
+            self.assertIn(f'*" {result} "*', script)
+        self.assertNotIn("skipped", script)
+
+
+@unittest.skipUnless(HAS_YAML, "PyYAML not installed")
+class WeeklyScan(unittest.TestCase):
+    """Every week the CI scans main again, without the build and the tests, and a
+    failure reaches an issue on both platforms."""
+
+    def load(self, *path):
+        import yaml
+        with open(os.path.join(TEMPLATE, *path)) as f:
+            return yaml.safe_load(f)
+
+    def test_github(self):
+        wf = self.load(".github", "workflows", "ci.yml")
+        self.assertTrue(wf[True]["schedule"][0]["cron"])           # PyYAML reads the key `on` as True
+        jobs = wf["jobs"]
+        for job in ("build-test", "ui", "reference-docs"):
+            self.assertEqual(jobs[job]["if"], "github.event_name != 'schedule'", job)
+        for job in ("static-analysis", "sbom-licenses", "vulnerabilities"):
+            self.assertNotIn("if", jobs[job], job)
+        alert = jobs["security-alert"]
+        self.assertEqual(set(alert["needs"]), {"static-analysis", "sbom-licenses", "vulnerabilities"})
+        self.assertEqual(alert["if"], "always() && github.event_name == 'schedule'")
+        self.assertEqual(alert["permissions"], {"issues": "write"})
+        self.assertIn("event_name", wf["concurrency"]["group"])   # a push to main never cancels it
+
+    def test_gitlab(self):
+        ci = self.load(".gitlab", "ci", "ci.yml")
+        for job in ("build", "test", "reference-docs"):
+            self.assertIn(".not-weekly", ci[job]["extends"], job)
+        self.assertIn('$CI_PIPELINE_SOURCE == "schedule"', ci["ui"]["rules"][0]["if"])
+        alert = ci["security-alert"]
+        self.assertEqual(alert["stage"], ".post")
+        self.assertEqual(alert["rules"], [{"if": '$CI_PIPELINE_SOURCE == "schedule" && $GITLAB_ACCESS_TOKEN',
+                                           "when": "on_failure"}])
+
+
+@unittest.skipUnless(HAS_YAML, "PyYAML not installed")
+class OwnCi(unittest.TestCase):
+    """"project_ci": "own" keeps the project's CI: the template's ci.yml is not
+    installed, and security.yml runs the same scan jobs next to it."""
+
+    def load(self, *path):
+        import yaml
+        with open(os.path.join(TEMPLATE, *path)) as f:
+            return yaml.safe_load(f)
+
+    def test_the_profile_picks_one_or_the_other(self):
+        comps = profile.Components.load(TEMPLATE)
+        files = (".github/workflows/ci.yml", ".github/workflows/security.yml",
+                 ".gitlab/ci/ci.yml", ".gitlab/ci/security.yml")
+        for project_ci, wanted in (("template", (True, False, True, False)), ("own", (False, True, False, True))):
+            active, _ = profile.tags({"ci": "both", "project_ci": project_ci})
+            self.assertEqual(tuple(comps.wanted(f, active) for f in files), wanted, project_ci)
+        self.assertNotIn("own_ci", profile.tags({})[0])              # an existing config keeps the template's CI
+        with self.assertRaises(profile.ProfileError):
+            profile.resolve({"project_ci": "mine"})
+
+    def test_github_security_jobs_are_the_ci_ones(self):
+        ci = self.load(".github", "workflows", "ci.yml")
+        sec = self.load(".github", "workflows", "security.yml")
+        for job in ("static-analysis", "sbom-licenses", "vulnerabilities", "security-alert"):
+            self.assertEqual(sec["jobs"][job], ci["jobs"][job], job)
+        self.assertEqual(sec[True], ci[True])                          # same triggers, the weekly scan included
+        self.assertEqual(sec["permissions"], ci["permissions"])
+        ok = sec["jobs"]["security-ok"]
+        self.assertEqual(set(ok["needs"]), {"static-analysis", "sbom-licenses", "vulnerabilities"})
+        self.assertEqual(ok["steps"], ci["jobs"]["ci-ok"]["steps"])
+        self.assertNotEqual(sec["concurrency"]["group"], ci["concurrency"]["group"])
+
+    def test_gitlab_security_jobs_are_the_ci_ones(self):
+        ci = self.load(".gitlab", "ci", "ci.yml")
+        sec = self.load(".gitlab", "ci", "security.yml")
+        base = {k: v for k, v in sec[".security"].items() if k != "stage"}
+        self.assertEqual(base, ci[".ci"])
+        for name in ("static-analysis", "sbom-licenses", "vulnerabilities"):
+            mine, theirs = dict(sec["security-" + name]), dict(ci[name])
+            self.assertEqual(mine.pop("extends"), ".security")
+            self.assertEqual(theirs.pop("extends"), ".ci")
+            theirs.pop("stage")
+            if "needs" in theirs:
+                theirs["needs"] = ["security-" + n for n in theirs["needs"]]
+            self.assertEqual(mine, theirs, name)
+        alert, theirs = dict(sec["security-alert"]), dict(ci["security-alert"])
+        self.assertEqual(alert.pop("needs"), ["security-" + n for n in theirs.pop("needs")])
+        alert.pop("script"); theirs.pop("script")
+        self.assertEqual(alert, theirs)
+        # no job name of the project's pipeline is taken
+        self.assertTrue(all(k.startswith(("security-", ".security")) for k in sec))
+
+
+class AnonymizeQueries(unittest.TestCase):
+    """The anonymize-queries skill and its check: both copies of the skill are
+    the same file, every tool runs the check, and the check
+    lets technical queries through and blocks what identifies the project."""
+    HOOK = os.path.join(ROOT, "template/scripts/hooks/web-query.sh")
+    SENTINEL = "Every query sent outside is stored by someone else"
+
+    def test_the_copies_are_equal(self):
+        copies = ["template/.claude/skills/anonymize-queries/SKILL.md", "template/.agents/skills/anonymize-queries/SKILL.md"]
+        texts = [open(os.path.join(ROOT, p), encoding="utf-8").read() for p in copies]
+        self.assertEqual(texts[1], texts[0], f"{copies[1]} differs from {copies[0]}")
+        self.assertTrue(texts[0].startswith("---\nname: anonymize-queries\n"))
+        self.assertIn(self.SENTINEL, texts[0])   # what the hook looks for in the transcript
+        self.assertTrue(os.access(self.HOOK, os.X_OK))
+
+    def test_every_tool_runs_the_check(self):
+        t = os.path.join(ROOT, "template")
+        self.assertIn("`anonymize-queries` skill", open(os.path.join(t, "AGENTS.md"), encoding="utf-8").read())
+        claude = json.load(open(os.path.join(t, ".claude/settings.json")))["hooks"]["PreToolUse"]
+        m = [h for h in claude if any("web-query.sh" in c["command"] for c in h["hooks"])]
+        self.assertEqual(len(m), 1)
+        for tool in ("WebSearch", "WebFetch", "mcp__web__search"):
+            self.assertRegex(tool, "^(" + m[0]["matcher"] + ")$")
+        codex = json.load(open(os.path.join(t, ".codex/hooks.json")))["hooks"]["PreToolUse"]
+        self.assertTrue(any("web-query.sh" in c["command"] and h["matcher"] == "^mcp__web__" for h in codex for c in h["hooks"]))
+        self.assertRegex(open(os.path.join(t, ".codex/config.toml"), encoding="utf-8").read(), r'(?m)^web_search = "disabled"$')
+        components = json.load(open(os.path.join(t, "scripts/agentteam/components.json")))["files"]
+        self.assertLess(components.index(["scripts/hooks/web-query.sh", ""]),
+                        components.index(["scripts/hooks/*", "harness_claude or harness_codex"]))
+
+    def run_hook(self, tool, text, project, transcript=True, terms=None):
+        tr = os.path.join(project, "transcript.jsonl")
+        with open(tr, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"content": self.SENTINEL}) if transcript else "{}")
+        if terms is not None:
+            os.makedirs(os.path.join(project, "docs/general"), exist_ok=True)
+            with open(os.path.join(project, "docs/general/private-terms.txt"), "w", encoding="utf-8") as f:
+                f.write(terms)
+        key = "url" if tool in ("WebFetch", "webfetch") else "query"
+        payload = {"tool_name": tool, "tool_input": {key: text}, "cwd": project, "transcript_path": tr}
+        r = subprocess.run([self.HOOK], input=json.dumps(payload), capture_output=True, text=True)
+        return r.returncode, r.stderr
+
+    def test_the_check(self):
+        with tempfile.TemporaryDirectory() as d:
+            project = os.path.join(d, "acme-billing")
+            os.makedirs(project)
+            subprocess.run(["git", "init", "-q", project], check=True)
+            subprocess.run(["git", "-C", project, "remote", "add", "origin",
+                            "git@github.com:acmecorp/acme-billing.git"], check=True)
+            passes = [
+                ("WebSearch", "TypeError cannot read properties of undefined reading field typescript 5"),
+                ("WebSearch", "prisma 5 findMany include duplicate rows"),
+                ("WebSearch", "node listen EADDRINUSE 127.0.0.1 port 3000"),
+                ("WebSearch", "github actions runner ubuntu cache restore"),
+                ("WebFetch", "https://stackoverflow.com/questions/12345678/how-to-fix-typeerror-cannot-read-properties-of-undefined"),
+                ("mcp__web__search", "python 3.12.1 asyncio TaskGroup cancel"),
+                ("webfetch", "https://docs.python.org/3/library/asyncio-task.html"),
+            ]
+            blocked = [
+                ("WebSearch", "error at /home/anna/src/tax.ts:42", "absolute path"),
+                ("WebSearch", "C:\\Users\\anna\\app crash", "absolute path"),
+                ("WebSearch", "ECONNREFUSED 10.12.0.7:5432", "IP address"),
+                ("WebSearch", "connect db-prod.acme.internal refused", "internal host"),
+                ("WebSearch", "mail to anna@example.com bounced", "email"),
+                ("WebSearch", "token ghp_abcdefghijklmnopqrstuvwxyz0123 invalid", "secret"),
+                ("WebFetch", "https://example.com/api?api_key=abc123", "secret"),
+                ("WebSearch", "jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0 invalid", "secret"),
+                ("WebSearch", "commit 9a82e18f3c2b4d5e6f708192a3b4c5d6e7f80910 broke the build", "long random string"),
+                ("WebSearch", "acme-billing invoices endpoint 500", "acme-billing"),
+                ("WebSearch", "Acmecorp deploy fails", "acmecorp"),
+                ("mcp__web__search", "falcon importer timeout", "falcon"),
+            ]
+            terms = "# comment\nfalcon\nabc\n"
+            for tool, text in passes:
+                code, err = self.run_hook(tool, text, project, terms=terms)
+                self.assertEqual(code, 0, f"{text}: {err}")
+            for tool, text, why in blocked:
+                code, err = self.run_hook(tool, text, project, terms=terms)
+                self.assertEqual(code, 2, text)
+                self.assertIn(why, err, text)
+            # a word under four letters is ignored; "!word" lets a default term through
+            self.assertEqual(self.run_hook("WebSearch", "abc framework error", project, terms=terms)[0], 0)
+            self.assertEqual(self.run_hook("WebSearch", "Acmecorp deploy fails", project, terms="!acmecorp\n")[0], 0)
+            # the first query of a session waits for the skill
+            code, err = self.run_hook("WebSearch", "prisma 5 findMany", project, transcript=False)
+            self.assertEqual(code, 2)
+            self.assertIn("anonymize-queries", err)
+
+    @unittest.skipUnless(shutil.which("node"), "node not installed")
+    def test_the_opencode_plugin(self):
+        """One default export for OpenCode 1.x (server) and 2.x (id, setup); the
+        real sessions are in test_sessions.py."""
+        plugin = os.path.join(ROOT, "template/.opencode/plugins/anonymize-queries.js")
+        script = """
+const plugin = (await import(process.argv[1])).default
+const one = (await plugin.server({}))["tool.execute.before"]
+let two
+await plugin.setup({ tool: { hook: async (name, fn) => { if (name === "execute.before") two = fn } } })
+const calls = [["websearch", {query: "vite 5 hmr docker"}], ["websearch", {query: "error in /home/anna/x.ts"}],
+               ["webfetch", {url: "http://10.0.0.5/admin"}], ["web_search", {query: "bob@example.com"}],
+               ["web.search", {query: "bob@example.com"}], ["read", {filePath: "/home/anna/x"}]]
+for (const run of [(tool, args) => one({ tool }, { args }), (tool, input) => two({ tool, input })]) {
+  const out = []
+  for (const [tool, args] of calls) {
+    try { await run(tool, args); out.push("pass") } catch (e) { out.push("block") }
+  }
+  console.log(plugin.id, out.join(" "))
+}
+"""
+        r = subprocess.run(["node", "--input-type=module", "-e", script, plugin], capture_output=True, text=True)
+        self.assertEqual(r.stdout.splitlines(), ["anonymize-queries pass block block block block pass"] * 2, r.stderr)
+
+
+@unittest.skipUnless(HAS_YAML, "PyYAML not installed")
+class WhoStartsAgents(unittest.TestCase):
+    """Every GitHub workflow that runs a model checks who asked (ci/agent-sender.sh)
+    before the job that spends the subscription."""
+
+    def load(self, name):
+        import yaml
+        with open(os.path.join(TEMPLATE, ".github", "workflows", name)) as f:
+            return yaml.safe_load(f)["jobs"]
+
+    def runs_sender(self, steps):
+        return any("agent-sender.sh" in str(st.get("run", "")) and "SENDER" in st.get("env", {}) for st in steps)
+
+    def test_route_passes_the_sender(self):
+        env = self.load("agents.yml")["route"]["steps"][1]["env"]
+        self.assertEqual(env["SENDER"], "${{ github.event.sender.login }}")
+        self.assertEqual(env["ALLOWED_USERS"], "${{ vars.AGENT_ALLOWED_USERS }}")
+        self.assertNotIn("CHECK_SENDER", env)
+        for job in ("claude", "opencode", "codex"):
+            self.assertIn("needs.route.outputs.role != ''", self.load("agents.yml")[job]["if"], job)
+
+    def test_claude_mentions(self):
+        jobs = self.load("claude.yml")
+        self.assertIn("author_association", jobs["owner"]["if"])
+        self.assertTrue(self.runs_sender(jobs["owner"]["steps"]))
+        self.assertIn("needs.owner.outputs.allowed == 'true'", jobs["claude"]["if"])
+
+    def test_review_split_and_dispatch(self):
+        review = self.load("claude-review.yml")
+        self.assertTrue(self.runs_sender(review["sender"]["steps"]))
+        self.assertEqual(review["sender"]["steps"][0]["with"]["ref"], "${{ github.event.repository.default_branch }}")
+        for job in ("standards", "spec"):
+            self.assertEqual(review[job]["needs"], "sender", job)
+        for name, job in (("split.yml", "split"), ("dispatch.yml", "dispatch")):
+            steps = self.load(name)[job]["steps"]
+            i = next(n for n, st in enumerate(steps) if "agent-sender.sh" in str(st.get("run", "")))
+            self.assertTrue(self.runs_sender(steps), name)
+            later = [str(st.get("run", "")) + str(st.get("uses", "")) for st in steps[i + 1:]]
+            self.assertTrue(any("claude-code-action" in x or "dispatch.py" in x for x in later), name)
+
+
+@unittest.skipUnless(SCHEMA, "check-jsonschema not installed")
+class GitHubFiles(unittest.TestCase):
+    def test_dependabot(self):
+        r = subprocess.run([SCHEMA, "--builtin-schema", "vendor.dependabot",
+                            os.path.join(TEMPLATE, ".github", "dependabot.yml")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_workflows(self):
+        for d in (os.path.join(TEMPLATE, ".github", "workflows"), os.path.join(ROOT, ".github", "workflows")):
+            files = [os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith(".yml")]
+            r = subprocess.run([SCHEMA, "--builtin-schema", "vendor.github-workflows", *files],
+                               capture_output=True, text=True)
+            with self.subTest(dir=d):
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

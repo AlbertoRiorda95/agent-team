@@ -1,11 +1,28 @@
 # GitLab only: rename to .gitlab-ci.yml.
+# agent-team:if not own_ci
 # The pipeline has two parts:
 #   .gitlab/ci/ci.yml      the project's CI: build, test, licenses, vulnerabilities
 #   .gitlab/ci/agents.yml  the agent jobs, started only explicitly (AI_FLOW_INPUT)
+# agent-team:end
+# agent-team:if own_ci
+# With your own CI ("project_ci": "own") your .gitlab-ci.yml stays: add to it the
+# include lines below, the stages your jobs lack (ai) and the AI_FLOW_INPUT rule
+# on your jobs (SETUP.md, C2). This file is the reference, not a replacement.
+#   .gitlab/ci/security.yml  static analysis, licenses, vulnerabilities
+#   .gitlab/ci/agents.yml    the agent jobs, started only explicitly (AI_FLOW_INPUT)
+# agent-team:end
 include:
+# agent-team:if not own_ci
   - local: .gitlab/ci/ci.yml
+# agent-team:end
+# agent-team:if own_ci
+  - local: .gitlab/ci/security.yml
+# agent-team:end
 # agent-team:if ci_agents
   - local: .gitlab/ci/agents.yml
+# agent-team:end
+# agent-team:if issues and spec_sync
+  - local: .gitlab/ci/spec-sync.yml
 # agent-team:end
 
 # One pipeline per change: MR pipelines, the default branch, explicit triggers.
@@ -21,4 +38,5 @@ stages:
   - build
   - test
   - scan
+  - publish
   - ai

@@ -1,4 +1,8 @@
-# 8. Change and upgrade
+# 9. Change and upgrade
+
+<!-- nav -->
+[← 8. Knowledge sources](08-knowledge-sources.md) · [Manual index](README.md) · [10. Reference →](10-reference.md)
+<!-- /nav -->
 
 Two things change over a project's life: the plugin gets new versions, and
 your setup changes (another tracker, Codex next to Claude Code, a role back,
@@ -25,7 +29,7 @@ template for the new profile and shows a plan:
 | `out-of-profile` | a file the profile no longer includes, changed by you: kept, you decide |
 | `removed-by-you` | a file you deleted: not added back |
 
-Sections follow the same rule: drop team tasks and their section leaves
+Sections follow the same rule: drop `split` and its section leaves
 `AGENTS.md`; add Codex back and its lines return, merged with your edits.
 Conflicts, if any, are left marked and resolved with you. The upgrade works
 on a branch and ends with a commit for you to review.
@@ -38,6 +42,7 @@ Examples:
 | Codex instead of Claude Code | `"harnesses": ["codex"]` | adds `.codex/` and `.agents/skills/`, removes `.claude/` and `CLAUDE.md` if unchanged, switches the CI jobs |
 | Jira instead of GitHub issues | `"tracker": "jira"` plus its settings | adds the Jira adapter, removes the GitHub workflows that need GitHub issues |
 | Security back | add `"security"` to `roles` | adds its prompt, agents and scope file |
+| Your own CI instead of the template's | `"project_ci": "own"` | removes `ci.yml` (or `.gitlab/ci/ci.yml`) if you never changed it, otherwise keeps it for you to decide; adds `security.yml`; then the steps of [Your own CI](03-set-up-a-project.md#your-own-ci) |
 
 After a tool change, the upgrade lists what that tool needs once: trust and
 hooks for Codex, new CI secrets and variables.
@@ -65,8 +70,9 @@ copy, your file, and the new template file. If only the template changed,
 your file is replaced; if only you changed it, nothing happens; if both
 changed, `git merge-file` merges them and marks the lines it cannot decide.
 
-`README.md`, `docs/design-decisions.md`, `.mcp.json` and
-`docs/roles/security-scope.txt` are yours after setup: they are never upgraded.
+`README.md`, `docs/design-decisions.md` (the decision log), `.mcp.json` (the
+MCP servers the agents may use) and `docs/roles/security-scope.txt` are yours
+after setup: they are never upgraded ([3. What you get](03-set-up-a-project.md#what-you-get)).
 
 ## A project set up by hand
 
@@ -80,3 +86,9 @@ Code, run it from a clone:
 python3 ~/agent-team/scripts/template_sync.py status --template ~/agent-team/template --project .
 python3 ~/agent-team/scripts/template_sync.py apply  --template ~/agent-team/template --project .
 ```
+
+---
+
+<!-- nav -->
+[← 8. Knowledge sources](08-knowledge-sources.md) · [Manual index](README.md) · [10. Reference →](10-reference.md)
+<!-- /nav -->
