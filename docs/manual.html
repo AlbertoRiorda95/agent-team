@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:afbe9d6a3613c2ea5ac3f066a181b9e7fc2db553471f088034c43c58ec35ab97">
+<meta name="manual-source" content="sha256:e1b16edcac1b4cd444dbd54732e32b352ebf31639676269b89e3c753ea70e156">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -2893,9 +2893,9 @@ the anonymizing is its judgment. What a program can check, a hook checks,
 <td><code>PreToolUse</code> hook in <code>.codex/hooks.json</code>. Codex's own web search runs on OpenAI's side and no hook sees it, so <code>.codex/config.toml</code> turns it off (<code>web_search = "disabled"</code>); declare a search MCP server named <code>web</code> to search with the check</td>
 </tr>
 <tr>
-<td>OpenCode</td>
-<td><code>websearch</code>, <code>webfetch</code>, the <code>web</code> MCP server's tools (<code>web_*</code>)</td>
-<td>the plugin <code>.opencode/plugins/anonymize-queries.js</code>, which runs the same script. It cannot see the session, so the first-query check does not apply</td>
+<td>OpenCode 1.x and 2.x</td>
+<td><code>websearch</code>, <code>webfetch</code>, the <code>web</code> MCP server's tools (<code>web_*</code>; in 2.x also the calls made from <code>execute</code>)</td>
+<td>the plugin <code>.opencode/plugins/anonymize-queries.js</code>, which runs the same script. It cannot see the session, so the first-query check does not apply. With a plugin in the project, OpenCode 1.x downloads its plugin library into <code>.opencode/</code> at the first start (ignored by git). A new major version of OpenCode may not load the plugin, and then nothing is checked: after one, try a search with a path and see it refused</td>
 </tr>
 </tbody>
 </table></div>

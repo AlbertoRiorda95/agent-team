@@ -27,6 +27,9 @@ jobs:
       - name: Tools the tests drive (Codex, OpenCode, GitLab schema, Conan)
         run: |
           npm install -g @openai/codex@0.166.0 opencode-ai@1.19.5
+          # OpenCode 2.x has the same command name: in a folder of its own
+          npm install --prefix "$HOME/opencode2" @opencode/cli@2.4.5
+          echo "OPENCODE2_BIN=$HOME/opencode2/node_modules/.bin/opencode" >> "$GITHUB_ENV"
           python3 -m venv "$HOME/venv"
           "$HOME/venv/bin/pip" install --quiet pyyaml==6.0.3 check-jsonschema==0.39.0 conan==2.34.0 conan-server==2.34.0
           echo "$HOME/venv/bin" >> "$GITHUB_PATH"

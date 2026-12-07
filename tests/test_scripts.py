@@ -659,21 +659,27 @@ class AnonymizeQueries(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("node"), "node not installed")
     def test_the_opencode_plugin(self):
+        """One default export for OpenCode 1.x (server) and 2.x (id, setup); the
+        real sessions are in test_sessions.py."""
         plugin = os.path.join(ROOT, "template/.opencode/plugins/anonymize-queries.js")
         script = """
-const { AnonymizeQueries } = await import(process.argv[1])
-const h = await AnonymizeQueries({ directory: process.argv[2], worktree: process.argv[2] })
-const out = []
-for (const [tool, args] of [["websearch", {query: "vite 5 hmr docker"}], ["websearch", {query: "error in /home/anna/x.ts"}],
-                            ["webfetch", {url: "http://10.0.0.5/admin"}], ["web_search", {query: "bob@example.com"}],
-                            ["read", {filePath: "/home/anna/x"}]]) {
-  try { await h["tool.execute.before"]({ tool }, { args }); out.push("pass") } catch (e) { out.push("block") }
+const plugin = (await import(process.argv[1])).default
+const one = (await plugin.server({}))["tool.execute.before"]
+let two
+await plugin.setup({ tool: { hook: async (name, fn) => { if (name === "execute.before") two = fn } } })
+const calls = [["websearch", {query: "vite 5 hmr docker"}], ["websearch", {query: "error in /home/anna/x.ts"}],
+               ["webfetch", {url: "http://10.0.0.5/admin"}], ["web_search", {query: "bob@example.com"}],
+               ["web.search", {query: "bob@example.com"}], ["read", {filePath: "/home/anna/x"}]]
+for (const run of [(tool, args) => one({ tool }, { args }), (tool, input) => two({ tool, input })]) {
+  const out = []
+  for (const [tool, args] of calls) {
+    try { await run(tool, args); out.push("pass") } catch (e) { out.push("block") }
+  }
+  console.log(plugin.id, out.join(" "))
 }
-console.log(out.join(" "))
 """
-        r = subprocess.run(["node", "--input-type=module", "-e", script, plugin, os.path.join(ROOT, "template")],
-                           capture_output=True, text=True)
-        self.assertEqual(r.stdout.strip(), "pass block block block pass", r.stderr)
+        r = subprocess.run(["node", "--input-type=module", "-e", script, plugin], capture_output=True, text=True)
+        self.assertEqual(r.stdout.splitlines(), ["anonymize-queries pass block block block block pass"] * 2, r.stderr)
 
 
 @unittest.skipUnless(HAS_YAML, "PyYAML not installed")

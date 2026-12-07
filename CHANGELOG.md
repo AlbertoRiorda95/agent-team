@@ -6,6 +6,20 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.7.4 - 2026-12-07
+
+### Template
+- `.opencode/plugins/anonymize-queries.js` works with OpenCode 2.x too. In
+  1.7.0 to 1.7.3 it did not load there, only a warning in the log, and web
+  searches and fetches left unchecked. One export now serves both: tried in
+  sessions of 1.19.5 and 2.4.5, also on the `web` MCP server.
+
+### Repository
+- The session tests run the plugin in OpenCode 1.x and 2.x; CI installs both.
+
+### Upgrade notes
+- With OpenCode 2.x, upgrade: until then the web check is not running.
+
 ## 1.7.3 - 2026-12-07
 
 ### Template

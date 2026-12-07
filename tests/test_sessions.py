@@ -445,5 +445,46 @@ class OpenCode(unittest.TestCase):
         s = self.session("writer", {"tool": "write", "input": {"filePath": "docs/software/guide.md", "content": "# G\n"}})
         self.assertTrue(os.path.exists(s.path("docs", "software", "guide.md")), s.results)
 
+OPENCODE2 = tool("OPENCODE2_BIN")          # @opencode/cli (2.x), installed beside 1.x
+
+
+class OpenCodeWebCheck(unittest.TestCase):
+    """The anonymize-queries plugin in real sessions of OpenCode 1.x and 2.x: a
+    plugin that does not load blocks nothing, and only a session shows it. The
+    allowed fetch reads the local model server, the refused one a private
+    address: nothing leaves the machine."""
+
+    def fetch(self, binary, v2, url):
+        s = Session(self, {"harnesses": ["opencode"], "ci": "github", "tracker": "github", "features": []})
+        cfg = os.path.join(s.tmp, "mock-provider.json")
+        put(cfg, json.dumps({"provider": {"mock": {
+            "npm": "@ai-sdk/openai-compatible", "name": "Mock",
+            "options": {"baseURL": s.server.url + "/v1", "apiKey": "mock"},
+            "models": {"mock-model": {"name": "Mock"}}}}}))
+        s.env.update(OPENCODE_CONFIG=cfg, PWD=s.dir)
+        step = {"tool": "webfetch", "input": {"url": url or s.server.url + "/page"}}
+        try:
+            r = s.run([binary, "run"] + (["--auto"] if v2 else []) + ["-m", "mock/mock-model", mockllm.script(step)],
+                      timeout=300)
+        finally:
+            if v2:                                   # 2.x leaves a background service running
+                s.run([binary, "service", "stop"], timeout=60)
+        results = s.server.tool_results()
+        self.assertTrue(results, (r.stdout + r.stderr)[-2000:])
+        return str(results[0])
+
+    def check(self, binary, v2):
+        self.assertIn("Blocked: this query would send an IP address", self.fetch(binary, v2, "http://10.0.0.5/x"))
+        self.assertNotIn("Blocked", self.fetch(binary, v2, None))
+
+    @unittest.skipUnless(OPENCODE, "opencode not installed")
+    def test_opencode_1(self):
+        self.check(OPENCODE, False)
+
+    @unittest.skipUnless(OPENCODE2, "OPENCODE2_BIN not set")
+    def test_opencode_2(self):
+        self.check(OPENCODE2, True)
+
+
 if __name__ == "__main__":
     unittest.main()

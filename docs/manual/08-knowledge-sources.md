@@ -196,7 +196,7 @@ the anonymizing is its judgment. What a program can check, a hook checks,
 |---|---|---|
 | Claude Code | `WebSearch`, `WebFetch` (the URL), the `web` MCP server's tools | `PreToolUse` hook in `.claude/settings.json`, also in CI |
 | Codex | the `web` MCP server's tools | `PreToolUse` hook in `.codex/hooks.json`. Codex's own web search runs on OpenAI's side and no hook sees it, so `.codex/config.toml` turns it off (`web_search = "disabled"`); declare a search MCP server named `web` to search with the check |
-| OpenCode | `websearch`, `webfetch`, the `web` MCP server's tools (`web_*`) | the plugin `.opencode/plugins/anonymize-queries.js`, which runs the same script. It cannot see the session, so the first-query check does not apply |
+| OpenCode 1.x and 2.x | `websearch`, `webfetch`, the `web` MCP server's tools (`web_*`; in 2.x also the calls made from `execute`) | the plugin `.opencode/plugins/anonymize-queries.js`, which runs the same script. It cannot see the session, so the first-query check does not apply. With a plugin in the project, OpenCode 1.x downloads its plugin library into `.opencode/` at the first start (ignored by git). A new major version of OpenCode may not load the plugin, and then nothing is checked: after one, try a search with a path and see it refused |
 
 What no hook judges: whether rewritten code still reveals the project's
 logic. That stays with the skill, and with the report, which lists the
