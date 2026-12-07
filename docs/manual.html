@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:e1bdaf40d24ba025feebb2f81fd19c8c07a9601993c41e8301e7ce991f8c3709">
+<meta name="manual-source" content="sha256:afbe9d6a3613c2ea5ac3f066a181b9e7fc2db553471f088034c43c58ec35ab97">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1120,7 +1120,12 @@ Gradle, Go workspaces) is used by the other packages of the repository from
 the workspace, never from the registry: the registry serves the team's other
 projects, and Dependabot proposes the new versions only to them. Dependabot
 reaches a private registry through the <code>registries:</code> entry of
-<code>.github/dependabot.yml</code> and the Dependabot secret <code>DEPENDABOT_REGISTRY_TOKEN</code>.</p>
+<code>.github/dependabot.yml</code> and the Dependabot secret <code>DEPENDABOT_REGISTRY_TOKEN</code>. For npm, a root
+<code>.npmrc</code> names the scope's registry (no token). Known limit, not confirmed
+elsewhere: with GitHub Packages as the registry, Dependabot has not proposed a
+new version of the library (it asks for the single version and GitHub Packages
+answers 405), so the consumer may need a pull request opened by the release
+itself, or Renovate.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1270,7 +1275,9 @@ not left behind:</p>
 <p><code>create-issues</code> shows the plan first and creates only on your yes. It adds no
 labels, so nothing starts on its own. Running it again creates only what is
 missing, so run it after every design session. With <code>--team</code>, each ready
-spec becomes one <a href="#c04-team-tasks">team task</a> instead of one issue per row.</p>
+spec becomes one <a href="#c04-team-tasks">team task</a> instead of one issue per row. A
+spec that already has per-row issues is skipped: <code>--team</code> is for specs with no
+issues yet.</p>
 <h3 id="c04-when-a-spec-changes-after-its-issues-exist">When a spec changes after its issues exist</h3>
 <p>Issues can be created before the design merge request is merged
 (<a href="#c04-the-workflow">The workflow</a>), so the spec can still change: a reviewer asks
