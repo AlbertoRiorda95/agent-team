@@ -232,7 +232,10 @@ class OpenCodePermissions(unittest.TestCase):
         home = tempfile.mkdtemp()
         env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=f"{home}/.config", XDG_DATA_HOME=f"{home}/.local/share",
                    XDG_CACHE_HOME=f"{home}/.cache", XDG_STATE_HOME=f"{home}/.local/state")
-        r = run([OPENCODE, "agent", "list"], env=env, cwd=TEMPLATE, timeout=180)
+        # on a copy: with a plugin in .opencode/, OpenCode installs node_modules beside it
+        project = os.path.join(home, "project")
+        shutil.copytree(TEMPLATE, project, symlinks=True)
+        r = run([OPENCODE, "agent", "list"], env=env, cwd=project, timeout=180)
         shutil.rmtree(home, ignore_errors=True)
         assert r.returncode == 0, r.stderr
         parts = re.split(r"^(\S+) \((\w+)\)\n", r.stdout, flags=re.M)

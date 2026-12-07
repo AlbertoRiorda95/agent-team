@@ -26,6 +26,8 @@ def links():
     files += glob.glob(os.path.join(ROOT, "template/**/*.md"), recursive=True, include_hidden=True)
     found = {}
     for f in files:
+        if "node_modules" in f:          # installed by a tool, not documentation of ours
+            continue
         with open(f) as fh:
             for n, line in enumerate(fh, 1):
                 for url in URL.findall(line):
