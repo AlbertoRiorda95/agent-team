@@ -16,6 +16,8 @@ features, the major for changes that break existing projects.
 
 ### Repository
 - The session tests run the plugin in OpenCode 1.x and 2.x; CI installs both.
+- README: a "Quick start" example from setup to dispatch, and the repository
+  layout lists the hooks, the workflows and the changelog.
 
 ### Upgrade notes
 - With OpenCode 2.x, upgrade: until then the web check is not running.

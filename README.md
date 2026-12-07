@@ -30,6 +30,68 @@ claude plugin install agent-team@agent-team
 Then, in your repository: `/agent-team:setup`. With Codex or OpenCode, see
 [Install](docs/manual/02-install.md#in-codex-or-opencode).
 
+## Quick start
+
+A first feature, from an empty repository to a merge request, in the local
+scenario (Claude Code). Lines starting with `>` are what you type; the rest is
+an example of what the agent answers, shortened and not literal. Each command
+shows its plan and asks before changing anything:
+
+```text
+> /agent-team:setup
+  Profile: Claude Code, GitHub, no tracker? Stack: TypeScript + Node?
+> yes, yes
+  (interview: commands, folders per role, models)
+  Branch chore/agent-team-setup: 42 files, 3 differ from yours - showing diffs...
+  Project design written in docs/design/project.md (roadmap: M0 Foundations, M1 Login).
+  Next: merge the setup branch, then /agent-team:design-studio <feature>.
+
+> /agent-team:design-studio login page
+  Round 1 of the questions:
+  Q1 - email and password only? Recommended: yes
+  Q2 - who can sign up: anyone, or invited users? Recommended: anyone
+  Q3 - session in a cookie or a token? Recommended: cookie
+> 1 yes, 2 yes, 3: cookie
+  ...
+  docs/design/login.md is ready: yes. Task breakdown: 1 backend, 2 frontend.
+  Committed on design/login, merge request "design: login" opened.
+
+> /agent-team:create-issues
+  create-issues (dry run):
+    create  Login · 1/2 · backend: Auth endpoints and sessions
+    create  Login · 2/2 · frontend: Login page          (needs 1/2)
+  Go on?
+> yes
+  Created #12, #13 in milestone M1.
+
+> /agent-team:split-issue 12
+  #12 touches one role and fits one merge request: no split needed.
+
+> /agent-team:dispatch
+  Would start (1): #12 backend
+  Waiting: #13 (needs #12)
+> yes
+  Started #12 on branch feat/12-auth-endpoints. Merge request opened when done.
+  (you review and merge; run dispatch again to start #13)
+
+> /agent-team:next
+  State: design ready, 2 issues (1 closed, 1 open), 0 running, 0 merge requests to review.
+  Next: /agent-team:dispatch
+```
+
+Where to go from here:
+
+- the steps above in detail: [Set up a project](docs/manual/03-set-up-a-project.md)
+  and [Run the project](docs/manual/04-run-the-project.md)
+- agents on your computer, in CI or in your orchestrator:
+  [local](docs/manual/05-scenario-local.md),
+  [remote repository](docs/manual/06-scenario-remote.md),
+  [custom orchestrator](docs/manual/07-scenario-custom.md)
+- docs, designs and tickets the agents read:
+  [Knowledge sources](docs/manual/08-knowledge-sources.md)
+- new plugin version or profile: [Change and upgrade](docs/manual/09-change-and-upgrade.md)
+- every command, file and setting: [Reference](docs/manual/10-reference.md)
+
 ## Manual
 
 The user manual is in [`docs/manual/`](docs/manual/README.md), and as a single
@@ -58,7 +120,7 @@ page in [`docs/manual.html`](docs/manual.html):
 | `/agent-team:upgrade` | a new plugin version, or a new profile, merged with your changes |
 | `/agent-team:next` | where the project stands and which command to run next; read-only |
 
-You can also just say what you want: Claude proposes `next`, `design-studio`,
+You can also just say what you want: the agent proposes `next`, `design-studio`,
 `create-issues`, `split-issue` or `dispatch` when one fits, and runs it only
 after you agree; each shows its plan and asks before changing anything.
 `setup` and `upgrade` change many files at once, so they run only when you
@@ -68,12 +130,16 @@ type them.
 
 ```
 .claude-plugin/     plugin manifest and marketplace (plugin "agent-team")
+.githooks/          git hooks for this repository
+.github/            CI workflows for this repository
 skills/             the seven skills above (also usable from Codex and OpenCode)
 scripts/            template_sync.py (install and upgrade), build_manual.py (the HTML manual)
 template/           the project template the plugin installs
 docs/manual/        the user manual, one Markdown file per chapter
 docs/manual.html    the same manual as one page, generated
-tests/              template install and upgrade, profiles, trackers, guardrails, registry
+tests/              template install and upgrade, profiles, trackers, guardrails, registry,
+                    CI scripts, sessions, tools
+CHANGELOG.md        release history
 ```
 
 ## Develop
