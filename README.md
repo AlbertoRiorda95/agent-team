@@ -1,7 +1,5 @@
 # Agent team
 
-[![Clones](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FAlbertoRiorda95%2Fagent-team%2Fbadges%2Fclones.json)](https://github.com/AlbertoRiorda95/agent-team)
-
 **Run your software project as the lead of a development team whose
 developers are AI agents.** You decide what to build in a design session,
 approve the plan, choose what starts, and merge. The team (designer,

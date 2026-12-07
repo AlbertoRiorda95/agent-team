@@ -66,8 +66,6 @@ jobs:
         run: python3 tests/test_ci_scripts.py
       - name: LiteLLM gateway (keys, budgets, OpenCode through it)
         run: python3 tests/test_litellm.py
-      - name: Clone badge (days counted once, the file Shields.io reads, the workflow's git steps)
-        run: python3 tests/test_clone_badge.py
       - name: External links of the documentation
         run: python3 tests/test_links.py
 

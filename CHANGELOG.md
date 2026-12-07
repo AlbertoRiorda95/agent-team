@@ -17,6 +17,10 @@ features, the major for changes that break existing projects.
   are not prefixed with `cd <dir> &&`, which CI refuses as a whole (`cd` is not
   among the allowed tools).
 
+### Repository
+- The clone badge is gone from the README, with its daily workflow
+  (`clone-badge.yml`), `scripts/clone_badge.py` and its test.
+
 ### Upgrade notes
 - None.
 
