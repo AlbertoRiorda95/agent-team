@@ -103,6 +103,49 @@ class CreateLabels(unittest.TestCase):
         step = job[job.index("actions/checkout"):]
         self.assertIn("persist-credentials: false", step[:step.index("- name:")])
 
+    def test_opencode_usage_in_ci_says_why_or_counts_the_runner(self):
+        """usage.py opencode: a session listed under another folder is counted on a CI runner (fresh, so it is
+        this job's), and when nothing is counted the summary says why instead of a bare 'No session found'."""
+        d = tempfile.mkdtemp()
+        sessions = json.dumps([{"id": "ses_1", "directory": "/elsewhere", "created": 1000, "updated": 5000}])
+        export = json.dumps({"messages": [{"info": {"providerID": "p", "modelID": "m"}, "parts": [
+            {"type": "step-finish", "tokens": {"input": 7, "output": 3, "cache": {"read": 2}}, "cost": 0.01}]}]})
+        fake = os.path.join(d, "bin", "opencode")
+        os.makedirs(os.path.dirname(fake))
+        with open(fake, "w") as f:
+            f.write(f"#!/bin/sh\n[ \"$1\" = export ] && echo 'Exporting...' && cat <<'E'\n{export}\nE\n"
+                    f"[ \"$1\" = session ] && cat \"$LISTED\"\nexit 0\n")
+        os.chmod(fake, 0o755)
+        listed = os.path.join(d, "listed.json")
+        script = os.path.join(TEMPLATE, "scripts", "usage.py")
+
+        def run(ci, sessions_json):
+            with open(listed, "w") as f:
+                f.write(sessions_json)
+            env = {k: v for k, v in os.environ.items() if k not in ("CI", "GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY")}
+            env.update(PATH=os.path.dirname(fake) + os.pathsep + env["PATH"], LISTED=listed, HOME=d)
+            if ci:
+                env["GITHUB_ACTIONS"] = "true"
+            out = os.path.join(d, "u.jsonl")
+            if os.path.exists(out):
+                os.remove(out)
+            r = subprocess.run([sys.executable, script, "opencode", "--json", out], capture_output=True, text=True,
+                               cwd=d, env=env)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            rows = []
+            if os.path.exists(out):
+                with open(out) as f:
+                    rows = [json.loads(x) for x in f]
+            return r.stdout, rows
+
+        text, rows = run(True, sessions)
+        self.assertEqual([(x["input"], x["output"], x["cost_usd"]) for x in rows], [(7, 3, 0.01)], text)
+        text, rows = run(False, sessions)
+        self.assertEqual(rows, [])
+        self.assertIn("sessions are in /elsewhere", text)
+        text, rows = run(True, "[]")
+        self.assertIn("listed no session", text)
+
     def test_full_profile(self):
         got = self.labels({"ci": "github", "tracker": "github",
                            "features": ["ci-agents", "dispatch", "split", "team-tasks"]})

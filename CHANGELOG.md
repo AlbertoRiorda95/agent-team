@@ -6,6 +6,20 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.7.2 - 2026-12-07
+
+### Template
+- `scripts/usage.py opencode` says why it found nothing (no session listed,
+  sessions under another folder, an export it cannot read) in the job
+  summary, instead of a bare "No session found"; on a CI runner it counts
+  every session listed, since the runner is fresh.
+- `AGENTS.md` > Rules for everyone: commands start in the repository root and
+  are not prefixed with `cd <dir> &&`, which CI refuses as a whole (`cd` is not
+  among the allowed tools).
+
+### Upgrade notes
+- None.
+
 ## 1.7.1 - 2026-12-06
 
 ### Template
