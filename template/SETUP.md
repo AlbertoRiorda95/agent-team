@@ -731,7 +731,8 @@ create something (labels) run only on the user's yes.
 | Protection of `main`, `ci-ok` the required check (with your own CI: its check, and `security-ok` when `security.yml` is kept), branches up to date before merging | `gh api repos/{owner}/{repo}/rules/branches/main` (rulesets) or `gh api repos/{owner}/{repo}/branches/main/protection` (classic): `ci-ok` among the required checks, strict policy on | `glab api projects/:id/protected_branches/main`: push and merge not open to everyone; "Pipelines must succeed" in the merge request settings |
 | With a team registry (D3): Dependabot's access to it, the `registries:` entry of `.github/dependabot.yml` and the Dependabot secret `DEPENDABOT_REGISTRY_TOKEN` (a read-only token) | `gh secret list --app dependabot`: the name is there | — |
 | Weekly security scan, and Dependabot security updates | in `ci.yml` already (`schedule`): nothing to create. Ask the user to turn on Settings > Code security > Dependabot alerts and security updates; check `gh api repos/{owner}/{repo}/vulnerability-alerts` (204: on) | a pipeline schedule on the default branch, weekly (Build > Pipeline schedules, for example `17 6 * * 1`): `glab schedule list` shows it, active |
-| The Claude GitHub app, the OpenCode app (if in the profile) | no API check: the first agent run shows it; say so | none |
+| The Claude GitHub app (if in the profile) | no API check: the first agent run shows it; say so | none |
+| With Codex or OpenCode: "Allow GitHub Actions to create and approve pull requests" (Settings > Actions > General), or the `AGENT_PR_TOKEN` secret | `gh api repos/{owner}/{repo}/actions/permissions/workflow`: `can_approve_pull_request_reviews` true, or `gh secret list` shows the secret | none |
 
 `ci-ok` can be required before it has ever run: GitHub accepts the name.
 The first pull request then shows whether it reports.

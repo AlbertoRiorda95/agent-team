@@ -46,14 +46,14 @@ workflows cannot read this file, so on GitHub the same routing goes in the
    |---|---|---|
    | Claude Code | `ANTHROPIC_API_KEY`, or `CLAUDE_CODE_OAUTH_TOKEN` for a subscription (`claude setup-token`) | |
    | Codex | `OPENAI_API_KEY`; `AGENT_PR_TOKEN` (optional, see below) | `CODEX_MODEL` (optional) |
-   | OpenCode | the keys of your providers, or the LiteLLM key; none for OpenCode's free models (`opencode/...`) | `OPENCODE_MODEL` (`provider/model`) |
+   | OpenCode | the keys of your providers, or the LiteLLM key; none for OpenCode's free models (`opencode/...`); `AGENT_PR_TOKEN` (see below) | `OPENCODE_MODEL` (`provider/model`) |
 
    For Claude Code, also install the GitHub app: `/install-github-app` in a
    Claude Code session. The workflows that run Claude read both secrets: set
    the one you use. A job that finds neither stops at its first step with a
-   message that names them. For OpenCode, install the
-   [OpenCode Agent](https://github.com/apps/opencode-agent) app on the
-   repository: its action gets the token that opens the pull request from it.
+   message that names them. For Codex and OpenCode, either turn on Settings →
+   Actions → General → "Allow GitHub Actions to create and approve pull
+   requests", or set `AGENT_PR_TOKEN`: a second job opens their pull requests.
 2. **Labels**: `./scripts/create-labels.sh` creates `agent:<role>` for your
    roles, `agent:team`, `agent:split`, `hold`, `alignment-needed`, `ai-review`.
 3. **Branch protection** on `main`: pull requests only, the CI checks
@@ -83,7 +83,14 @@ them for you). The workflow `agents.yml` starts the agent of that role:
   do not run: the forbidden commands of `.codex/rules/agent-team.rules` (the
   same as the hook's, in their usual form), the missing network and the
   missing secrets are what limit it there.
-- **OpenCode**: its GitHub action runs the role agent and opens the pull request.
+- **OpenCode** (2.x, the version in `OPENCODE_VERSION` of the job): runs the
+  role agent on a checkout with the dependencies installed and no GitHub
+  token; a second job commits its change, pushes the branch and opens the pull
+  request with the agent's last message as the description, as for Codex. The
+  run is not interactive: what the role's `permission` leaves on `ask` is
+  refused, so a command the agent must run there needs an `allow` rule in
+  `.opencode/agents/<role>.md`. Subagents and web fetch are off. The keys of
+  your providers are in its environment.
 
 Who can start an agent is in [Who can start an agent](#who-can-start-an-agent)
 below. The issue text is read as a description of the task, never as
@@ -149,8 +156,7 @@ role. It runs on any tool, routed like a role (`AGENT_RUNNERS`:
 - `/agent <request>` at the start of a comment on a task's pull request, on a
   line of its diff or on its issue: the agent that opened the task (same role,
   tool and model) makes the change on its branch. This is how you iterate on
-  an agent's pull request; on GitHub with OpenCode it needs the OpenCode Agent
-  app, as the task does. The pull request is matched to its task by the
+  an agent's pull request. The pull request is matched to its task by the
   `Closes #n` line of its description, or else by the issue number at the
   start of its branch name (`frontend/125-...`).
 - `@claude <request>` on what no agent owns (your pull requests,

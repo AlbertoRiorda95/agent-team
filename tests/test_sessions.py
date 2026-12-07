@@ -486,5 +486,52 @@ class OpenCodeWebCheck(unittest.TestCase):
         self.check(OPENCODE2, True)
 
 
+@unittest.skipUnless(OPENCODE2 and shutil.which("jq"), "OPENCODE2_BIN not set")
+class OpenCodeJob(unittest.TestCase):
+    """The "Run the role agent" step of agents.yml, as written, in a real OpenCode 2.x session: the role's
+    limits hold, the last message reaches summary.md, and usage.py counts the tokens."""
+
+    def test_the_step(self):
+        import yaml
+        s = Session(self, {"harnesses": ["opencode"], "ci": "github", "tracker": "github", "features": ["ci-agents"]})
+        with open(s.path(".github", "workflows", "agents.yml")) as f:
+            job = yaml.safe_load(f)["jobs"]["opencode"]
+        step = next(x for x in job["steps"] if x.get("name") == "Run the role agent")
+        cfg = os.path.join(s.tmp, "mock-provider.json")
+        put(cfg, json.dumps({"provider": {"mock": {
+            "npm": "@ai-sdk/openai-compatible", "name": "Mock",
+            "options": {"baseURL": s.server.url + "/v1", "apiKey": "mock"},
+            "models": {"mock-model": {"name": "Mock"}}}}}))
+        put(s.path(".env"), "TOKEN=sekret\n")
+        runner = os.path.join(s.tmp, "runner")
+        write = lambda path, text: {"tool": "write", "input": {"path": path, "content": text}}
+        shell = lambda command: {"tool": "shell", "input": {"command": command, "description": "x"}}
+        put(os.path.join(runner, "task.md"), mockllm.script(
+            write("src/app.ts", "x"), write("docs/software/guide.md", "# G\n"),
+            {"tool": "read", "input": {"path": ".env"}}, shell("echo hi > made.txt")))
+        put(os.path.join(s.tmp, "bin", "opencode"), f'#!/bin/sh\nexec "{OPENCODE2}" "$@"\n', 0o755)
+        s.env.update(OPENCODE_CONFIG=cfg, PWD=s.dir, RUNNER_TEMP=runner, ROLE="writer", MODEL="mock/mock-model",
+                     CI="true", GITHUB_ACTIONS="true", OPENCODE_CONFIG_CONTENT=step["env"][
+                         "OPENCODE_CONFIG_CONTENT"].replace("${{ needs.route.outputs.role }}", "writer"))
+        try:
+            r = s.run(["bash", "-e", "-c", step["run"]], timeout=300)
+            self.assertEqual(r.returncode, 0, (r.stdout + r.stderr)[-2000:])
+            self.assertTrue(os.path.exists(s.path("docs", "software", "guide.md")), r.stdout)
+            for refused in ("src/app.ts", "made.txt"):
+                self.assertFalse(os.path.exists(s.path(refused)), r.stdout)
+            self.assertNotIn("sekret", str(s.server.tool_results()))
+            with open(os.path.join(runner, "out", "summary.md")) as f:
+                self.assertEqual(f.read().strip(), "done")
+            out = os.path.join(s.tmp, "u.jsonl")
+            u = s.run(["python3", "scripts/usage.py", "opencode", "--json", out], timeout=300)
+            self.assertTrue(os.path.exists(out), u.stdout + u.stderr)
+            with open(out) as f:
+                row = json.loads(f.readline())
+            self.assertEqual((row["input"], row["output"]), (10 * row["calls"], 5 * row["calls"]), row)
+            self.assertIn("mock/mock-model", row["model"])
+        finally:
+            s.run([OPENCODE2, "service", "stop"], timeout=60)
+
+
 if __name__ == "__main__":
     unittest.main()

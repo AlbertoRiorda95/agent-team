@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:9853ab74564d234e559b7360265f55bf5c86e2bafda9bf9829fb18acfa67c54b">
+<meta name="manual-source" content="sha256:9c347f0f0e23c02476740d26ec07fc1a39318c0fa5327a7050d643d543ac7255">
 <meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
@@ -2135,7 +2135,7 @@ workflows cannot read this file, so on GitHub the same routing goes in the
 </tr>
 <tr>
 <td>OpenCode</td>
-<td>the keys of your providers, or the LiteLLM key; none for OpenCode's free models (<code>opencode/...</code>)</td>
+<td>the keys of your providers, or the LiteLLM key; none for OpenCode's free models (<code>opencode/...</code>); <code>AGENT_PR_TOKEN</code> (see below)</td>
 <td><code>OPENCODE_MODEL</code> (<code>provider/model</code>)</td>
 </tr>
 </tbody>
@@ -2143,9 +2143,9 @@ workflows cannot read this file, so on GitHub the same routing goes in the
 <p>For Claude Code, also install the GitHub app: <code>/install-github-app</code> in a
    Claude Code session. The workflows that run Claude read both secrets: set
    the one you use. A job that finds neither stops at its first step with a
-   message that names them. For OpenCode, install the
-   <a href="https://github.com/apps/opencode-agent">OpenCode Agent</a> app on the
-   repository: its action gets the token that opens the pull request from it.
+   message that names them. For Codex and OpenCode, either turn on Settings →
+   Actions → General → "Allow GitHub Actions to create and approve pull
+   requests", or set <code>AGENT_PR_TOKEN</code>: a second job opens their pull requests.
 2. <strong>Labels</strong>: <code>./scripts/create-labels.sh</code> creates <code>agent:&lt;role&gt;</code> for your
    roles, <code>agent:team</code>, <code>agent:split</code>, <code>hold</code>, <code>alignment-needed</code>, <code>ai-review</code>.
 3. <strong>Branch protection</strong> on <code>main</code>: pull requests only, the CI checks
@@ -2173,7 +2173,14 @@ them for you). The workflow <code>agents.yml</code> starts the agent of that rol
   do not run: the forbidden commands of <code>.codex/rules/agent-team.rules</code> (the
   same as the hook's, in their usual form), the missing network and the
   missing secrets are what limit it there.</li>
-<li><strong>OpenCode</strong>: its GitHub action runs the role agent and opens the pull request.</li>
+<li><strong>OpenCode</strong> (2.x, the version in <code>OPENCODE_VERSION</code> of the job): runs the
+  role agent on a checkout with the dependencies installed and no GitHub
+  token; a second job commits its change, pushes the branch and opens the pull
+  request with the agent's last message as the description, as for Codex. The
+  run is not interactive: what the role's <code>permission</code> leaves on <code>ask</code> is
+  refused, so a command the agent must run there needs an <code>allow</code> rule in
+  <code>.opencode/agents/&lt;role&gt;.md</code>. Subagents and web fetch are off. The keys of
+  your providers are in its environment.</li>
 </ul>
 <p>Who can start an agent is in <a href="#c06-who-can-start-an-agent">Who can start an agent</a>
 below. The issue text is read as a description of the task, never as
@@ -2240,8 +2247,7 @@ role. It runs on any tool, routed like a role (<code>AGENT_RUNNERS</code>:
 <li><code>/agent &lt;request&gt;</code> at the start of a comment on a task's pull request, on a
   line of its diff or on its issue: the agent that opened the task (same role,
   tool and model) makes the change on its branch. This is how you iterate on
-  an agent's pull request; on GitHub with OpenCode it needs the OpenCode Agent
-  app, as the task does. The pull request is matched to its task by the
+  an agent's pull request. The pull request is matched to its task by the
   <code>Closes #n</code> line of its description, or else by the issue number at the
   start of its branch name (<code>frontend/125-...</code>).</li>
 <li><code>@claude &lt;request&gt;</code> on what no agent owns (your pull requests,
@@ -3367,7 +3373,7 @@ it has <code>--to-issues</code>.</p>
 <tr>
 <td><code>AGENT_PR_TOKEN</code></td>
 <td>GitHub secret</td>
-<td>Codex pull requests that start the CI</td>
+<td>Codex and OpenCode pull requests that start the CI</td>
 </tr>
 <tr>
 <td><code>OPENCODE_MODEL</code>, provider keys</td>

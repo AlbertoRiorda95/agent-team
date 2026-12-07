@@ -6,6 +6,28 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.8.0 - 2026-12-07
+
+### Template
+- GitHub: the `opencode` job runs OpenCode 2.x (`OPENCODE_VERSION`, 2.4.5).
+  OpenCode 2.x has no `github` command, so its action is gone: `opencode run`
+  works on the checkout with no GitHub token, and a new `opencode-pr` job
+  commits the change and opens the pull request, as for Codex. Until now the
+  action's install script was running 1.x. What the role leaves on `ask` is
+  refused; subagents and web fetch are off.
+- `scripts/usage.py opencode` reads the sessions of 2.x (`session export`) and
+  still those of 1.x.
+- `dependabot.yml` no longer ignores `anomalyco/opencode`.
+- The GitLab job is unchanged (it installs `opencode-ai`, 1.x).
+
+### Upgrade notes
+- With OpenCode on GitHub: turn on "Allow GitHub Actions to create and approve
+  pull requests" (Settings > Actions > General) or set `AGENT_PR_TOKEN`
+  (without the token the CI does not start on those pull requests). The
+  OpenCode Agent app is no longer used: you can remove it.
+- A role that ran commands in CI needs them as `allow` in its
+  `.opencode/agents/<role>.md`.
+
 ## 1.7.4 - 2026-12-07
 
 ### Template

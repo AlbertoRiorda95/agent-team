@@ -111,7 +111,7 @@ Environment variables `AGENT_TEAM_TRACKER`, `AGENT_TEAM_STARTER` and
 | `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` | GitHub secret, GitLab variable | Claude Code jobs |
 | `OPENAI_API_KEY` | secret / variable | Codex jobs |
 | `CODEX_MODEL` | GitHub variable | Codex model (empty: Codex's default) |
-| `AGENT_PR_TOKEN` | GitHub secret | Codex pull requests that start the CI |
+| `AGENT_PR_TOKEN` | GitHub secret | Codex and OpenCode pull requests that start the CI |
 | `OPENCODE_MODEL`, provider keys | variable, secrets | OpenCode jobs |
 | `AGENT_RUNNERS`, `AGENT_DEFAULT_RUNNER` | GitHub variables | which tool runs which role |
 | `AGENT_ALLOWED_USERS` | GitHub variable, optional | the logins that may start agents, among those with write access ([6. Who can start an agent](06-scenario-remote.md#who-can-start-an-agent)) |

@@ -188,6 +188,65 @@ esac
                 self.assertEqual(r.returncode, 1 if silent else 0, r.stdout + r.stderr)
                 self.assertEqual(os.path.exists(record), silent)
 
+    @unittest.skipUnless(HAS_YAML, "needs PyYAML")
+    def test_the_opencode_pr_job(self):
+        """opencode-pr: the patch goes on a branch with a pull request that closes the issue; no change posts the
+        message; neither says so and fails; a pull request GitHub refuses is said on the issue."""
+        with open(os.path.join(TEMPLATE, ".github", "workflows", "agents.yml")) as f:
+            steps = yaml.safe_load(f)["jobs"]["opencode-pr"]["steps"]
+        script = next(x for x in steps if x.get("name") == "Open the pull request, or add to it")["run"]
+        env = dict(os.environ, **GIT_ENV)
+
+        def run(summary, change, refuse=False):
+            d = tempfile.mkdtemp()
+            repo, origin, out = (os.path.join(d, x) for x in ("repo", "origin.git", "out"))
+            os.makedirs(out)
+            git = lambda *a, cwd=repo: subprocess.run(["git", *a], cwd=cwd, env=env, check=True,
+                                                      capture_output=True, text=True).stdout
+            git("init", "-q", "--bare", "-b", "main", origin, cwd=d)
+            git("init", "-q", "-b", "main", repo, cwd=d)
+            with open(os.path.join(repo, "a.md"), "w") as f:
+                f.write("one\n")
+            git("add", "-A")
+            git("commit", "-q", "-m", "x")
+            git("remote", "add", "origin", origin)
+            patch = ""
+            if change:
+                with open(os.path.join(repo, "a.md"), "w") as f:
+                    f.write("two\n")
+                patch = git("diff", "--binary")
+                git("checkout", "-q", "a.md")
+            for name, text in (("change.patch", patch), ("summary.md", summary)):
+                with open(os.path.join(out, name), "w") as f:
+                    f.write(text)
+            record = os.path.join(d, "record")
+            with open(os.path.join(d, "gh"), "w") as f:
+                f.write('#!/bin/sh\necho "$*" >> "$RECORD"\n[ "$1 $2" = "pr create" ] && { [ -z "$REFUSE" ] || exit 1; '
+                        'echo https://example/pr/1; }\nexit 0\n')
+            os.chmod(os.path.join(d, "gh"), 0o755)
+            r = subprocess.run(["bash", "-e", "-c", script], cwd=repo, capture_output=True, text=True, env=dict(
+                env, PATH=d + os.pathsep + env["PATH"], RECORD=record, RUNNER_TEMP=d, ROLE="writer", ISSUE="5",
+                PR="", BRANCH="", GITHUB_RUN_ID="9", RUN="url", REFUSE="1" if refuse else ""))
+            with open(record) as f:
+                calls = f.read()
+            branches = git("branch", "--list", cwd=origin)
+            return r, calls, branches
+
+        r, calls, branches = run("## Summary\ndone\n", True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("agent/writer-5-9", branches)
+        self.assertIn("pr create --head agent/writer-5-9", calls)
+        r, calls, branches = run("Checked, nothing to change.\n", False)
+        self.assertEqual((r.returncode, branches), (0, ""), r.stderr)
+        self.assertIn("issue comment 5 --body-file", calls)
+        r, calls, _ = run("\n", False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("without a change or a message", calls)
+        r, calls, branches = run("done\n", True, refuse=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("could not be opened", calls)
+        self.assertIn("agent/writer-5-9", branches)
+
     def test_full_profile(self):
         got = self.labels({"ci": "github", "tracker": "github",
                            "features": ["ci-agents", "dispatch", "split", "team-tasks"]})
