@@ -6,6 +6,18 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.7.3 - 2026-12-07
+
+### Template
+- The Claude `designer` agent has `Bash` and `Edit`: assigned an issue in CI it
+  could not branch or open a pull request, and the run ended well with nothing.
+  Its role file says how a task is delivered.
+- The `claude` job of `agents.yml` has a "No result" step: a task that ends
+  with no pull request and no comment says so on the issue and fails.
+
+### Upgrade notes
+- None.
+
 ## 1.7.2 - 2026-12-07
 
 ### Template

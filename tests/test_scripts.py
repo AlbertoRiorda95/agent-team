@@ -146,6 +146,48 @@ class CreateLabels(unittest.TestCase):
         text, rows = run(True, "[]")
         self.assertIn("listed no session", text)
 
+    def test_every_claude_role_can_deliver_a_task(self):
+        """A role started in CI runs with the tools of its agent file: without Bash it cannot branch or open a
+        pull request, and the run ends well with nothing."""
+        folder = os.path.join(TEMPLATE, ".claude", "agents")
+        for name in sorted(os.listdir(folder)):
+            with self.subTest(agent=name), open(os.path.join(folder, name)) as f:
+                tools = {t.strip() for t in f.read().split("\ntools:", 1)[1].split("\n", 1)[0].split(",")}
+                self.assertIn("Bash", tools)
+                self.assertTrue(tools & {"Write", "Edit"})
+
+    @unittest.skipUnless(HAS_YAML and shutil.which("jq"), "needs PyYAML and jq")
+    def test_a_task_with_no_result_is_said_on_the_issue(self):
+        """The "No result" step of the claude job: no pull request and no new comment -> comment and fail."""
+        with open(os.path.join(TEMPLATE, ".github", "workflows", "agents.yml")) as f:
+            steps = yaml.safe_load(f)["jobs"]["claude"]["steps"]
+        script = next(s for s in steps if s.get("name") == "No result")["run"]
+        d = tempfile.mkdtemp()
+        with open(os.path.join(d, "gh"), "w") as f:
+            f.write('''#!/bin/bash
+jq_arg() { while [ $# -gt 0 ]; do [ "$1" = --jq ] && { echo "$2"; return; }; shift; done; }
+case "$1 $2" in
+  "api "*) echo 2026-01-02T00:00:00Z ;;
+  "pr list") echo "$PRS" | jq -r "$(jq_arg "$@")" ;;
+  "issue view") echo "$ISSUE_JSON" | jq -r "$(jq_arg "$@")" ;;
+  "issue comment") echo said >> "$RECORD" ;;
+esac
+''')
+        os.chmod(os.path.join(d, "gh"), 0o755)
+        record = os.path.join(d, "record")
+        closing = '[{"number": 9, "closingIssuesReferences": [{"number": 5}]}]'
+        new = '{"comments": [{"createdAt": "2026-01-02T00:01:00Z"}]}'
+        old = '{"comments": [{"createdAt": "2026-01-01T00:00:00Z"}]}'
+        for prs, issue, silent in (("[]", old, True), (closing, old, False), ("[]", new, False)):
+            with self.subTest(prs=prs, comments=issue):
+                if os.path.exists(record):
+                    os.remove(record)
+                env = dict(os.environ, PATH=d + os.pathsep + os.environ["PATH"], PRS=prs, ISSUE_JSON=issue,
+                           RECORD=record, ISSUE="5", GH_REPO="o/r", GITHUB_RUN_ID="1", RUN="url")
+                r = subprocess.run(["bash", "-e", "-c", script], capture_output=True, text=True, env=env, cwd=d)
+                self.assertEqual(r.returncode, 1 if silent else 0, r.stdout + r.stderr)
+                self.assertEqual(os.path.exists(record), silent)
+
     def test_full_profile(self):
         got = self.labels({"ci": "github", "tracker": "github",
                            "features": ["ci-agents", "dispatch", "split", "team-tasks"]})
