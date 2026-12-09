@@ -96,6 +96,17 @@ class Gateway(unittest.TestCase):
                                   text=True).stdout
             cls.tearDownClass()
             raise RuntimeError("LiteLLM did not start:\n" + logs)
+        # The scripted model runs on this host: if a firewall (ufw with its default
+        # input policy DROP) keeps the container from reaching it, the calls through
+        # the gateway cannot work. Say so instead of failing with a 500.
+        probe = ("import urllib.request, urllib.error\n"
+                 "try:\n"
+                 f"    urllib.request.urlopen('http://host.docker.internal:{cls.mock.port}/v1/models', timeout=5)\n"
+                 "except urllib.error.HTTPError:\n"
+                 "    pass\n")
+        r = subprocess.run(cls.compose + ["exec", "-T", "litellm", "python3", "-c", probe], cwd=cls.dir,
+                           capture_output=True, text=True)
+        cls.mock_reachable = r.returncode == 0
         cls.env = dict(os.environ, LITELLM_URL=URL, LITELLM_MASTER_KEY=MASTER)
         r = subprocess.run(["bash", "create-key.sh", "optimizer", "mock", "30"], cwd=cls.dir, capture_output=True,
                            text=True, env=cls.env)
@@ -108,7 +119,13 @@ class Gateway(unittest.TestCase):
         cls.mock.close()
         shutil.rmtree(cls.tmp, True)
 
+    def need_mock(self):
+        if not self.mock_reachable:
+            self.skipTest("the LiteLLM container cannot reach the scripted model on this host "
+                          "(firewall? with ufw: sudo ufw allow in on br+ to any)")
+
     def test_role_key_reaches_its_model(self):
+        self.need_mock()
         before = len(self.mock.requests)
         code, out = call("/v1/chat/completions", self.key, {"model": "mock", "messages": [{"role": "user", "content": "hi"}]})
         self.assertEqual(code, 200, out)
@@ -120,6 +137,7 @@ class Gateway(unittest.TestCase):
         self.assertIn(code, (401, 403))
 
     def test_key_spend(self):
+        self.need_mock()
         call("/v1/chat/completions", self.key, {"model": "mock", "messages": [{"role": "user", "content": "hi"}]})
         r = subprocess.run(["bash", "key-spend.sh", self.key], cwd=self.dir, capture_output=True, text=True, env=self.env)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -128,6 +146,7 @@ class Gateway(unittest.TestCase):
     @unittest.skipUnless(shutil.which(os.environ.get("OPENCODE_BIN") or "opencode"), "opencode not installed")
     def test_opencode_through_the_gateway(self):
         """opencode.json's litellm provider, its address and the role's key changed as chapter 7 says."""
+        self.need_mock()
         sys.path.insert(0, os.path.join(TEMPLATE, "scripts"))
         from agentteam import profile
         proj = os.path.join(self.tmp, "proj")
