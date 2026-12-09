@@ -6,6 +6,21 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.8.1 - 2026-12-09
+
+### Template
+- GitLab: the `opencode` job runs OpenCode 2.x (`OPENCODE_VERSION`, 2.4.5) with
+  the same rules as on GitHub: `ask` is refused, no subagents, no web fetch.
+  Its last message becomes the MR description, and the job fails if OpenCode
+  fails. The prompt asks for `## Dependencies`.
+- Codex is pinned: `CODEX_VERSION` (0.175.0) on GitHub, passed to the action as
+  `codex-version`, and on GitLab; the action is v1.15. The GitHub prompt now asks
+  for `## Dependencies`, as the other harnesses do.
+
+### Upgrade notes
+- `CODEX_VERSION` and `OPENCODE_VERSION` are updated by hand: Dependabot does
+  not see them.
+
 ## 1.8.0 - 2026-12-07
 
 ### Template
@@ -18,7 +33,7 @@ features, the major for changes that break existing projects.
 - `scripts/usage.py opencode` reads the sessions of 2.x (`session export`) and
   still those of 1.x.
 - `dependabot.yml` no longer ignores `anomalyco/opencode`.
-- The GitLab job is unchanged (it installs `opencode-ai`, 1.x).
+- The GitLab job follows in 1.8.1.
 
 ### Upgrade notes
 - With OpenCode on GitHub: turn on "Allow GitHub Actions to create and approve

@@ -26,7 +26,7 @@ jobs:
           claude plugin validate . --strict
       - name: Tools the tests drive (Codex, OpenCode, GitLab schema, Conan)
         run: |
-          npm install -g @openai/codex@0.166.0 opencode-ai@1.19.5
+          npm install -g @openai/codex@0.175.0 opencode-ai@1.19.5
           # OpenCode 2.x has the same command name: in a folder of its own
           npm install --prefix "$HOME/opencode2" @opencode/cli@2.4.5
           echo "OPENCODE2_BIN=$HOME/opencode2/node_modules/.bin/opencode" >> "$GITHUB_ENV"

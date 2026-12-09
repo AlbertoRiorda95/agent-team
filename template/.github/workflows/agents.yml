@@ -592,6 +592,8 @@ jobs:
       issues: read
       pull-requests: read
       packages: read     # the team's packages on GitHub Packages (ci/registry.sh)
+    env:
+      CODEX_VERSION: "0.175.0"   # CUSTOMIZE: update by hand, Dependabot does not see it
     outputs:
       summary: ${{ steps.codex.outputs.final-message }}
     steps:
@@ -638,8 +640,9 @@ jobs:
                change and opens the pull request, or adds it to your pull request. On a
                new pull request your final message becomes its description, with the
                sections of docs/agents/merge-requests.md: Summary, Evidence, Merge danger,
-               Not done, Reviewer checks, and "## Alignment impact" ("none" if none). On
-               your pull request it becomes a comment saying what you changed.
+               Not done, Reviewer checks, "## Alignment impact" and "## Dependencies"
+               ("none" if none). On your pull request it becomes a comment saying what
+               you changed.
             You are running unattended in CI: nobody will reply. Never stop to wait for
             approval. If you cannot do the task, change nothing and explain exactly why in
             your final message.
@@ -662,12 +665,13 @@ jobs:
               printf '%s\n' "${COMMENT#/agent}"
             fi
           } > "$RUNNER_TEMP/task.md"
-      - uses: openai/codex-action@bdf19a4a223ec2549a3e2274a0cf61556bc07675  # v1.13
+      - uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114  # v1.15
         id: codex
         with:
           openai-api-key: ${{ secrets.OPENAI_API_KEY }}
           prompt-file: ${{ runner.temp }}/task.md
           sandbox: workspace-write
+          codex-version: ${{ env.CODEX_VERSION }}
           # its sessions stay here, for the usage step
           codex-home: ${{ runner.temp }}/codex-home
           model: ${{ vars.CODEX_MODEL }}
