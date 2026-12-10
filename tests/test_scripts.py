@@ -299,6 +299,16 @@ class SpecSyncHook(unittest.TestCase):
 
 
 class Skills(unittest.TestCase):
+    def test_upgrade_shows_the_plan_before_it_applies(self):
+        """Even when only the manifest version changes: the plan, the user's yes, then the changes."""
+        with open(os.path.join(ROOT, "skills", "upgrade", "SKILL.md")) as f:
+            text = f.read()
+        plan, apply_ = text.index("## 3. Explain the plan"), text.index("## 4. Apply")
+        section = text[plan:apply_]
+        self.assertIn("wait for the yes before step 4", section)
+        self.assertIn("the only change is the version", section)
+        self.assertIn("apply, commit or push on your own", " ".join(section.split()))
+
     def test_install_skills_for_each_harness(self):
         p = Project(self, {"harnesses": ["claude", "codex", "opencode"], "ci": "none", "tracker": "local"})
         p.fake("npx")

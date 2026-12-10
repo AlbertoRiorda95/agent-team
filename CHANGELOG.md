@@ -6,6 +6,13 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.8.2 - 2026-12-10
+
+### Skills
+- `upgrade` always shows the plan and waits for the yes before it applies
+  anything, also when the only change is the version in `.agent-team/manifest.json`.
+  A run had committed and opened the pull request first.
+
 ## 1.8.1 - 2026-12-09
 
 ### Template

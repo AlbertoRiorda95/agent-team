@@ -63,7 +63,11 @@ Group the status for the user, in this order:
 
 Summarize, per file or group, what the template change is about (from the
 release notes and the diff), not just the file names. Ask for the user's yes;
-they can exclude files.
+they can exclude files. Always show the plan and wait for the yes before step 4,
+also when the only change is the version in `.agent-team/manifest.json` or
+nothing else changes: "no file changes, only the manifest records version X" is
+the plan, and the user may still want to read the upgrade notes first. Never
+apply, commit or push on your own.
 
 ## 4. Apply
 
@@ -91,7 +95,9 @@ they can exclude files.
 2. Checks: `bash -n` on changed `.sh` files, `python3 -m py_compile` on changed
    `.py` files, `actionlint` on `.github/workflows/` if installed, a YAML parse
    of changed `.yml` files.
-3. Show `git diff --stat`, then commit on the branch, including `.agent-team/`.
+3. Show `git diff --stat`, then commit on the branch, including `.agent-team/`
+   (the user said yes to the plan in step 3; pushing and the pull request wait
+   for the offer in point 4).
 4. Give the user the "Upgrade notes" that need their hands (labels, secrets,
    required checks, commands to run such as `create-issues.py --migrate`) as a
    checklist, and offer to push and open a pull request, described with the
