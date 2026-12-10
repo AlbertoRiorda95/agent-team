@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:9c347f0f0e23c02476740d26ec07fc1a39318c0fa5327a7050d643d543ac7255">
+<meta name="manual-source" content="sha256:43bc7759060510fb79e2044fba62a5bcb0c498a042c571e13ed260af4510237e">
 <meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1665,7 +1665,12 @@ label.</p>
   the entry, then: if the specs must change, run a design studio revision
   (<code>/agent-team:design-studio &lt;feature&gt;</code>), and <code>create-issues</code> makes the
   follow-up rows into tasks; if they need not, write the follow-up issues by
-  hand, one per affected role, naming the spec and the entry.</li>
+  hand, one per affected role, naming the spec and the entry.
+  The entry is closed by the task that does its last follow-up action: each
+  task ticks its box in the entry, and the one that ticks the last sets
+  <code>status: resolved</code> with a line of Resolution (designer does it when nothing
+  needs adapting). <code>scripts/dispatch.py</code> lists the entries whose boxes are all
+  ticked and that are still open.</li>
 </ul>
 <p>Breaking contract changes are planned as expand-contract: add the new form,
 move the callers, remove the old form last, with <code>main</code> green at every step.</p>
@@ -3474,7 +3479,7 @@ it has <code>--to-issues</code>.</p>
 </tr>
 <tr>
 <td>Hooks</td>
-<td><code>.claude/settings.json</code> → <code>scripts/hooks/</code> (the roles' own: <code>role-hooks.sh</code>)</td>
+<td><code>.claude/settings.json</code> → <code>scripts/hooks/</code> (the roles' own: <code>role-hooks.sh</code>; frontend, backend, devops and designer cannot Write or Edit in another role's folders, the ones in <code>AGENTS.md</code>: <code>role-writes.sh</code>; what a command does to a file is for the review)</td>
 <td><code>.codex/hooks.json</code> → <code>scripts/hooks/</code>, once you trust them</td>
 <td><code>.opencode/plugins/</code> (only the check of web queries)</td>
 </tr>

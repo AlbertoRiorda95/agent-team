@@ -570,6 +570,27 @@ class Units(unittest.TestCase):
         design[0].open = False
         self.assertEqual(d.plan(issues, core.Tracker({}), 1, 3)[0], "milestone M6 · x")
 
+    def test_dispatch_lists_alignment_entries_that_are_done(self):
+        d = script("dispatch.py")
+        entry = lambda status, boxes: ("---\nstatus: %s\n---\n\n## What changed\nx\n\n## Follow-up actions\n%s\n\n"  # noqa: E731
+                                       "## Resolution\n" % (status, "\n".join(boxes)))
+        files = {"2026-12-01-1.md": entry("open", ["- [x] frontend: a", "- [X] devops: b"]),     # all done: listed
+                 "2026-12-01-2.md": entry("open", ["- [x] frontend: a", "- [ ] devops: b"]),     # one left
+                 "2026-12-01-3.md": entry("resolved", ["- [x] frontend: a"]),                    # already resolved
+                 "2026-12-01-4.md": entry("open", []),                                           # no actions written yet
+                 "_template.md": entry("open", ["- [x] a"])}
+        with tempfile.TemporaryDirectory() as t:
+            os.makedirs(os.path.join(t, "docs", "alignment"))
+            for n, text in files.items():
+                with open(os.path.join(t, "docs", "alignment", n), "w") as f:
+                    f.write(text)
+            cwd = os.getcwd()
+            os.chdir(t)
+            try:
+                self.assertEqual(d.done_alignment(None), ["2026-12-01-1.md"])
+            finally:
+                os.chdir(cwd)
+
     def test_dispatch_requests_take_no_slot(self):
         d = script("dispatch.py")
         mk = lambda n, labels=(), role="backend": core.Issue(  # noqa: E731

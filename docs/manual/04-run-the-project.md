@@ -689,6 +689,11 @@ label.
   (`/agent-team:design-studio <feature>`), and `create-issues` makes the
   follow-up rows into tasks; if they need not, write the follow-up issues by
   hand, one per affected role, naming the spec and the entry.
+  The entry is closed by the task that does its last follow-up action: each
+  task ticks its box in the entry, and the one that ticks the last sets
+  `status: resolved` with a line of Resolution (designer does it when nothing
+  needs adapting). `scripts/dispatch.py` lists the entries whose boxes are all
+  ticked and that are still open.
 
 Breaking contract changes are planned as expand-contract: add the new form,
 move the callers, remove the old form last, with `main` green at every step.

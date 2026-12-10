@@ -229,6 +229,16 @@ class Claude(unittest.TestCase):
         text = open(out).read()
         self.assertIn("Permission denied (2)", text)
         self.assertIn("`Bash: mkdir -p a ls`", text)
+        # the hooks' own note of which rule refused what, when the job sets AGENT_HOOK_LOG
+        log = os.path.join(d, "hooks.log")
+        put(log, "role-writes.sh: ci/registry.sh: belongs to the devops role (AGENTS.md), not to backend\n")
+        r = subprocess.run(["python3", os.path.join(ROOT, "template", "scripts", "usage.py"), "claude-result", res,
+                            "--summary", out], capture_output=True, text=True, env=dict(os.environ, AGENT_HOOK_LOG=log))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        text = open(out).read()
+        self.assertIn("Refused by a hook (1)", text)
+        self.assertIn("role-writes.sh: ci/registry.sh: belongs to the devops role", text)
+        self.assertIn("is denied in `.claude/settings.json`", text)
 
     def test_team_task_is_one_session(self):
         """agent:team in CI (claude -p --agent team): no subagents, every role's checks, the common limits."""

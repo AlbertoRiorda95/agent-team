@@ -6,6 +6,33 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.9.0 - 2026-12-10
+
+### Template
+- Roles keep to their folders (Claude Code). `scripts/hooks/role-writes.sh`
+  stops frontend, backend, devops and designer from writing, with Write or
+  Edit, in a folder that `AGENTS.md` ("How work is delegated") gives to another
+  role: the longest path that matches the file decides its owner; a file named
+  there (`services/*/Dockerfile`) beats its folder; a file nobody owns, the
+  dependency manifests and lock files, the role's memory, `.agent-tmp/` and
+  `docs/alignment/` stay open. Until now only writer and security were checked.
+  What a command does to a file is still for the pull request review.
+- Alignment entries get closed in CI. `docs/agents/alignment.md` and `AGENTS.md`
+  say that the task doing the last follow-up action ticks its box and sets
+  `status: resolved`; designer resolves an entry with nothing to adapt;
+  `scripts/dispatch.py` lists the open entries whose boxes are all ticked.
+- The hooks note which rule refused a call (`scripts/hooks/_note.sh`,
+  `AGENT_HOOK_LOG` in the `claude` job), and the Usage step prints it under
+  "Permission denied", with the other possible cause (`--allowedTools`).
+
+### Upgrade notes
+- If `AGENTS.md` gives a folder to the wrong role, or leaves out files a role
+  must write (a config file at the root), its tasks are now blocked there: fix
+  the lines "- `path/` → role" of `AGENTS.md`. The block message names the file
+  and its owner.
+- Open entries in `docs/alignment/` whose work is done: set `status: resolved`
+  (`python3 scripts/dispatch.py` lists them).
+
 ## 1.8.2 - 2026-12-10
 
 ### Skills

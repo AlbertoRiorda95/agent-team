@@ -133,7 +133,7 @@ Environment variables `AGENT_TEAM_TRACKER`, `AGENT_TEAM_STARTER` and
 | Roles | `.claude/agents/*.md` | `.codex/agents/*.toml` | `.opencode/agents/*.md` |
 | Skills | `.claude/skills/` | `.agents/skills/` | `.claude/skills/` or `.agents/skills/` |
 | Forbidden commands | `.claude/settings.json` | `.codex/rules/agent-team.rules` | `permission` in `opencode.json` and agents |
-| Hooks | `.claude/settings.json` → `scripts/hooks/` (the roles' own: `role-hooks.sh`) | `.codex/hooks.json` → `scripts/hooks/`, once you trust them | `.opencode/plugins/` (only the check of web queries) |
+| Hooks | `.claude/settings.json` → `scripts/hooks/` (the roles' own: `role-hooks.sh`; frontend, backend, devops and designer cannot Write or Edit in another role's folders, the ones in `AGENTS.md`: `role-writes.sh`; what a command does to a file is for the review) | `.codex/hooks.json` → `scripts/hooks/`, once you trust them | `.opencode/plugins/` (only the check of web queries) |
 | Web search | `WebSearch`, `WebFetch`, checked by `web-query.sh` | its own search off (`web_search` in `.codex/config.toml`: no hook sees it); a `web` MCP server, checked | `websearch`, `webfetch`, checked by the plugin |
 | Settings | `.claude/settings.json` | `.codex/config.toml` | `opencode.json` |
 

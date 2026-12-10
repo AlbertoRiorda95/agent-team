@@ -163,6 +163,53 @@ class Hooks(unittest.TestCase):
             shutil.copy(os.path.join(HOOKS, "role-hooks.sh"), d)
             self.assertEqual(call("pre", "writer", "Write", code, d), 0)
 
+    def test_role_writes(self):
+        """A role does not write in another role's folders; the file named in AGENTS.md beats its folder."""
+        agents = ("## How work is delegated\n"
+                  "- `services/web/`, `services/ui/` except their `server/` folders, `e2e/` \u2192 frontend\n"
+                  "- `services/api/`, `services/web/server/`, `proto/` \u2192 backend\n"
+                  "- `.github/workflows/`, `ci/`, `services/*/Dockerfile`, `package.json` scripts \u2192 devops\n"
+                  "- `docs/design/` \u2192 designer\n- Optimizing code that already works \u2192 optimizer\n")
+        with tempfile.TemporaryDirectory() as d:
+            put(os.path.join(d, "AGENTS.md"), agents)
+            def call(role, f):
+                return run(["bash", os.path.join(HOOKS, "role-writes.sh"), role], json.dumps({"tool_input": {"file_path": f}}),
+                           dict(os.environ, CLAUDE_PROJECT_DIR=d)).returncode
+            cases = [("backend", "ci/registry.sh", 2), ("backend", "%s/ci/registry.sh" % d, 2), ("frontend", "proto/a.proto", 2),
+                     ("backend", "services/web/src/App.vue", 2), ("backend", "services/web/server/app.ts", 0),
+                     ("frontend", "services/web/server/app.ts", 2), ("frontend", "services/web/src/App.vue", 0),
+                     ("devops", "services/api/Dockerfile", 0), ("devops", "services/api/Dockerfile.dockerignore", 0),
+                     ("backend", "services/api/Dockerfile", 2), ("devops", "services/api/main.py", 2),
+                     ("devops", ".github/workflows/ci.yml", 0), ("designer", "docs/design/x.md", 0),
+                     ("designer", "services/api/x.py", 2), ("backend", "docs/design/x.md", 2),
+                     # nobody owns it, dependency manifests, memory, drafts, alignment entries, files outside the project
+                     ("backend", "README.md", 0), ("backend", "services/web/package.json", 0),
+                     ("backend", "services/web/package-lock.json", 0), ("frontend", "package.json", 0),
+                     ("backend", ".claude/agent-memory/backend/a.md", 0), ("devops", ".agent-tmp/body.md", 0),
+                     ("backend", "docs/alignment/2026-12-01-4.md", 0), ("backend", "/tmp/x.txt", 0)]
+            for role, f, rc in cases:
+                with self.subTest(role=role, file=f):
+                    self.assertEqual(call(role, f), rc)
+            # the same through role-hooks.sh: its own agent only, and only for the roles that have folders
+            def via(agent, f):
+                data = {"agent_type": agent, "tool_name": "Write", "tool_input": {"file_path": f}} if agent else \
+                    {"tool_name": "Write", "tool_input": {"file_path": f}}
+                return run(["bash", os.path.join(HOOKS, "role-hooks.sh"), "pre"], json.dumps(data),
+                           dict(os.environ, CLAUDE_PROJECT_DIR=d)).returncode
+            log = os.path.join(d, "blocks.log")                 # the refusal leaves its rule for the usage report
+            call_env = dict(os.environ, CLAUDE_PROJECT_DIR=d, AGENT_HOOK_LOG=log)
+            data = {"agent_type": "backend", "tool_name": "Write", "tool_input": {"file_path": "ci/registry.sh"}}
+            self.assertEqual(run(["bash", os.path.join(HOOKS, "role-hooks.sh"), "pre"], json.dumps(data), call_env).returncode, 2)
+            with open(log) as f:
+                self.assertIn("role-writes.sh: ci/registry.sh: belongs to the devops role", f.read())
+            self.assertEqual(hook("block-infra-commands.sh", {"command": "npm publish"}, {"AGENT_HOOK_LOG": log}), 2)
+            with open(log) as f:
+                self.assertIn("block-infra-commands.sh: npm publish:", f.read())
+            self.assertEqual(via("backend", "ci/registry.sh"), 2)
+            self.assertEqual(via(None, "ci/registry.sh"), 0)
+            self.assertEqual(via("optimizer", "ci/registry.sh"), 0)
+            self.assertEqual(via("team", "ci/registry.sh"), 0)
+
     def test_never_fail_open_without_jq(self):
         with tempfile.TemporaryDirectory() as d:          # every command of the system but jq
             for p in ("/usr/bin", "/bin"):
@@ -173,7 +220,8 @@ class Hooks(unittest.TestCase):
             for name, tool_input in (("block-infra-commands.sh", {"command": "npm publish"}),
                                      ("security-scope.sh", {"command": "curl https://evil.example.com"}),
                                      ("security-writes.sh", {"file_path": "src/a.ts"}),
-                                     ("writer-writes.sh", {"file_path": "src/a.ts"})):
+                                     ("writer-writes.sh", {"file_path": "src/a.ts"}),
+                                     ("role-writes.sh", {"file_path": "src/a.ts"})):
                 with self.subTest(hook=name):
                     self.assertEqual(hook(name, tool_input, env), 2)
 
