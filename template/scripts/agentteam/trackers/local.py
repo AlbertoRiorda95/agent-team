@@ -21,6 +21,7 @@ Milestones are in docs/tasks/_milestones.json. Edit the files by hand as you lik
 """
 import json
 import os
+import pathlib
 import re
 import subprocess
 
@@ -48,7 +49,7 @@ class Adapter(core.Tracker):
                       if f.endswith(".md") and re.match(r"\d+-", f))
 
     def _read(self, path):
-        text = open(path, encoding="utf-8").read()
+        text = pathlib.Path(path).read_text(encoding="utf-8")
         m = re.match(r"---\n(.*?)\n---\n?(.*)", text, re.S)
         if not m:
             raise core.TrackerError(f"{path}: missing front matter")
@@ -105,7 +106,7 @@ class Adapter(core.Tracker):
     def milestones(self):
         if not os.path.exists(self._ms_file()):
             return {}
-        rows = json.load(open(self._ms_file(), encoding="utf-8"))
+        rows = json.loads(pathlib.Path(self._ms_file()).read_text(encoding="utf-8"))
         return {core.code(m["title"]): (m["title"], m["title"]) for m in rows}
 
     def children(self, parent):
@@ -127,7 +128,7 @@ class Adapter(core.Tracker):
 
     # ---- write
     def create_milestone(self, title, description):
-        rows = json.load(open(self._ms_file(), encoding="utf-8")) if os.path.exists(self._ms_file()) else []
+        rows = json.loads(pathlib.Path(self._ms_file()).read_text(encoding="utf-8")) if os.path.exists(self._ms_file()) else []
         rows.append({"title": title, "description": description})
         os.makedirs(self.dir, exist_ok=True)
         with open(self._ms_file(), "w", encoding="utf-8") as f:

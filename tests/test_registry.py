@@ -49,8 +49,10 @@ class Project:
         self.dir = tempfile.mkdtemp()
         test.addCleanup(shutil.rmtree, self.dir, True)
         self.home = os.path.join(self.dir, "home")
+        self.tmp = os.path.join(self.dir, "tmp")             # the script's temporary files: empty when it ends
         os.makedirs(os.path.join(self.dir, "ci"))
         os.makedirs(self.home)
+        os.makedirs(self.tmp)
         shutil.copy(os.path.join(TEMPLATE, "ci", "registry.sh"), os.path.join(self.dir, "ci"))
         env = read(os.path.join(TEMPLATE, "ci", "registry.env"))
         for k, v in settings.items():
@@ -60,7 +62,8 @@ class Project:
         self.env = {k: v for k, v in os.environ.items() if k not in CI_VARS}
         self.env.update(HOME=self.home, XDG_CONFIG_HOME=os.path.join(self.home, ".config"),
                         MAVEN_OPTS=f"-Duser.home={self.home}", GRADLE_USER_HOME=os.path.join(self.home, ".gradle"),
-                        CONAN_HOME=os.path.join(self.home, ".conan2"))
+                        GRADLE_OPTS="-Dorg.gradle.daemon=false",   # no daemon left writing in a removed HOME
+                        CONAN_HOME=os.path.join(self.home, ".conan2"), TMPDIR=self.tmp)
 
     def path(self, *p):
         return os.path.join(self.dir, *p)
@@ -192,6 +195,7 @@ class Offline(unittest.TestCase):
         put(p.path("src", "team_lib", "__init__.py"), "VERSION = '1.2.0'\n")
         rc, out = p.run("local")
         self.assertEqual(rc, 0, out[-2000:])
+        self.assertEqual(os.listdir(p.tmp), [], "the build venv is left behind")
         pkgs = os.path.join(p.home, "pkgs")
         self.assertEqual(sorted(os.listdir(pkgs)), ["team_lib-1.2.0-py3-none-any.whl", "team_lib-1.2.0.tar.gz"])
         # another project installs it from the directory, without an index (chapter 5)
@@ -413,6 +417,7 @@ class Live(unittest.TestCase):
         put(p.path("src", "team_lib", "__init__.py"), "")
         rc, out = p.run("publish", REGISTRY_PUBLISH_TOKEN="w")
         self.assertEqual(rc, 0, out)
+        self.assertEqual(os.listdir(p.tmp), [], "the build venv or dist is left behind")
         self.assertEqual(p.run("login", REGISTRY_TOKEN="r")[0], 0)
         r = subprocess.run(["python3", "-m", "pip", "download", "--no-deps", "-d", p.path("dl"), "team-lib==1.2.0"],
                            capture_output=True, text=True, env=p.env)

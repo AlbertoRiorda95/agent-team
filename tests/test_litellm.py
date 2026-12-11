@@ -2,7 +2,10 @@
 """The LiteLLM gateway of infra/litellm/ as chapter 7 runs it on a PC
 (docker-compose.yml + docker-compose.local.yml, LiteLLM and Postgres), with
 one more model that points to the scripted model (tests/mockllm.py) instead
-of a provider: create-key.sh makes a role's key, a call with that key goes
+of a provider. The scripted model runs in a container of the same compose
+project, so the gateway reaches it on Docker's network and never through the
+host (a firewall such as ufw would drop that); the test reads its requests at
+/_requests: create-key.sh makes a role's key, a call with that key goes
 through, a model outside the key is refused, key-spend.sh reads the spend,
 and OpenCode's litellm provider (opencode.json) reaches the gateway.
 
@@ -11,6 +14,7 @@ Run: python3 tests/test_litellm.py
 """
 import json
 import os
+import pathlib
 import re
 import shutil
 import socket
@@ -44,6 +48,18 @@ def port_free(port):
 LIVE = os.environ.get("LITELLM_LIVE", "1") != "0" and docker_ok() and port_free(4000)
 
 
+class RemoteMock:
+    """The scripted model in its container: its requests, read over HTTP."""
+
+    def __init__(self, url):
+        self.url = url
+
+    @property
+    def requests(self):
+        with urllib.request.urlopen(self.url + "/_requests", timeout=10) as r:
+            return json.loads(r.read())
+
+
 def call(path, key, body=None):
     req = urllib.request.Request(URL + path, data=json.dumps(body).encode() if body is not None else None,
                                  headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
@@ -51,6 +67,7 @@ def call(path, key, body=None):
         with urllib.request.urlopen(req, timeout=120) as r:
             return r.status, json.loads(r.read() or b"{}")
     except urllib.error.HTTPError as e:
+        e.close()
         return e.code, {}
 
 
@@ -58,27 +75,36 @@ def call(path, key, body=None):
 class Gateway(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.mock = mockllm.Server(host="0.0.0.0")
         cls.tmp = tempfile.mkdtemp()
         cls.dir = os.path.join(cls.tmp, "litellm")
         shutil.copytree(os.path.join(TEMPLATE, "infra", "litellm"), cls.dir)
+        shutil.copy(mockllm.__file__, os.path.join(cls.dir, "mockllm.py"))
         with open(os.path.join(cls.dir, "litellm-config.yaml"), "a") as f:
-            f.write(f"""  - model_name: mock
+            f.write("""  - model_name: mock
     litellm_params:
       model: openai/mock-model
-      api_base: http://host.docker.internal:{cls.mock.port}/v1
+      api_base: http://mock:8000/v1
       api_key: mock
 """)
-        env = open(os.path.join(cls.dir, ".env.example")).read()
+        env = pathlib.Path(os.path.join(cls.dir, ".env.example")).read_text(encoding="utf-8")
         env = env.replace("PG_PASSWORD=", "PG_PASSWORD=pg-test").replace("LITELLM_MASTER_KEY=", f"LITELLM_MASTER_KEY={MASTER}")
         with open(os.path.join(cls.dir, ".env"), "w") as f:
             f.write(env)
-        # the image of the test; the host, for the scripted model
+        # the image of the test, and the scripted model next to it (the same image has python3);
+        # its port is published on 127.0.0.1 only, for the test to read the requests
         with open(os.path.join(cls.dir, "docker-compose.test.yml"), "w") as f:
-            f.write(f'services:\n  litellm:\n    image: {IMAGE}\n    extra_hosts: ["host.docker.internal:host-gateway"]\n')
+            f.write(f"""services:
+  litellm:
+    image: {IMAGE}
+  mock:
+    image: {IMAGE}
+    entrypoint: ["python3", "/mock/mockllm.py", "8000"]
+    volumes: ["./mockllm.py:/mock/mockllm.py:ro"]
+    ports: ["127.0.0.1::8000"]
+""")
         cls.compose = ["docker", "compose", "-p", f"agentteam-litellm-{os.getpid()}", "-f", "docker-compose.yml",
                        "-f", "docker-compose.local.yml", "-f", "docker-compose.test.yml"]
-        r = subprocess.run(cls.compose + ["up", "-d", "litellm", "db"], cwd=cls.dir, capture_output=True, text=True,
+        r = subprocess.run(cls.compose + ["up", "-d", "litellm", "db", "mock"], cwd=cls.dir, capture_output=True, text=True,
                            timeout=900)
         if r.returncode != 0:
             cls.tearDownClass()
@@ -96,17 +122,9 @@ class Gateway(unittest.TestCase):
                                   text=True).stdout
             cls.tearDownClass()
             raise RuntimeError("LiteLLM did not start:\n" + logs)
-        # The scripted model runs on this host: if a firewall (ufw with its default
-        # input policy DROP) keeps the container from reaching it, the calls through
-        # the gateway cannot work. Say so instead of failing with a 500.
-        probe = ("import urllib.request, urllib.error\n"
-                 "try:\n"
-                 f"    urllib.request.urlopen('http://host.docker.internal:{cls.mock.port}/v1/models', timeout=5)\n"
-                 "except urllib.error.HTTPError:\n"
-                 "    pass\n")
-        r = subprocess.run(cls.compose + ["exec", "-T", "litellm", "python3", "-c", probe], cwd=cls.dir,
-                           capture_output=True, text=True)
-        cls.mock_reachable = r.returncode == 0
+        r = subprocess.run(cls.compose + ["port", "mock", "8000"], cwd=cls.dir, capture_output=True, text=True)
+        cls.mock = RemoteMock("http://127.0.0.1:" + r.stdout.strip().rsplit(":", 1)[-1])
+        cls.mock.requests                                 # up and answering
         cls.env = dict(os.environ, LITELLM_URL=URL, LITELLM_MASTER_KEY=MASTER)
         r = subprocess.run(["bash", "create-key.sh", "optimizer", "mock", "30"], cwd=cls.dir, capture_output=True,
                            text=True, env=cls.env)
@@ -116,16 +134,9 @@ class Gateway(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         subprocess.run(cls.compose + ["down", "-v"], cwd=cls.dir, capture_output=True)
-        cls.mock.close()
         shutil.rmtree(cls.tmp, True)
 
-    def need_mock(self):
-        if not self.mock_reachable:
-            self.skipTest("the LiteLLM container cannot reach the scripted model on this host "
-                          "(firewall? with ufw: sudo ufw allow in on br+ to any)")
-
     def test_role_key_reaches_its_model(self):
-        self.need_mock()
         before = len(self.mock.requests)
         code, out = call("/v1/chat/completions", self.key, {"model": "mock", "messages": [{"role": "user", "content": "hi"}]})
         self.assertEqual(code, 200, out)
@@ -137,7 +148,6 @@ class Gateway(unittest.TestCase):
         self.assertIn(code, (401, 403))
 
     def test_key_spend(self):
-        self.need_mock()
         call("/v1/chat/completions", self.key, {"model": "mock", "messages": [{"role": "user", "content": "hi"}]})
         r = subprocess.run(["bash", "key-spend.sh", self.key], cwd=self.dir, capture_output=True, text=True, env=self.env)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -146,7 +156,6 @@ class Gateway(unittest.TestCase):
     @unittest.skipUnless(shutil.which(os.environ.get("OPENCODE_BIN") or "opencode"), "opencode not installed")
     def test_opencode_through_the_gateway(self):
         """opencode.json's litellm provider, its address and the role's key changed as chapter 7 says."""
-        self.need_mock()
         sys.path.insert(0, os.path.join(TEMPLATE, "scripts"))
         from agentteam import profile
         proj = os.path.join(self.tmp, "proj")

@@ -6,6 +6,28 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.9.1 - 2026-12-11
+
+### Template
+- `ci/registry.sh` removes its temporary files when it ends: with `REGISTRY_KIND=pypi`,
+  `local` and `publish` left a build virtual environment (about 60 MB) in `/tmp`
+  at every run, and `publish` its `dist` folder too.
+- The Python scripts (`agent-team.py`, `dispatch.py`, `split-issue.py`, the
+  `agentteam` package) close every file they read or write.
+
+### Tests
+- The LiteLLM test runs the scripted model in a container of the same compose
+  project, next to the gateway: a firewall that drops traffic from containers to
+  the host (ufw's default) no longer stops the calls through the gateway, and no
+  test is skipped for it.
+- The scanner test cleans its folder also when its setup fails (grype's
+  vulnerability database is about 3.6 GB), and says so when there is not enough
+  space for it, instead of grype's "disk I/O error". Four tests that left a
+  temporary folder behind clean it, and the tests close the files they open.
+
+### Upgrade notes
+- None.
+
 ## 1.9.0 - 2026-12-10
 
 ### Template

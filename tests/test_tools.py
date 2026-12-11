@@ -10,6 +10,7 @@ The Codex, OpenCode and schema checks are skipped when their tool is missing
 """
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -371,7 +372,7 @@ class AllowedTools(unittest.TestCase):
                  for f in sorted(os.listdir(d)) if f.endswith(".yml")]
         files.append(os.path.join(TEMPLATE, ".gitlab-ci.yml.example"))
         for path in files:
-            text = open(path).read()
+            text = pathlib.Path(path).read_text(encoding="utf-8")
             for m in re.finditer(r'(?:--allowedTools|TOOLS:)\s+["\']+([^"\']+)', text):
                 for entry in re.findall(r"[A-Za-z_]\w*(?:\([^)]*\))?", m.group(1).replace("${{ env.TOOLS }}", "")):
                     yield os.path.relpath(path, TEMPLATE), entry

@@ -147,6 +147,12 @@ class Scan(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp()
+        cls.addClassCleanup(shutil.rmtree, cls.tmp, True)    # also when setUpClass fails: grype's db is GBs
+        # grype's vulnerability db takes about 3.6 GB under $HOME/.cache: on a full /tmp it fails
+        # with "disk I/O error" and no hint of the cause
+        free = shutil.disk_usage(cls.tmp).free
+        assert free > 5 * 2**30, (f"{cls.tmp}: {free / 2**30:.1f} GB free, grype's db needs about 4: "
+                                  "free some space or point TMPDIR to a folder on disk")
         cls.bin = os.path.join(cls.tmp, "bin")
         cls.home = os.path.join(cls.tmp, "home")             # semgrep's venv goes under $HOME/.local
         os.makedirs(cls.home)
@@ -157,10 +163,6 @@ class Scan(unittest.TestCase):
                                capture_output=True, text=True, env=env, timeout=1800)
             assert r.returncode == 0, r.stdout + r.stderr
         cls.installed = r.stdout
-
-    @classmethod
-    def tearDownClass(cls):
-        shutil.rmtree(cls.tmp, True)
 
     def sample(self, **settings):
         s = Sample(self, self.bin, **settings)

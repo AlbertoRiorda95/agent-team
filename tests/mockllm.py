@@ -6,7 +6,10 @@ The script is in the conversation itself: the first user message holds
 `MOCK: [step, ...]`, each step a tool call {"tool": name, "input": {...}}.
 The server answers step k after k tool results, then "done". A subagent's
 prompt carries its own MOCK script. Requests without a script get "ok".
-Every request is kept in `server.requests` for the assertions.
+Every request is kept in `server.requests` for the assertions, and served
+as JSON at GET /_requests for a test that runs the server elsewhere:
+`python3 mockllm.py PORT` serves on every interface until killed (the LiteLLM
+test runs it in a container next to the gateway).
 """
 import json
 import threading
@@ -56,7 +59,7 @@ def anthropic_results(messages):
 
 
 class Server:
-    def __init__(self, host="127.0.0.1"):
+    def __init__(self, host="127.0.0.1", port=0):
         self.requests = []
         self.lock = threading.Lock()
         outer = self
@@ -68,6 +71,9 @@ class Server:
                 pass
 
             def do_GET(self):
+                if self.path == "/_requests":
+                    with outer.lock:
+                        return self.json(outer.requests)
                 if self.path.rstrip("/").endswith("/models"):
                     return self.json({"object": "list", "data": [{"id": "mock-model", "object": "model"}]})
                 self.json({})
@@ -111,7 +117,7 @@ class Server:
                 self.wfile.flush()
                 self.close_connection = True
 
-        self.httpd = ThreadingHTTPServer((host, 0), Handler)
+        self.httpd = ThreadingHTTPServer((host, port), Handler)
         self.port = self.httpd.server_address[1]
         self.url = f"http://127.0.0.1:{self.port}"
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
@@ -226,3 +232,9 @@ class Server:
 
 def script(*steps):
     return "MOCK: " + json.dumps(list(steps)) + " END"
+
+
+if __name__ == "__main__":
+    import sys
+    Server(host="0.0.0.0", port=int(sys.argv[1]))
+    threading.Event().wait()

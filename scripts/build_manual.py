@@ -22,6 +22,7 @@ heading fails the build.
 import hashlib
 import html
 import os
+import pathlib
 import re
 import sys
 
@@ -55,7 +56,7 @@ def build(names):
     import markdown
     chapters, ids = [], set()
     for n in names:
-        text = open(os.path.join(SRC, n), encoding="utf-8").read()
+        text = pathlib.Path(os.path.join(SRC, n)).read_text(encoding="utf-8")
         # previous/next links are for the Markdown on GitHub; the page has its sidebar
         text = re.sub(r"<!-- nav -->.*?<!-- /nav -->\n*", "", text, flags=re.S)
         text = re.sub(r"\n---\n+$", "\n", text)
@@ -199,7 +200,7 @@ def main(argv):
         if not os.path.exists(OUT):
             print("docs/manual.html is missing: run python3 scripts/build_manual.py")
             return 1
-        m = re.search(r'name="manual-source" content="sha256:([0-9a-f]+)"', open(OUT, encoding="utf-8").read())
+        m = re.search(r'name="manual-source" content="sha256:([0-9a-f]+)"', pathlib.Path(OUT).read_text(encoding="utf-8"))
         if not m or m.group(1) != digest:
             print("docs/manual.html is not built from the current docs/manual/*.md: "
                   "run python3 scripts/build_manual.py and commit the result")

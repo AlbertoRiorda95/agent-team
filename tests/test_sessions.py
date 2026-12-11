@@ -14,6 +14,7 @@ Run: python3 tests/test_sessions.py
 """
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -208,16 +209,17 @@ class Claude(unittest.TestCase):
                 os.remove(out)
             r = s.run(["python3", "scripts/usage.py", *args, "--json", out, "--summary", os.path.join(s.tmp, "sum.md")])
             self.assertEqual(r.returncode, 0, r.stderr)
-            rows = [json.loads(x) for x in open(out)]
+            rows = [json.loads(x) for x in pathlib.Path(out).read_text(encoding="utf-8").splitlines()]
             with self.subTest(source=args[0]):
                 self.assertEqual(len(rows), 1, rows)
                 self.assertEqual((rows[0]["input"], rows[0]["output"]), (10 * calls, 5 * calls))
                 self.assertGreater(rows[0]["cost_usd"], 0)
-        self.assertIn("| claude |", open(os.path.join(s.tmp, "sum.md")).read())
+        self.assertIn("| claude |", pathlib.Path(os.path.join(s.tmp, "sum.md")).read_text(encoding="utf-8"))
 
     def test_usage_lists_permission_denials(self):
         """A run that stops short says which commands it was refused: each one cost a turn."""
         d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
         res = os.path.join(d, "result.json")
         put(res, json.dumps([{"type": "result", "session_id": "s", "num_turns": 41, "usage": {},
                               "permission_denials": [{"tool_name": "Bash", "tool_input": {"command": "mkdir -p a\nls"}},
@@ -226,7 +228,7 @@ class Claude(unittest.TestCase):
         r = subprocess.run(["python3", os.path.join(ROOT, "template", "scripts", "usage.py"), "claude-result", res,
                             "--summary", out], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
-        text = open(out).read()
+        text = pathlib.Path(out).read_text(encoding="utf-8")
         self.assertIn("Permission denied (2)", text)
         self.assertIn("`Bash: mkdir -p a ls`", text)
         # the hooks' own note of which rule refused what, when the job sets AGENT_HOOK_LOG
@@ -235,7 +237,7 @@ class Claude(unittest.TestCase):
         r = subprocess.run(["python3", os.path.join(ROOT, "template", "scripts", "usage.py"), "claude-result", res,
                             "--summary", out], capture_output=True, text=True, env=dict(os.environ, AGENT_HOOK_LOG=log))
         self.assertEqual(r.returncode, 0, r.stderr)
-        text = open(out).read()
+        text = pathlib.Path(out).read_text(encoding="utf-8")
         self.assertIn("Refused by a hook (1)", text)
         self.assertIn("role-writes.sh: ci/registry.sh: belongs to the devops role", text)
         self.assertIn("is denied in `.claude/settings.json`", text)
@@ -384,7 +386,7 @@ class Codex(unittest.TestCase):
         s = self.session({"tool": "exec_command", "input": {"cmd": "echo hi"}})
         r = s.run(["python3", "scripts/usage.py", "codex-sessions", "--json", os.path.join(s.tmp, "u.jsonl")])
         self.assertEqual(r.returncode, 0, r.stderr)
-        rows = [json.loads(x) for x in open(os.path.join(s.tmp, "u.jsonl"))]
+        rows = [json.loads(x) for x in pathlib.Path(os.path.join(s.tmp, "u.jsonl")).read_text(encoding="utf-8").splitlines()]
         n = len(s.server.requests)
         self.assertEqual([(x["tool"], x["input"], x["output"]) for x in rows], [("codex", 10 * n, 5 * n)])
 
@@ -426,7 +428,7 @@ class OpenCode(unittest.TestCase):
         s = self.session("backend", bash("git status"))
         r = s.run(["python3", "scripts/usage.py", "opencode", "--json", os.path.join(s.tmp, "u.jsonl")], timeout=300)
         self.assertEqual(r.returncode, 0, r.stderr)
-        rows = [json.loads(x) for x in open(os.path.join(s.tmp, "u.jsonl"))]
+        rows = [json.loads(x) for x in pathlib.Path(os.path.join(s.tmp, "u.jsonl")).read_text(encoding="utf-8").splitlines()]
         self.assertEqual(len(rows), 1, rows)
         self.assertEqual((rows[0]["input"], rows[0]["output"]), (10 * rows[0]["calls"], 5 * rows[0]["calls"]))
         self.assertIn("mock/mock-model", rows[0]["model"])

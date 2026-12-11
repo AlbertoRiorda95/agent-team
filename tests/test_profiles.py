@@ -7,6 +7,7 @@ Run: python3 tests/test_profiles.py
 """
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -66,7 +67,7 @@ class Rendered(unittest.TestCase):
         for name, d in self.dirs.items():
             for rel in self.files(d):
                 p = os.path.join(d, rel)
-                text = open(p, encoding="utf-8").read() if profile.is_text(p) else ""
+                text = pathlib.Path(p).read_text(encoding="utf-8") if profile.is_text(p) else ""
                 with self.subTest(profile=name, file=rel):
                     self.assertNotIn(profile.LEAD, text)
                     if rel.endswith(".json"):
@@ -76,7 +77,7 @@ class Rendered(unittest.TestCase):
                     elif rel.endswith(".sh"):
                         self.assertEqual(run(["bash", "-n", p]).returncode, 0)
                     elif rel.endswith(".py"):
-                        compile(open(p, encoding="utf-8").read(), p, "exec")
+                        compile(pathlib.Path(p).read_text(encoding="utf-8"), p, "exec")
                     if rel.endswith((".yml", ".yaml", ".example")) and shutil.which("python3"):
                         try:
                             import yaml
@@ -100,19 +101,19 @@ class Rendered(unittest.TestCase):
             refs = set()
             s = os.path.join(d, ".claude", "settings.json")
             if os.path.exists(s):
-                for groups in json.load(open(s))["hooks"].values():
+                for groups in json.loads(pathlib.Path(s).read_text(encoding="utf-8"))["hooks"].values():
                     for g in groups:
                         refs |= {re.sub(r'^"\$CLAUDE_PROJECT_DIR"/', "", h["command"]).split()[0] for h in g["hooks"]}
             for rel in have:
                 if rel.startswith(".claude/agents/"):
-                    refs |= set(re.findall(r'command: \'"\$CLAUDE_PROJECT_DIR"/([^\']+)\'', open(os.path.join(d, rel)).read()))
+                    refs |= set(re.findall(r'command: \'"\$CLAUDE_PROJECT_DIR"/([^\']+)\'', pathlib.Path(os.path.join(d, rel)).read_text(encoding="utf-8")))
             h = os.path.join(d, ".codex", "hooks.json")
             if os.path.exists(h):
-                for groups in json.load(open(h))["hooks"].values():
+                for groups in json.loads(pathlib.Path(h).read_text(encoding="utf-8"))["hooks"].values():
                     for g in groups:
                         refs |= {re.sub(r'^"\$\(git rev-parse --show-toplevel\)/|"$', "", x["command"]) for x in g["hooks"]}
             for doc in ("AGENTS.md", "docs/agents/README.md"):
-                text = open(os.path.join(d, doc)).read()
+                text = pathlib.Path(os.path.join(d, doc)).read_text(encoding="utf-8")
                 refs |= set(re.findall(r"`(docs/agents/[a-z-]+\.md)`", text))
                 refs |= {"docs/agents/" + m for m in re.findall(r"^- `([a-z-]+\.md)`", text, re.M)}
             refs |= {"docs/roles/" + r + ".md" for r in profile.resolve(PROFILES[name])["roles"]}
@@ -136,33 +137,33 @@ class Rendered(unittest.TestCase):
                              (".github/workflows/agents.yml", True), (".gitlab/ci/agents.yml", True)):
             self.assertEqual(os.path.exists(os.path.join(d["own-ci"], rel)), present, rel)
         self.assertFalse(os.path.exists(os.path.join(d["full"], ".github/workflows/security.yml")))
-        example = open(os.path.join(d["own-ci"], ".gitlab-ci.yml.example")).read()
+        example = pathlib.Path(os.path.join(d["own-ci"], ".gitlab-ci.yml.example")).read_text(encoding="utf-8")
         self.assertIn("local: .gitlab/ci/security.yml", example)
         self.assertNotIn("local: .gitlab/ci/ci.yml", example)
         self.assertTrue(os.path.exists(os.path.join(d["no-tracker"], "scripts/agent-team.py")))
-        oc = json.load(open(os.path.join(d["opencode-claude-gitlab"], "opencode.json")))
+        oc = json.loads(pathlib.Path(os.path.join(d["opencode-claude-gitlab"], "opencode.json")).read_text(encoding="utf-8"))
         self.assertIn("litellm", oc["provider"])
-        oc = json.load(open(os.path.join(d["no-tracker"], "opencode.json")))
+        oc = json.loads(pathlib.Path(os.path.join(d["no-tracker"], "opencode.json")).read_text(encoding="utf-8"))
         self.assertNotIn("litellm", oc.get("provider", {}))
-        agents = open(os.path.join(d["codex-jira"], "AGENTS.md")).read()
+        agents = pathlib.Path(os.path.join(d["codex-jira"], "AGENTS.md")).read_text(encoding="utf-8")
         self.assertNotIn("## Team tasks", agents)
         self.assertFalse(os.path.exists(os.path.join(d["codex-jira"], ".codex/agents/team.toml")))
-        self.assertIn("## Team tasks", open(os.path.join(d["claude-github"], "AGENTS.md")).read())
+        self.assertIn("## Team tasks", pathlib.Path(os.path.join(d["claude-github"], "AGENTS.md")).read_text(encoding="utf-8"))
         for f in (".claude/agents/team.md", "docs/roles/team.md"):
             self.assertTrue(os.path.exists(os.path.join(d["claude-github"], f)), f)
         self.assertNotIn("Claude Code:", agents)
         self.assertIn("Codex:", agents)
-        wf = open(os.path.join(d["codex-claude-github"], ".github/workflows/agents.yml")).read()
+        wf = pathlib.Path(os.path.join(d["codex-claude-github"], ".github/workflows/agents.yml")).read_text(encoding="utf-8")
         self.assertIn("vars.AGENT_DEFAULT_RUNNER || 'codex'", wf)
         self.assertIn("  claude:\n", wf)
         self.assertNotIn("\n  opencode:\n", wf)
         # spec-sync: the workflow with the tracker's secrets only, the GitLab job, the local hook
-        wf = open(os.path.join(d["codex-jira"], ".github/workflows/spec-sync.yml")).read()
+        wf = pathlib.Path(os.path.join(d["codex-jira"], ".github/workflows/spec-sync.yml")).read_text(encoding="utf-8")
         self.assertIn("JIRA_API_TOKEN", wf)
         self.assertNotIn("LINEAR_API_KEY", wf)
         self.assertFalse(os.path.exists(os.path.join(d["claude-github"], ".github/workflows/spec-sync.yml")))
         self.assertTrue(os.path.exists(os.path.join(d["opencode-claude-gitlab"], ".gitlab/ci/spec-sync.yml")))
-        self.assertIn(".gitlab/ci/spec-sync.yml", open(os.path.join(d["opencode-claude-gitlab"], ".gitlab-ci.yml.example")).read())
+        self.assertIn(".gitlab/ci/spec-sync.yml", pathlib.Path(os.path.join(d["opencode-claude-gitlab"], ".gitlab-ci.yml.example")).read_text(encoding="utf-8"))
         self.assertTrue(os.path.exists(os.path.join(d["local-only"], "scripts/git-hooks/spec-sync.sh")))
         self.assertFalse(os.path.exists(os.path.join(d["no-tracker"], "scripts/git-hooks/spec-sync.sh")))
         full = sum(os.path.getsize(os.path.join(d["full"], "AGENTS.md")) for _ in [0])
@@ -188,15 +189,15 @@ class Sync(unittest.TestCase):
 
     def set_profile(self, cfg):
         os.makedirs(os.path.join(self.p, ".agent-team"), exist_ok=True)
-        json.dump(cfg, open(os.path.join(self.p, ".agent-team", "config.json"), "w"))
+        pathlib.Path(os.path.join(self.p, ".agent-team", "config.json")).write_text(json.dumps(cfg), encoding="utf-8")
 
     def exists(self, rel):
         return os.path.exists(os.path.join(self.p, rel))
 
     def test_switch_and_back(self):
         prof = os.path.join(self.tmp, "profile.json")
-        json.dump({"harnesses": ["claude"], "ci": "github", "tracker": "github",
-                   "features": ["ci-agents", "split"]}, open(prof, "w"))
+        pathlib.Path(prof).write_text(json.dumps({"harnesses": ["claude"], "ci": "github", "tracker": "github",
+                                                  "features": ["ci-agents", "split"]}), encoding="utf-8")
         rc, out = self.sync("install", "--profile", prof)
         self.assertEqual(rc, 0, out)
         self.assertTrue(self.exists(".claude/settings.json") and self.exists("scripts/agentteam/trackers/github.py"))
@@ -220,7 +221,7 @@ class Sync(unittest.TestCase):
         self.assertFalse(self.exists("scripts/agentteam/trackers/github.py"))
         self.assertTrue(self.exists(".claude/agents/backend.md"), "changed by the user: kept")
         self.assertIn("out-of-profile", self.sync("status")[1])
-        agents = open(os.path.join(self.p, "AGENTS.md")).read()
+        agents = pathlib.Path(os.path.join(self.p, "AGENTS.md")).read_text(encoding="utf-8")
         self.assertIn("Always write the changelog.", agents)
         self.assertIn("Codex:", agents)
         self.assertNotIn("Claude Code:", agents)
@@ -234,11 +235,11 @@ class Sync(unittest.TestCase):
         self.assertTrue(self.exists(".claude/settings.json") and self.exists("CLAUDE.md"))
         self.assertTrue(self.exists("scripts/agentteam/trackers/github.py"))
         self.assertFalse(self.exists(".codex"))
-        agents = open(os.path.join(self.p, "AGENTS.md")).read()
+        agents = pathlib.Path(os.path.join(self.p, "AGENTS.md")).read_text(encoding="utf-8")
         self.assertIn("Always write the changelog.", agents)
         self.assertIn("Claude Code:", agents)
         self.assertIn("## Splitting issues", agents)
-        self.assertIn("Use the repository pattern.", open(os.path.join(self.p, ".claude/agents/backend.md")).read())
+        self.assertIn("Use the repository pattern.", pathlib.Path(os.path.join(self.p, ".claude/agents/backend.md")).read_text(encoding="utf-8"))
         rc, out = self.sync("apply", "--dry-run")
         self.assertNotIn("would", out, "nothing left to do")
 

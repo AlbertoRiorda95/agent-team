@@ -11,6 +11,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import pathlib
 import re
 import os
 import shutil
@@ -100,8 +101,8 @@ class Scenario:
         f = self.fake
         if self.name == "local":
             p = issue.url
-            t = open(p, encoding="utf-8").read()
-            open(p, "w", encoding="utf-8").write(t.replace('state: "open"', 'state: "done"' if completed else 'state: "dropped"'))
+            t = pathlib.Path(p).read_text(encoding="utf-8")
+            pathlib.Path(p).write_text(encoding="utf-8", data=t.replace('state: "open"', 'state: "done"' if completed else 'state: "dropped"'))
         elif self.name == "github":
             f.close(int(issue.number), "completed" if completed else "not_planned")
         elif self.name == "gitlab":
@@ -136,8 +137,8 @@ class TrackerFlow(unittest.TestCase):
         os.chdir(self.tmp)
         os.makedirs("docs/design")
         os.makedirs(".agent-team")
-        open("docs/design/project.md", "w").write(PROJECT)
-        open("docs/design/foundations.md", "w").write(SPEC)
+        pathlib.Path("docs/design/project.md").write_text(encoding="utf-8", data=PROJECT)
+        pathlib.Path("docs/design/foundations.md").write_text(encoding="utf-8", data=SPEC)
         self.saved = (core.sh, core.http_json, dict(os.environ))
 
     def tearDown(self):
@@ -148,7 +149,7 @@ class TrackerFlow(unittest.TestCase):
         shutil.rmtree(self.tmp)
 
     def run_flow(self, sc):
-        json.dump(sc.cfg, open(".agent-team/config.json", "w"))
+        pathlib.Path(".agent-team/config.json").write_text(json.dumps(sc.cfg), encoding="utf-8")
         sc.install()
         trk = lambda: config.tracker(config.load())  # noqa: E731
         by = lambda t: {i.title: i for i in t.issues()}  # noqa: E731
@@ -174,7 +175,8 @@ class TrackerFlow(unittest.TestCase):
         # again: nothing new; with a fourth row: one new issue, no duplicates
         rc, out = call("create-issues.py")
         self.assertIn("0 issue(s) and 0 milestone(s) created", out)
-        open("docs/design/foundations.md", "a").write(ROW4)
+        with open("docs/design/foundations.md", "a") as f:
+            f.write(ROW4)
         rc, out = call("create-issues.py")
         self.assertIn("1 issue(s) and 0 milestone(s) created", out)
         issues = by(trk())
@@ -212,7 +214,7 @@ class TrackerFlow(unittest.TestCase):
         t = trk()
         parent = t.create_issue("Orders: filter by date", "Hand written request.")
         plan = dict(PLAN, parent=parent.number)
-        json.dump(plan, open("plan.json", "w"))
+        pathlib.Path("plan.json").write_text(json.dumps(plan), encoding="utf-8")
         rc, out = call("split-issue.py", "check", "plan.json")
         self.assertEqual(rc, 0, out)
         rc, out = call("split-issue.py", "propose", parent.number, "plan.json")
@@ -240,7 +242,7 @@ class TrackerFlow(unittest.TestCase):
 
     def run_cross_issue(self, sc):
         """Two hand-written issues: the frontend task of the second waits for the backend task of the first."""
-        json.dump(sc.cfg, open(".agent-team/config.json", "w"))
+        pathlib.Path(".agent-team/config.json").write_text(json.dumps(sc.cfg), encoding="utf-8")
         sc.install()
         trk = lambda: config.tracker(config.load())  # noqa: E731
         first = trk().create_issue("Orders: filter by date", "Hand written request.")
@@ -249,7 +251,7 @@ class TrackerFlow(unittest.TestCase):
         frontend = {"parent": second.number, "summary": "The UI.", "tasks": [
             dict(PLAN["tasks"][1], depends_on=[f"{first.number}:api"])]}
         for name, plan in (("backend.json", backend), ("frontend.json", frontend)):
-            json.dump(plan, open(name, "w"))
+            pathlib.Path(name).write_text(json.dumps(plan), encoding="utf-8")
             rc, out = call("split-issue.py", "check", name)
             self.assertEqual(rc, 0, out)
         for issue, name in ((first, "backend.json"), (second, "frontend.json")):
@@ -281,10 +283,10 @@ class TrackerFlow(unittest.TestCase):
 
     def run_design_to_tasks(self, sc):
         """Design: issues first; then a two-row spec makes its issue the feature, a one-row spec makes it the task."""
-        open("docs/design/project.md", "w").write(
+        pathlib.Path("docs/design/project.md").write_text(encoding="utf-8", data=
             "# P\n\n## Roadmap\n| Milestone | Features |\n|---|---|\n| M1 Studio | `shell` (navigation, theme), `auth` |\n")
         os.remove("docs/design/foundations.md")
-        json.dump(sc.cfg, open(".agent-team/config.json", "w"))
+        pathlib.Path(".agent-team/config.json").write_text(json.dumps(sc.cfg), encoding="utf-8")
         sc.install()
         trk = lambda: config.tracker(config.load())  # noqa: E731
         rc, out = call("create-issues.py")
@@ -293,9 +295,9 @@ class TrackerFlow(unittest.TestCase):
         shell, auth = by["Design: shell (M1 Studio)"], by["Design: auth (M1 Studio)"]
 
         row = "---\nready: yes\n---\n# {t}\n\n## Task breakdown\n| # | Role | Task | Depends on | Issue |\n|---|---|---|---|---|\n{r}"
-        open("docs/design/shell.md", "w").write(row.format(
+        pathlib.Path("docs/design/shell.md").write_text(encoding="utf-8", data=row.format(
             t="Shell", r="| 1 | backend | Menu endpoint | - | - |\n| 2 | frontend | Navigation bar | 1 | - |\n"))
-        open("docs/design/auth.md", "w").write(row.format(t="Auth", r="| 1 | backend | Login endpoint | - | - |\n"))
+        pathlib.Path("docs/design/auth.md").write_text(encoding="utf-8", data=row.format(t="Auth", r="| 1 | backend | Login endpoint | - | - |\n"))
         rc, out = call("create-issues.py", "--dry-run")
         self.assertIn(f"rename  {shell.id}  Design: shell (M1 Studio)  ->  Shell (M1 Studio)", out)
         self.assertIn(f"(sub-issue of {shell.id})", out)
@@ -331,7 +333,7 @@ class TrackerFlow(unittest.TestCase):
 
         # a task of the feature can still be split
         menu = next(k for k in kids if core.role_of(k) == "backend")
-        json.dump(dict(PLAN, parent=menu.number), open("plan.json", "w"))
+        pathlib.Path("plan.json").write_text(json.dumps(dict(PLAN, parent=menu.number)), encoding="utf-8")
         call("split-issue.py", "propose", menu.number, "plan.json")
         rc, out = call("split-issue.py", "create", menu.number)
         self.assertIn("2 issue(s) created", out)
@@ -362,11 +364,11 @@ class TrackerFlow(unittest.TestCase):
                "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_GLOBAL": os.devnull}
         os.environ.update(env)                                   # tearDown restores the environment
         git = lambda *a: subprocess.run(["git", *a], check=True, capture_output=True)  # noqa: E731
-        open("docs/design/project.md", "w").write(
+        pathlib.Path("docs/design/project.md").write_text(encoding="utf-8", data=
             "# P\n\n## Roadmap\n| Milestone | Features |\n|---|---|\n| M0 Base | `shell` |\n")
         os.remove("docs/design/foundations.md")
-        json.dump({"tracker": "local", "starter": "label"}, open(".agent-team/config.json", "w"))
-        open(".gitignore", "w").write("docs/tasks/\norigin.git/\n")
+        pathlib.Path(".agent-team/config.json").write_text(json.dumps({"tracker": "local", "starter": "label"}), encoding="utf-8")
+        pathlib.Path(".gitignore").write_text(encoding="utf-8", data="docs/tasks/\norigin.git/\n")
         git("init", "--bare", "-b", "main", "origin.git")
         git("init", "-b", "main")
         git("remote", "add", "origin", os.path.abspath("origin.git"))
@@ -376,7 +378,7 @@ class TrackerFlow(unittest.TestCase):
         spec = ("---\nready: yes\n---\n# Shell\n\n## Task breakdown\n| # | Role | Task | Depends on | Issue |\n"
                 "|---|---|---|---|---|\n| 1 | backend | {t} | - | - |\n{more}")
         git("checkout", "-b", "design/m0")
-        open("docs/design/shell.md", "w").write(spec.format(t="Menu endpoint", more="| 2 | frontend | Menu | 1 | - |\n"))
+        pathlib.Path("docs/design/shell.md").write_text(encoding="utf-8", data=spec.format(t="Menu endpoint", more="| 2 | frontend | Menu | 1 | - |\n"))
         git("add", ".")
         git("commit", "-m", "design: shell")
 
@@ -394,7 +396,7 @@ class TrackerFlow(unittest.TestCase):
         self.assertNotIn("Would update", out)
 
         # the review changes row 1 on main: the issue is rewritten before it starts
-        open("docs/design/shell.md", "w").write(spec.format(t="Menu endpoint with paging", more="| 2 | frontend | Menu | 1 | - |\n"))
+        pathlib.Path("docs/design/shell.md").write_text(encoding="utf-8", data=spec.format(t="Menu endpoint with paging", more="| 2 | frontend | Menu | 1 | - |\n"))
         git("commit", "-am", "review: paging")
         git("push", "origin", "main")
         rc, out = call("dispatch.py", "--apply")
@@ -407,7 +409,7 @@ class TrackerFlow(unittest.TestCase):
         self.assertIn("0 updated from their spec row", out)
 
         # row 2 removed: its task waits, and create-issues lists it
-        open("docs/design/shell.md", "w").write(spec.format(t="Menu endpoint with paging", more=""))
+        pathlib.Path("docs/design/shell.md").write_text(encoding="utf-8", data=spec.format(t="Menu endpoint with paging", more=""))
         git("commit", "-am", "review: no frontend")
         git("push", "origin", "main")
         rc, out = call("dispatch.py")
@@ -418,21 +420,21 @@ class TrackerFlow(unittest.TestCase):
         # spec-sync hook: a commit on main that adds a row creates its issue by itself
         os.symlink(SCRIPTS, "scripts")
         os.symlink("../../scripts/git-hooks/spec-sync.sh", ".git/hooks/post-commit")
-        open("docs/design/shell.md", "w").write(spec.format(t="Menu endpoint with paging", more="| 3 | devops | Deploy | 1 | - |\n"))
+        pathlib.Path("docs/design/shell.md").write_text(encoding="utf-8", data=spec.format(t="Menu endpoint with paging", more="| 3 | devops | Deploy | 1 | - |\n"))
         r = subprocess.run(["git", "commit", "-am", "review: deploy"], capture_output=True, text=True)
         self.assertIn("spec-sync: docs/design/ changed on main", r.stdout + r.stderr)
         self.assertTrue(any(core.key_of(i) == "docs/design/shell.md#3" for i in t.issues()), r.stdout + r.stderr)
 
     def test_dependency_on_another_spec(self):
         """Roadmap order "shell, auth"; a row of shell waits for row 1 of auth: auth is created first."""
-        open("docs/design/project.md", "w").write(
+        pathlib.Path("docs/design/project.md").write_text(encoding="utf-8", data=
             "# P\n\n## Roadmap\n| Milestone | Features |\n|---|---|\n| M0 Foundations | `shell` (navigation), `auth` |\n")
         os.remove("docs/design/foundations.md")
         row = "---\nready: yes\n---\n# {t}\n\n## Task breakdown\n| # | Role | Task | Depends on | Issue |\n|---|---|---|---|---|\n{r}"
-        open("docs/design/shell.md", "w").write(row.format(t="Shell", r="| 1 | frontend | Login page | auth#1 | - |\n"))
-        open("docs/design/auth.md", "w").write(row.format(t="Auth", r="| 1 | backend | Login endpoint | - | - |\n"))
+        pathlib.Path("docs/design/shell.md").write_text(encoding="utf-8", data=row.format(t="Shell", r="| 1 | frontend | Login page | auth#1 | - |\n"))
+        pathlib.Path("docs/design/auth.md").write_text(encoding="utf-8", data=row.format(t="Auth", r="| 1 | backend | Login endpoint | - | - |\n"))
         sc = scenarios()[0]
-        json.dump(sc.cfg, open(".agent-team/config.json", "w"))
+        pathlib.Path(".agent-team/config.json").write_text(json.dumps(sc.cfg), encoding="utf-8")
         rc, out = call("create-issues.py")
         self.assertEqual(rc, 0, out)
         self.assertLess(out.index("Login endpoint"), out.index("Login page"), out)
@@ -448,7 +450,7 @@ class TrackerFlow(unittest.TestCase):
     def test_team_issue_per_spec(self):
         """create-issues --team: one agent:team issue for the whole breakdown, started by dispatch like a role."""
         sc = scenarios()[0]
-        json.dump(sc.cfg, open(".agent-team/config.json", "w"))
+        pathlib.Path(".agent-team/config.json").write_text(json.dumps(sc.cfg), encoding="utf-8")
         sc.install()
         rc, out = call("create-issues.py", "--team")
         self.assertEqual(rc, 0, out)
@@ -466,7 +468,7 @@ class TrackerFlow(unittest.TestCase):
     def test_team_skips_specs_already_tracked_per_row(self):
         """create-issues --team after the per-row issues exist: no second set of issues for the same work."""
         sc = scenarios()[0]
-        json.dump(sc.cfg, open(".agent-team/config.json", "w"))
+        pathlib.Path(".agent-team/config.json").write_text(json.dumps(sc.cfg), encoding="utf-8")
         sc.install()
         rc, out = call("create-issues.py")
         self.assertEqual(rc, 0, out)
@@ -478,7 +480,7 @@ class TrackerFlow(unittest.TestCase):
 
     def run_existing_dependency(self, sc):
         """A task of a split waits for an issue that already exists, with no plan: no tracker call by hand."""
-        json.dump(sc.cfg, open(".agent-team/config.json", "w"))
+        pathlib.Path(".agent-team/config.json").write_text(json.dumps(sc.cfg), encoding="utf-8")
         sc.install()
         trk = lambda: config.tracker(config.load())  # noqa: E731
         base = trk().create_issue("Orders skeleton", "Hand written request.")
@@ -486,7 +488,7 @@ class TrackerFlow(unittest.TestCase):
         ref = trk().get(base.ref).ref
         dep = f"#{ref}" if ref.isdigit() else ref
         plan = {"parent": parent.number, "summary": "The UI.", "tasks": [dict(PLAN["tasks"][1], depends_on=[dep])]}
-        json.dump(plan, open("frontend.json", "w"))
+        pathlib.Path("frontend.json").write_text(json.dumps(plan), encoding="utf-8")
         rc, out = call("split-issue.py", "check", "frontend.json")
         self.assertEqual(rc, 0, out)
         rc, out = call("split-issue.py", "propose", parent.number, "frontend.json")
@@ -500,8 +502,7 @@ class TrackerFlow(unittest.TestCase):
         # an issue that does not exist: refused, nothing created
         gone = dep[:-len(ref)] + "9999" if ref.isdigit() else "PROJ-9999"
         other = trk().create_issue("Orders page: filters", "Hand written request.")
-        json.dump(dict(plan, parent=other.number, tasks=[dict(PLAN["tasks"][1], depends_on=[gone])]),
-                  open("gone.json", "w"))
+        pathlib.Path("gone.json").write_text(json.dumps(dict(plan, parent=other.number, tasks=[dict(PLAN["tasks"][1], depends_on=[gone])])), encoding="utf-8")
         rc, out = call("split-issue.py", "propose", other.number, "gone.json")
         self.assertEqual(rc, 0, out)
         with self.assertRaises(SystemExit) as refused:
@@ -777,7 +778,7 @@ class RedmineLive(TrackerFlow):
 
     def test_check(self):
         sc = self.scenario()
-        json.dump(sc.cfg, open(".agent-team/config.json", "w"))
+        pathlib.Path(".agent-team/config.json").write_text(json.dumps(sc.cfg), encoding="utf-8")
         sc.install()
         r = subprocess.run([sys.executable, os.path.join(SCRIPTS, "tracker.py"), "check"], capture_output=True,
                            text=True, env=os.environ.copy())

@@ -10,6 +10,7 @@ Run: python3 tests/test_scripts.py
 """
 import json
 import os
+import pathlib
 import shutil
 import subprocess
 import sys
@@ -98,7 +99,7 @@ class CreateLabels(unittest.TestCase):
 
     def test_opencode_job_checkout_keeps_no_credentials(self):
         """The OpenCode action sets its own push credentials; a kept checkout header makes GitHub refuse the push."""
-        wf = open(os.path.join(os.path.dirname(__file__), "..", "template/.github/workflows/agents.yml")).read()
+        wf = pathlib.Path(os.path.join(os.path.dirname(__file__), "..", "template/.github/workflows/agents.yml")).read_text(encoding="utf-8")
         job = wf[wf.index("\n  opencode:\n"):]
         step = job[job.index("actions/checkout"):]
         self.assertIn("persist-credentials: false", step[:step.index("- name:")])
@@ -107,6 +108,7 @@ class CreateLabels(unittest.TestCase):
         """usage.py opencode: a session listed under another folder is counted on a CI runner (fresh, so it is
         this job's), and when nothing is counted the summary says why instead of a bare 'No session found'."""
         d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
         sessions = json.dumps([{"id": "ses_1", "directory": "/elsewhere", "created": 1000, "updated": 5000}])
         export = json.dumps({"messages": [{"info": {"providerID": "p", "modelID": "m"}, "parts": [
             {"type": "step-finish", "tokens": {"input": 7, "output": 3, "cache": {"read": 2}}, "cost": 0.01}]}]})
@@ -163,6 +165,7 @@ class CreateLabels(unittest.TestCase):
             steps = yaml.safe_load(f)["jobs"]["claude"]["steps"]
         script = next(s for s in steps if s.get("name") == "No result")["run"]
         d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
         with open(os.path.join(d, "gh"), "w") as f:
             f.write('''#!/bin/bash
 jq_arg() { while [ $# -gt 0 ]; do [ "$1" = --jq ] && { echo "$2"; return; }; shift; done; }
@@ -199,6 +202,7 @@ esac
 
         def run(summary, change, refuse=False):
             d = tempfile.mkdtemp()
+            self.addCleanup(shutil.rmtree, d, True)
             repo, origin, out = (os.path.join(d, x) for x in ("repo", "origin.git", "out"))
             os.makedirs(out)
             git = lambda *a, cwd=repo: subprocess.run(["git", *a], cwd=cwd, env=env, check=True,
@@ -520,7 +524,7 @@ class PrSections(unittest.TestCase):
                                    "Dependencies", "Closes #12"])
 
     def test_the_merge_request_sections_are_the_checked_ones(self):
-        text = open(os.path.join(TEMPLATE, "docs", "agents", "merge-requests.md")).read()
+        text = pathlib.Path(os.path.join(TEMPLATE, "docs", "agents", "merge-requests.md")).read_text(encoding="utf-8")
         for s in ("Summary", "Evidence", "Merge danger", "Not done", "Reviewer checks", "Alignment impact", "Dependencies"):
             self.assertIn(f"**{s}**", text)
 
@@ -646,7 +650,7 @@ class AnonymizeQueries(unittest.TestCase):
 
     def test_the_copies_are_equal(self):
         copies = ["template/.claude/skills/anonymize-queries/SKILL.md", "template/.agents/skills/anonymize-queries/SKILL.md"]
-        texts = [open(os.path.join(ROOT, p), encoding="utf-8").read() for p in copies]
+        texts = [pathlib.Path(os.path.join(ROOT, p)).read_text(encoding="utf-8") for p in copies]
         self.assertEqual(texts[1], texts[0], f"{copies[1]} differs from {copies[0]}")
         self.assertTrue(texts[0].startswith("---\nname: anonymize-queries\n"))
         self.assertIn(self.SENTINEL, texts[0])   # what the hook looks for in the transcript
@@ -654,16 +658,16 @@ class AnonymizeQueries(unittest.TestCase):
 
     def test_every_tool_runs_the_check(self):
         t = os.path.join(ROOT, "template")
-        self.assertIn("`anonymize-queries` skill", open(os.path.join(t, "AGENTS.md"), encoding="utf-8").read())
-        claude = json.load(open(os.path.join(t, ".claude/settings.json")))["hooks"]["PreToolUse"]
+        self.assertIn("`anonymize-queries` skill", pathlib.Path(os.path.join(t, "AGENTS.md")).read_text(encoding="utf-8"))
+        claude = json.loads(pathlib.Path(os.path.join(t, ".claude/settings.json")).read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
         m = [h for h in claude if any("web-query.sh" in c["command"] for c in h["hooks"])]
         self.assertEqual(len(m), 1)
         for tool in ("WebSearch", "WebFetch", "mcp__web__search"):
             self.assertRegex(tool, "^(" + m[0]["matcher"] + ")$")
-        codex = json.load(open(os.path.join(t, ".codex/hooks.json")))["hooks"]["PreToolUse"]
+        codex = json.loads(pathlib.Path(os.path.join(t, ".codex/hooks.json")).read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
         self.assertTrue(any("web-query.sh" in c["command"] and h["matcher"] == "^mcp__web__" for h in codex for c in h["hooks"]))
-        self.assertRegex(open(os.path.join(t, ".codex/config.toml"), encoding="utf-8").read(), r'(?m)^web_search = "disabled"$')
-        components = json.load(open(os.path.join(t, "scripts/agentteam/components.json")))["files"]
+        self.assertRegex(pathlib.Path(os.path.join(t, ".codex/config.toml")).read_text(encoding="utf-8"), r'(?m)^web_search = "disabled"$')
+        components = json.loads(pathlib.Path(os.path.join(t, "scripts/agentteam/components.json")).read_text(encoding="utf-8"))["files"]
         self.assertLess(components.index(["scripts/hooks/web-query.sh", ""]),
                         components.index(["scripts/hooks/*", "harness_claude or harness_codex"]))
 

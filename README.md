@@ -168,8 +168,11 @@ The `Validate` workflow runs these checks on every pull request, plus
 `actionlint` on the template's workflows and `build_manual.py --check`; it
 installs the Codex and OpenCode CLIs, check-jsonschema and Conan so that no
 test is skipped, and runs the hooks, the registry script and the profiles on
-macOS too. The tests that drive a tool skip when it is missing locally;
-the sessions use `tests/mockllm.py`, a scripted model, so they need no API key. For
+macOS too. The tests that drive a tool skip when it is missing locally: to
+skip none, install what that workflow installs at its versions (Codex, OpenCode
+1.x and, with `OPENCODE2_BIN`, 2.x, check-jsonschema, Conan, actionlint, act as
+`ACT_BIN`), plus a JDK, Maven and Gradle; the scanner test needs about 4 GB free
+in `TMPDIR` for grype's database. The sessions use `tests/mockllm.py`, a scripted model, so they need no API key. For
 every release, bump `version` in `.claude-plugin/plugin.json` and add a
 `CHANGELOG.md` entry with its upgrade notes: projects stay on the version they
 installed until they upgrade.
