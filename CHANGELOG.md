@@ -6,6 +6,24 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.9.2 - 2026-12-11
+
+### Template
+- Alignment entries get closed in CI, for real: the task's issue rarely names
+  the entry (often written after the issue, by the task that made the change),
+  so in 1.9.0 the agent that did a follow-up action never ticked its box.
+  `scripts/alignment.py follow-ups <role>` lists the role's unticked actions in
+  the open entries, and every agent job (Claude, Codex and OpenCode on GitHub
+  and GitLab) puts that list in the prompt, with the step that ticks the box
+  and resolves the entry.
+- The Usage step says "No hook refused a call" when none did, instead of
+  pointing to a list that is not there.
+
+### Upgrade notes
+- Open entries whose follow-up work is already merged keep their unticked
+  boxes: tick them and set `status: resolved` by hand
+  (`python3 scripts/alignment.py follow-ups <role>` lists them per role).
+
 ## 1.9.1 - 2026-12-11
 
 ### Template

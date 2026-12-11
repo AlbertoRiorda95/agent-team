@@ -231,6 +231,8 @@ class Claude(unittest.TestCase):
         text = pathlib.Path(out).read_text(encoding="utf-8")
         self.assertIn("Permission denied (2)", text)
         self.assertIn("`Bash: mkdir -p a ls`", text)
+        self.assertIn("No hook refused a call", text)          # no hook log: no list promised below
+        self.assertNotIn("listed again below", text)
         # the hooks' own note of which rule refused what, when the job sets AGENT_HOOK_LOG
         log = os.path.join(d, "hooks.log")
         put(log, "role-writes.sh: ci/registry.sh: belongs to the devops role (AGENTS.md), not to backend\n")
@@ -239,6 +241,7 @@ class Claude(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         text = pathlib.Path(out).read_text(encoding="utf-8")
         self.assertIn("Refused by a hook (1)", text)
+        self.assertIn("listed again below", text)
         self.assertIn("role-writes.sh: ci/registry.sh: belongs to the devops role", text)
         self.assertIn("is denied in `.claude/settings.json`", text)
 

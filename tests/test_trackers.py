@@ -592,6 +592,42 @@ class Units(unittest.TestCase):
             finally:
                 os.chdir(cwd)
 
+    def test_alignment_follow_ups_of_a_role(self):
+        """scripts/alignment.py follow-ups: what the agent jobs put in the prompt (the issue does not name the entry)."""
+        entry = lambda status, boxes: ("---\nstatus: %s\n---\n\n## What changed\nx\n\n## Follow-up actions\n%s\n\n"  # noqa: E731
+                                       "## Resolution\n- [ ] frontend: not a follow-up\n" % (status, "\n".join(boxes)))
+        files = {"2026-12-01-1.md": entry("open", ["- [ ] frontend: add the export buttons (task #252)",
+                                                   "- [x] frontend: done before", "- [ ] devops: a volume"]),
+                 "2026-12-01-2.md": entry("resolved", ["- [ ] frontend: in a resolved entry"]),
+                 "2026-12-01-3.md": entry("open", ["- [ ] frontend: ...", "- [ ] Frontend (viewer row 2): the route"]),
+                 "_template.md": entry("open", ["- [ ] frontend: from the template"])}
+        with tempfile.TemporaryDirectory() as t:
+            os.makedirs(os.path.join(t, "docs", "alignment"))
+            for n, text in files.items():
+                pathlib.Path(t, "docs", "alignment", n).write_text(text, encoding="utf-8")
+            run = lambda role: subprocess.run(  # noqa: E731
+                ["python3", os.path.join(SCRIPTS, "alignment.py"), "follow-ups", role],
+                cwd=t, capture_output=True, text=True)
+            r = run("frontend")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("tick its box", r.stdout)
+            self.assertEqual([x for x in r.stdout.splitlines() if x.startswith("- docs/")], [
+                "- docs/alignment/2026-12-01-1.md: frontend: add the export buttons (task #252)",
+                "- docs/alignment/2026-12-01-3.md: Frontend (viewer row 2): the route"])
+            self.assertEqual(run("agent:devops").stdout.count("\n- docs/"), 1)    # the label works too
+            self.assertEqual(run("team").stdout.count("\n- docs/"), 3)           # a team task: every role
+            self.assertEqual(run("writer").stdout, "")                            # nothing: no section at all
+            self.assertEqual(subprocess.run(["python3", os.path.join(SCRIPTS, "alignment.py")],
+                                            cwd=t, capture_output=True).returncode, 2)
+
+    def test_agent_prompts_list_the_follow_ups(self):
+        """Every agent job, GitHub and GitLab, puts the role's open follow-up actions in its prompt."""
+        gh = pathlib.Path(SCRIPTS, "..", ".github/workflows/agents.yml").read_text(encoding="utf-8")
+        self.assertIn("${{ steps.followups.outputs.text }}", gh)
+        self.assertEqual(gh.count('python3 scripts/alignment.py follow-ups "$ROLE"'), 3)    # claude, opencode, codex
+        gl = pathlib.Path(SCRIPTS, "..", ".gitlab/ci/agents.yml").read_text(encoding="utf-8")
+        self.assertEqual(gl.count('python3 scripts/alignment.py follow-ups "$AI_FLOW_ROLE"'), 3)
+
     def test_dispatch_requests_take_no_slot(self):
         d = script("dispatch.py")
         mk = lambda n, labels=(), role="backend": core.Issue(  # noqa: E731

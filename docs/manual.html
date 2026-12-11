@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:43bc7759060510fb79e2044fba62a5bcb0c498a042c571e13ed260af4510237e">
+<meta name="manual-source" content="sha256:dfb9e9405e97021b66b9c613b4709973787121cb00c92e4e8bdc0340270a90f2">
 <meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1669,8 +1669,10 @@ label.</p>
   The entry is closed by the task that does its last follow-up action: each
   task ticks its box in the entry, and the one that ticks the last sets
   <code>status: resolved</code> with a line of Resolution (designer does it when nothing
-  needs adapting). <code>scripts/dispatch.py</code> lists the entries whose boxes are all
-  ticked and that are still open.</li>
+  needs adapting). The agent jobs put the role's open follow-up actions in
+  the prompt (<code>scripts/alignment.py follow-ups &lt;role&gt;</code>), because the task's
+  issue rarely names the entry. <code>scripts/dispatch.py</code> lists the entries whose
+  boxes are all ticked and that are still open.</li>
 </ul>
 <p>Breaking contract changes are planned as expand-contract: add the new form,
 move the callers, remove the old form last, with <code>main</code> green at every step.</p>
@@ -3166,6 +3168,10 @@ it has <code>--to-issues</code>.</p>
 <tr>
 <td><code>python3 scripts/dispatch.py [--apply] [--per-role N] [--max N] [--milestone M1 \| --all]</code></td>
 <td>the ready tasks of the first milestone, checked against their spec row on the main branch; stops at a milestone that still has "Design:" issues; with <code>--apply</code> rewrites the changed ones, starts them and closes the feature issues whose sub-issues are all closed (GitHub)</td>
+</tr>
+<tr>
+<td><code>python3 scripts/alignment.py follow-ups &lt;role&gt;</code></td>
+<td>the unticked follow-up actions of a role in the open entries of <code>docs/alignment/</code>; the agent jobs put them in the prompt</td>
 </tr>
 <tr>
 <td><code>scripts/git-hooks/spec-sync.sh</code></td>

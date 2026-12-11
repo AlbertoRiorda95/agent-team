@@ -692,8 +692,10 @@ label.
   The entry is closed by the task that does its last follow-up action: each
   task ticks its box in the entry, and the one that ticks the last sets
   `status: resolved` with a line of Resolution (designer does it when nothing
-  needs adapting). `scripts/dispatch.py` lists the entries whose boxes are all
-  ticked and that are still open.
+  needs adapting). The agent jobs put the role's open follow-up actions in
+  the prompt (`scripts/alignment.py follow-ups <role>`), because the task's
+  issue rarely names the entry. `scripts/dispatch.py` lists the entries whose
+  boxes are all ticked and that are still open.
 
 Breaking contract changes are planned as expand-contract: add the new form,
 move the callers, remove the old form last, with `main` green at every step.

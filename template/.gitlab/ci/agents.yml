@@ -49,7 +49,9 @@ claude:
       If the branch $CI_COMMIT_REF_NAME is not $CI_DEFAULT_BRANCH, it is your merge request's branch: make the change there, push to it and do not open another MR. Before opening or updating the MR,
       rebase on main and rerun the tests. Do not start other agents: if other
       roles must adapt, add the docs/alignment/ entry and the alignment-needed
-      label to the MR. You run unattended: nobody replies during this job. Never stop to wait for approval; finish with an open MR, or explain in your final message exactly why you could not continue."
+      label to the MR. You run unattended: nobody replies during this job. Never stop to wait for approval; finish with an open MR, or explain in your final message exactly why you could not continue.
+
+      ${AI_FLOW_ROLE:+$(python3 scripts/alignment.py follow-ups "$AI_FLOW_ROLE")}"
       --permission-mode acceptEdits
       --allowedTools "Read Write Edit Glob Grep mcp__gitlab Bash(git:*) Bash(npm:*) Bash(npx:*) Bash(node:*) Bash(ls:*) Bash(cat:*) Bash(sed:*) Bash(mkdir:*) Bash(glab mr create:*) Bash(glab mr update:*) Bash(glab mr view:*) Bash(glab mr list:*) Bash(glab mr diff:*) Bash(glab mr note:*) Bash(glab issue view:*) Bash(glab issue note:*) Bash(glab ci status:*)"
       --max-turns 30
@@ -173,7 +175,9 @@ codex:
       (on your existing MR, a note saying what you changed).
       You run unattended: nobody replies. If you cannot do the task, change nothing and explain why in your final message.
 
-      Task: $AI_FLOW_INPUT"
+      Task: $AI_FLOW_INPUT
+
+      ${AI_FLOW_ROLE:+$(python3 scripts/alignment.py follow-ups "$AI_FLOW_ROLE")}"
     - ./ci/agent-mr.sh codex
   # tokens and cost of this run, in the log and as the usage.jsonl artifact (scripts/usage.py)
   after_script:
@@ -221,7 +225,9 @@ opencode:
       End with the MR description, with the sections of docs/agents/merge-requests.md, ## Alignment impact and ## Dependencies
       (on your existing MR, a note saying what you changed).
 
-      Task: $AI_FLOW_INPUT" < /dev/null > /tmp/events.jsonl || status=$?
+      Task: $AI_FLOW_INPUT
+
+      ${AI_FLOW_ROLE:+$(python3 scripts/alignment.py follow-ups "$AI_FLOW_ROLE")}" < /dev/null > /tmp/events.jsonl || status=$?
       # what it did, in the log; its last message, for the MR or the note
       jq -r 'if .type == "tool_use" then "tool \(.part.tool): \(.part.state.status)"
              elif .type == "text" then .part.text elif .type == "error" then tostring else empty end' /tmp/events.jsonl || cat /tmp/events.jsonl
