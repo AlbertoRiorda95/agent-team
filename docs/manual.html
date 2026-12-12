@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:dfb9e9405e97021b66b9c613b4709973787121cb00c92e4e8bdc0340270a90f2">
+<meta name="manual-source" content="sha256:235e492d19226945401c046b700f4fc120706cea0d32b95c9f299c1e5a58218b">
 <meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1672,7 +1672,13 @@ label.</p>
   needs adapting). The agent jobs put the role's open follow-up actions in
   the prompt (<code>scripts/alignment.py follow-ups &lt;role&gt;</code>), because the task's
   issue rarely names the entry. <code>scripts/dispatch.py</code> lists the entries whose
-  boxes are all ticked and that are still open.</li>
+  boxes are all ticked and that are still open, and how many follow-up
+  actions no open issue covers. Those are never done by themselves: run
+  <code>python3 scripts/alignment.py audit</code> to see them, tick by hand the ones
+  already done or that say "none", and <code>--apply [&lt;entry&gt; ...]</code> creates a
+  <code>request</code> issue for each of the others. Dispatch starts them like tasks;
+  the agent checks whether the action is done, does it if not, and ticks the
+  box (so an action already done costs one short run).</li>
 </ul>
 <p>Breaking contract changes are planned as expand-contract: add the new form,
 move the callers, remove the old form last, with <code>main</code> green at every step.</p>
@@ -3172,6 +3178,10 @@ it has <code>--to-issues</code>.</p>
 <tr>
 <td><code>python3 scripts/alignment.py follow-ups &lt;role&gt;</code></td>
 <td>the unticked follow-up actions of a role in the open entries of <code>docs/alignment/</code>; the agent jobs put them in the prompt</td>
+</tr>
+<tr>
+<td><code>python3 scripts/alignment.py audit [--apply [&lt;entry&gt; ...]]</code></td>
+<td>each unticked action of the open entries: covered by an open issue, no task, for the user, or nothing to do; the entries to resolve; with <code>--apply</code> one <code>request</code> issue per action no task covers</td>
 </tr>
 <tr>
 <td><code>scripts/git-hooks/spec-sync.sh</code></td>

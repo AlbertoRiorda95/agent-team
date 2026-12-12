@@ -34,11 +34,19 @@ Tell the user, briefly and only what the output holds:
   removed from its spec (offer to close the issue; never close it yourself);
 - what would be rewritten from a changed spec row before it starts;
 - what is never started automatically (optimizer, security, writer, `hold`,
-  "Design:" issues), only if the output lists any.
+  "Design:" issues), only if the output lists any;
+- alignment entries, only if the output lists any: the ones with every box
+  ticked (offer to resolve them: `status: resolved` and a line of Resolution,
+  in a small merge request), and the follow-up actions no task covers. For
+  those, after a yes run `python3 "$S/alignment.py" audit`, show which they
+  are, tick with the user the ones already done or that say "none", and with a
+  second yes run `audit --apply [<entry> ...]` for the others: one `request`
+  issue each, started by the next dispatch.
 
 Each start is an agent run and costs tokens or quota. The defaults are one
 task per role and three in total (`--per-role`, `--max`). If nothing would
-start or be updated, stop here.
+start or be updated, stop here (once the alignment entries above, if any, are
+dealt with).
 
 ## 2. Start
 

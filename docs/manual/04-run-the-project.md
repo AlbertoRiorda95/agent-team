@@ -695,7 +695,13 @@ label.
   needs adapting). The agent jobs put the role's open follow-up actions in
   the prompt (`scripts/alignment.py follow-ups <role>`), because the task's
   issue rarely names the entry. `scripts/dispatch.py` lists the entries whose
-  boxes are all ticked and that are still open.
+  boxes are all ticked and that are still open, and how many follow-up
+  actions no open issue covers. Those are never done by themselves: run
+  `python3 scripts/alignment.py audit` to see them, tick by hand the ones
+  already done or that say "none", and `--apply [<entry> ...]` creates a
+  `request` issue for each of the others. Dispatch starts them like tasks;
+  the agent checks whether the action is done, does it if not, and ticks the
+  box (so an action already done costs one short run).
 
 Breaking contract changes are planned as expand-contract: add the new form,
 move the callers, remove the old form last, with `main` green at every step.

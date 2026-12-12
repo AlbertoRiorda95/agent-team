@@ -599,7 +599,8 @@ class Units(unittest.TestCase):
         files = {"2026-12-01-1.md": entry("open", ["- [ ] frontend: add the export buttons (task #252)",
                                                    "- [x] frontend: done before", "- [ ] devops: a volume"]),
                  "2026-12-01-2.md": entry("resolved", ["- [ ] frontend: in a resolved entry"]),
-                 "2026-12-01-3.md": entry("open", ["- [ ] frontend: ...", "- [ ] Frontend (viewer row 2): the route"]),
+                 "2026-12-01-3.md": entry("open", ["- [ ] frontend: ...", "- [ ] Frontend (viewer row 2): the route",
+                                                   "- [ ] frontend: none; nothing uses it", "- [ ] user: push the tag"]),
                  "_template.md": entry("open", ["- [ ] frontend: from the template"])}
         with tempfile.TemporaryDirectory() as t:
             os.makedirs(os.path.join(t, "docs", "alignment"))
@@ -619,6 +620,67 @@ class Units(unittest.TestCase):
             self.assertEqual(run("writer").stdout, "")                            # nothing: no section at all
             self.assertEqual(subprocess.run(["python3", os.path.join(SCRIPTS, "alignment.py")],
                                             cwd=t, capture_output=True).returncode, 2)
+
+    def test_alignment_audit_and_follow_up_issues(self):
+        """alignment.py audit: which unticked actions no open issue covers; --apply makes each a request issue
+        that dispatch starts in the role's slot, in any milestone scope."""
+        entry = lambda status, boxes, extra="": ("---\nstatus: %s\ntask: \"#1\"\n---\n\n## What changed\nx\n%s\n"  # noqa: E731
+                                                "## Follow-up actions\n%s\n\n## Resolution\n" % (status, extra, "\n".join(boxes)))
+        files = {"2026-12-01-1.md": entry("open", ["- [ ] backend (api): regenerate the gencode", "- [x] devops: done",
+                                                   "- [ ] devops: none; the image is unchanged", "- [ ] user: push the tag"]),
+                 "2026-12-01-2.md": entry("open", ["- [ ] frontend: the export buttons"]),     # covered by issue 1
+                 "2026-12-01-3.md": entry("open", ["- [x] frontend: a"]),                       # all ticked: resolve
+                 "2026-12-01-4.md": entry("resolved", ["- [ ] frontend: in a resolved entry"]),
+                 "2026-12-01-5.md": entry("open", ["- [ ] designer: review the screen"])}
+        with tempfile.TemporaryDirectory() as t:
+            os.makedirs(os.path.join(t, "docs", "alignment"))
+            for n, text in files.items():
+                pathlib.Path(t, "docs", "alignment", n).write_text(text, encoding="utf-8")
+            pathlib.Path(t, ".agent-team").mkdir()
+            pathlib.Path(t, ".agent-team", "config.json").write_text(json.dumps({"tracker": "local", "starter": "label"}),
+                                                                     encoding="utf-8")
+            cwd = os.getcwd()
+            os.chdir(t)
+            try:
+                trk = config.tracker(config.load())
+                trk.create_issue("frontend: export", "## Task\nThe buttons of docs/alignment/2026-12-01-2.md\n\n"
+                                 "To start it, add the label `agent:frontend`.\n")
+                run = lambda *a: subprocess.run(["python3", os.path.join(SCRIPTS, "alignment.py"), *a],  # noqa: E731
+                                                capture_output=True, text=True)
+                r = run("audit")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                out = r.stdout
+                self.assertRegex(out, r"backend \(api\): regenerate the gencode\n\s+-> no task")
+                self.assertRegex(out, r"devops: none; the image is unchanged\n\s+-> nothing to do: tick it")
+                self.assertRegex(out, r"user: push the tag\n\s+-> for the user")
+                self.assertRegex(out, r"frontend: the export buttons\n\s+-> covered by #1")
+                self.assertIn("Every action ticked, still open (1)", out)
+                self.assertIn("  docs/alignment/2026-12-01-3.md", out)
+                self.assertNotIn("in a resolved entry", out)
+                self.assertIn("Actions no task covers: 2.", out)
+                self.assertEqual(len(trk.issues()), 1)                       # read-only without --apply
+                r = run("audit", "--apply", "docs/alignment/2026-12-01-1.md")  # only the entry named
+                self.assertEqual(r.returncode, 0, r.stderr)
+                new = [i for i in config.tracker(config.load()).issues() if i.number != "1"]
+                self.assertEqual(len(new), 1)
+                i = new[0]
+                self.assertEqual((core.role_of(i), core.key_of(i), i.labels),
+                                 ("backend", "docs/alignment/2026-12-01-1.md#1", ["request"]))
+                self.assertIn("Check whether it is already done", i.body)
+                self.assertIn("Actions no task covers: 1.", run("audit").stdout)   # now covered
+                d = script("dispatch.py")
+                self.assertEqual(d.done_alignment(None), ["2026-12-01-3.md"])
+                self.assertEqual(d.uncovered_alignment(None, config.tracker(config.load()).issues()), 1)
+                # dispatch: the follow-up issue starts within milestone M1's scope and takes the backend slot
+                task = core.Issue(9, "#9", "M1 task", "## Task\nx\n\nTo start it: add `agent:backend`.", milestone="M1 · x")
+                _, _, start, waiting, _ = d.plan([task, i], core.Tracker({}), 1, 3)
+                self.assertEqual(([s.number for s, _ in start], [w.number for w, _ in waiting]), (["9"], [i.number]))
+                running = core.Issue(9, "#9", "M1 task", task.body, labels=["agent:backend"], milestone="M1 · x")
+                self.assertFalse(d.side_run(core.Issue(i.ref, i.id, i.title, i.body, labels=["request", "agent:backend"])))
+                _, run_, start, _, _ = d.plan([running, i], core.Tracker({}), 1, 3)
+                self.assertEqual(([r_.number for r_ in run_], start), (["9"], []))
+            finally:
+                os.chdir(cwd)
 
     def test_agent_prompts_list_the_follow_ups(self):
         """Every agent job, GitHub and GitLab, puts the role's open follow-up actions in its prompt."""

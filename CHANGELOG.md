@@ -6,6 +6,30 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.9.3 - 2026-12-12
+
+### Template
+- Follow-up actions that no task covers no longer stay open for good. In the
+  demo, 12 actions of 9 entries had no issue, so nobody would ever do them,
+  and the agents' prompts carried them all. `scripts/alignment.py audit` lists
+  each unticked action of the open entries: covered by an open issue, no
+  task, for the user, or nothing to do. It also lists the entries whose boxes
+  are all ticked. With `--apply [<entry> ...]` it creates one `request` issue
+  per action no task covers. Its key names the entry and the box, dispatch
+  starts it in the role's slot, and the agent checks whether the action is
+  done, does it if not, and ticks the box.
+- `scripts/dispatch.py` counts the follow-up actions no task covers and points
+  to `alignment.py audit`; the dispatch skill offers it and offers to resolve
+  the entries whose boxes are all ticked.
+- `alignment.py follow-ups` leaves out the boxes for the user and the ones that
+  say "none": they are not an agent's work.
+
+### Upgrade notes
+- Run `python3 scripts/alignment.py audit` once. Tick by hand the actions
+  already done or that say "none", and resolve the entries it lists as all
+  ticked. Then `--apply`, for all the entries or the ones you name, creates the
+  issues for the rest.
+
 ## 1.9.2 - 2026-12-11
 
 ### Template
