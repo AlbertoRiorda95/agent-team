@@ -51,6 +51,7 @@ it has `--to-issues`.
 | `./scripts/create-labels.sh` | GitHub labels |
 | `python3 scripts/usage.py [--since DATE]` | tokens and cost of this project's agent sessions, local or in CI ([Measure it](#measure-it)) |
 | `./scripts/install-skills.sh`, `./scripts/check-skills.sh` | recommended skills for your stack, and a check that the agents find them |
+| `ci/agent-stopped.sh check TRACKER ISSUE [RUN]` (TRACKER: `github` or `gitlab`) | after an agent run on an issue with no open pull request closing it, puts the issue on `hold` (the agent label stays) so it frees its role's dispatch slot; `resume` removes `hold` when the agent starts again |
 | `ci/pr-sections.sh BODY [ISSUE]` | the sections of `docs/agents/merge-requests.md` a description lacks, and `Closes #ISSUE`; the agent job runs it after a task |
 | `bash ci/npm-workspaces.sh <script>` | an npm script in every workspace, succeeding while there is none yet (the root scripts of an npm monorepo) |
 
@@ -101,7 +102,7 @@ Environment variables `AGENT_TEAM_TRACKER`, `AGENT_TEAM_STARTER` and
 | `runner:<tool>` | the tool that owns the task, added by its first run; remove it to move the task to another tool |
 | `agent:team` | the whole task by one agent, every role it touches, without subagents (GitLab: `AI_FLOW_ROLE=team`) |
 | `agent:split` | GitHub: Claude proposes a split in a comment (GitLab: `SPLIT_ISSUE`) |
-| `hold` | dispatch never starts this task |
+| `hold` | dispatch never starts this task; with an `agent:` label, the agent stopped without a pull request and the task takes no slot |
 | `alignment-needed` | the merge request changes something other roles rely on |
 | `request` | a check or small change with no spec: the agent follows `docs/agents/requests.md` |
 | `ai-review` | two reviews of the pull request, rules and spec |

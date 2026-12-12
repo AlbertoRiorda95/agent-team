@@ -692,6 +692,10 @@ class Units(unittest.TestCase):
         # a follow-up request ends with a pull request that ticks the box, even when it is a check
         self.assertEqual(gh.count("except a follow-up of an alignment entry"), 3)
         self.assertEqual(gl.count("except a follow-up of an alignment entry"), 3)
+        # each agent job puts a task stopped without a pull request on hold, and resumes it
+        for text in (gh, gl):
+            self.assertEqual(text.count("ci/agent-stopped.sh resume"), 3)
+            self.assertEqual(text.count("ci/agent-stopped.sh check"), 3)
         req = pathlib.Path(SCRIPTS, "..", "docs/agents/requests.md").read_text(encoding="utf-8")
         self.assertIn("## Follow-ups of an alignment entry", req)
 
@@ -704,6 +708,22 @@ class Units(unittest.TestCase):
         issues = [mk(1, ["agent:backend", "request"]), mk(2, ["agent:security"], "security"), mk(3)]
         _, running, start, _, _ = d.plan(issues, core.Tracker({}), 1, 1)
         self.assertEqual((running, [i.number for i, _ in start]), ([], ["3"]))
+
+    def test_dispatch_a_stopped_task_takes_no_slot(self):
+        """An agent that ended without a pull request leaves its issue on hold (ci/agent-stopped.sh):
+        the role's next task starts, and the stopped one is not started again."""
+        d = script("dispatch.py")
+        mk = lambda n, labels=(): core.Issue(  # noqa: E731
+            n, f"#{n}", f"t{n}", "## Task\nx\n\nTo start it: add `agent:backend`.", labels=list(labels),
+            milestone="M1 · x")
+        issues = [mk(1, ["agent:backend", "hold"]), mk(2)]
+        self.assertTrue(d.stopped(issues[0]))
+        self.assertFalse(d.stopped(mk(3, ["hold"])))
+        _, running, start, _, _ = d.plan(issues, core.Tracker({}), 1, 3)
+        self.assertEqual((running, [i.number for i, _ in start]), ([], ["2"]))
+        # still running without hold
+        _, running, start, waiting, _ = d.plan([mk(1, ["agent:backend"]), mk(2)], core.Tracker({}), 1, 3)
+        self.assertEqual(([i.number for i in running], start, [i.number for i, _ in waiting]), (["1"], [], ["2"]))
 
     def test_dispatch_slots_per_service(self):
         d = script("dispatch.py")

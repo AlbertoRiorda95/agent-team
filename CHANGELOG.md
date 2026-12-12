@@ -6,6 +6,31 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.9.5 - 2026-12-12
+
+### Template
+- A task the agent stopped on without a pull request no longer takes its
+  role's dispatch slot for good. In the demo, the backend agent stopped on an
+  issue with no spec (rightly, with a comment) and left it open with
+  `agent:backend`: dispatch counted it as running, and the next backend task
+  waited "a backend task is already running" until the issue was closed by
+  hand. The "No result" step only caught runs that left no comment at all.
+  Now every agent job (Claude, OpenCode and Codex, on GitHub and GitLab) runs
+  the new `ci/agent-stopped.sh` after a run on the issue: when no open pull or
+  merge request closes it, the issue gets `hold` and a comment, and keeps its
+  `agent:<role>` label so the same agent resumes it. Dispatch does not count
+  it as running and lists it as "Stopped by the agent". `/agent` on the issue
+  (on GitLab, the pipeline again with the same `TASK_ID`) removes `hold` and
+  resumes it. Skipped: security (it ends with a report) and requests without a
+  pull request (they take no slot), except the follow-ups of an alignment
+  entry.
+
+### Upgrade notes
+- An issue that already holds a slot this way (open, `agent:<role>`, the
+  agent's comment says why it stopped, no pull request): add `hold` by hand,
+  or close it if it is no longer needed.
+- On GitLab, create the `hold` label if the project does not have it.
+
 ## 1.9.4 - 2026-12-12
 
 ### Template

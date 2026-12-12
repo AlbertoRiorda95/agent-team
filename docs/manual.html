@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:235e492d19226945401c046b700f4fc120706cea0d32b95c9f299c1e5a58218b">
+<meta name="manual-source" content="sha256:49dee3d0f59d0a11b6c804acb656aa43d9729d2ef1057bd00a169a63b979d428">
 <meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1453,6 +1453,13 @@ starts optimizer or security, "Design:" issues, or issues on hold (the <code>hol
 label; on Redmine, the status set as <code>hold_status</code>). Requests without a spec
 and the on-demand roles take no slot: the plan lists them apart, to be closed
 once you have read their comment.</p>
+<p>A task the agent stopped on without a pull request (no spec, a question,
+another role's work, a failed run) takes no slot either. The agent job puts
+the issue on <code>hold</code> and says so in a comment, keeping its <code>agent:&lt;role&gt;</code>
+label (<code>ci/agent-stopped.sh</code>); the plan lists it as "Stopped by the agent".
+Fix the cause, then send <code>/agent &lt;what changed&gt;</code> on the issue (on GitLab, run
+the pipeline again with the same <code>TASK_ID</code>): the same agent resumes it and
+<code>hold</code> goes away. Close the issue if the task is no longer needed.</p>
 <p>A task whose spec is not ready on the main branch yet waits with "spec ...
 not merged": the remote's default branch, fetched first, or the current commit
 in a repository without a remote. So issues can be created from a design
@@ -1578,8 +1585,10 @@ it" changes nothing. Three ways, from the cleanest:</p>
 <p>On GitLab the owner is read from <code>TASK_ID</code>: change the labels of that issue the
 same way and run the pipeline again on the merge request's branch with
 <code>AI_FLOW_ROLE</code> set to the new role if needed.</p>
-<p>After a rejected or stopped run, the issue is still marked as started: remove
-<code>agent:&lt;role&gt;</code> before starting it again or letting dispatch pick it up.</p>
+<p>After a rejected run, the issue is still marked as started: remove
+<code>agent:&lt;role&gt;</code> before starting it again or letting dispatch pick it up. A run
+that stopped without a pull request leaves the issue on <code>hold</code>: resume it with
+<code>/agent</code> on the issue (above).</p>
 <h2 id="c04-change-the-plan">Change the plan</h2>
 <ul>
 <li><strong>Pause a task</strong>: add <code>hold</code>; dispatch skips it until you remove it.</li>
@@ -3200,6 +3209,10 @@ it has <code>--to-issues</code>.</p>
 <td>recommended skills for your stack, and a check that the agents find them</td>
 </tr>
 <tr>
+<td><code>ci/agent-stopped.sh check TRACKER ISSUE [RUN]</code> (TRACKER: <code>github</code> or <code>gitlab</code>)</td>
+<td>after an agent run on an issue with no open pull request closing it, puts the issue on <code>hold</code> (the agent label stays) so it frees its role's dispatch slot; <code>resume</code> removes <code>hold</code> when the agent starts again</td>
+</tr>
+<tr>
 <td><code>ci/pr-sections.sh BODY [ISSUE]</code></td>
 <td>the sections of <code>docs/agents/merge-requests.md</code> a description lacks, and <code>Closes #ISSUE</code>; the agent job runs it after a task</td>
 </tr>
@@ -3350,7 +3363,7 @@ it has <code>--to-issues</code>.</p>
 </tr>
 <tr>
 <td><code>hold</code></td>
-<td>dispatch never starts this task</td>
+<td>dispatch never starts this task; with an <code>agent:</code> label, the agent stopped without a pull request and the task takes no slot</td>
 </tr>
 <tr>
 <td><code>alignment-needed</code></td>

@@ -41,6 +41,8 @@ claude:
   script:
     - ROLE=$(./ci/agent-owner.sh gitlab claude)
     - export AI_FLOW_ROLE="$ROLE"
+    # a task the agent stopped on is on hold (ci/agent-stopped.sh): it resumes now
+    - if [ -n "${TASK_ID:-}" ] && [ "$CI_COMMIT_REF_NAME" = "$CI_DEFAULT_BRANCH" ]; then ./ci/agent-stopped.sh resume gitlab "$TASK_ID"; fi
     - >
       claude -p "$AI_FLOW_INPUT
 
@@ -59,6 +61,8 @@ claude:
   # tokens and cost of this run, in the log and as the usage.jsonl artifact (scripts/usage.py)
   after_script:
     - python3 scripts/usage.py --title "${AI_FLOW_ROLE:-task} #$TASK_ID" --json usage.jsonl || true
+    # stopped on the issue without a merge request: on hold, so it frees its role's dispatch slot
+    - if [ -n "${TASK_ID:-}" ] && [ "$CI_COMMIT_REF_NAME" = "$CI_DEFAULT_BRANCH" ]; then ./ci/agent-stopped.sh check gitlab "$TASK_ID" "$CI_JOB_URL" || true; fi
   artifacts:
     when: always
     paths: [usage.jsonl]
@@ -163,6 +167,8 @@ codex:
   script:
     - ROLE=$(./ci/agent-owner.sh gitlab codex)
     - export AI_FLOW_ROLE="$ROLE"
+    # a task the agent stopped on is on hold (ci/agent-stopped.sh): it resumes now
+    - if [ -n "${TASK_ID:-}" ] && [ "$CI_COMMIT_REF_NAME" = "$CI_DEFAULT_BRANCH" ]; then ./ci/agent-stopped.sh resume gitlab "$TASK_ID"; fi
     # If the runner cannot sandbox (no Landlock/seccomp in the container), use
     # --dangerously-bypass-approvals-and-sandbox: the job container is the sandbox.
     - >
@@ -182,6 +188,8 @@ codex:
   # tokens and cost of this run, in the log and as the usage.jsonl artifact (scripts/usage.py)
   after_script:
     - python3 scripts/usage.py --title "${AI_FLOW_ROLE:-task} #$TASK_ID" --json usage.jsonl || true
+    # stopped on the issue without a merge request: on hold, so it frees its role's dispatch slot
+    - if [ -n "${TASK_ID:-}" ] && [ "$CI_COMMIT_REF_NAME" = "$CI_DEFAULT_BRANCH" ]; then ./ci/agent-stopped.sh check gitlab "$TASK_ID" "$CI_JOB_URL" || true; fi
   artifacts:
     when: always
     paths: [usage.jsonl]
@@ -215,6 +223,8 @@ opencode:
   script:
     - ROLE=$(./ci/agent-owner.sh gitlab opencode)
     - export AI_FLOW_ROLE="$ROLE"
+    # a task the agent stopped on is on hold (ci/agent-stopped.sh): it resumes now
+    - if [ -n "${TASK_ID:-}" ] && [ "$CI_COMMIT_REF_NAME" = "$CI_DEFAULT_BRANCH" ]; then ./ci/agent-stopped.sh resume gitlab "$TASK_ID"; fi
     - |
       status=0
       opencode run --standalone --format json --model "$OPENCODE_MODEL" ${AI_FLOW_ROLE:+--agent "$AI_FLOW_ROLE"} \
@@ -238,6 +248,8 @@ opencode:
   # tokens and cost of this run, in the log and as the usage.jsonl artifact (scripts/usage.py)
   after_script:
     - python3 scripts/usage.py --title "${AI_FLOW_ROLE:-task} #$TASK_ID" --json usage.jsonl || true
+    # stopped on the issue without a merge request: on hold, so it frees its role's dispatch slot
+    - if [ -n "${TASK_ID:-}" ] && [ "$CI_COMMIT_REF_NAME" = "$CI_DEFAULT_BRANCH" ]; then ./ci/agent-stopped.sh check gitlab "$TASK_ID" "$CI_JOB_URL" || true; fi
   artifacts:
     when: always
     paths: [usage.jsonl]

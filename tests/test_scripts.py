@@ -378,10 +378,14 @@ elif a[:2] == ["pr", "list"]:
     for num, p in st["prs"].items():
         if any(c["number"] == n for c in p["closingIssuesReferences"]):
             print(num, p["headRefName"]); break
+elif a[0] == "api" and a[1].endswith("/closed_by"):
+    print(json.dumps(st.get("mrs", {}).get(a[1].split("/")[-2], [])))
 elif a[0] == "api" and "/collaborators/" in a[1]:
     print(st.get("perm", {}).get(a[1].split("/collaborators/")[1].split("/")[0], "read"))
 elif a[:2] == ["issue", "view"] and "--output" in a:
-    print(json.dumps({"labels": labels(a[2])}))
+    print(json.dumps({"labels": labels(a[2]), "description": st.get("bodies", {}).get(a[2], "")}))
+elif a[:2] == ["issue", "view"] and "body" in a:
+    print(st.get("bodies", {}).get(a[2], ""))
 elif a[:2] == ["issue", "view"]:
     print("\n".join(labels(a[2])))
 """
@@ -502,6 +506,63 @@ class AgentOwner(unittest.TestCase):
         rc, _, log, calls = self.owner(state, "gitlab", "codex", TASK_ID="6")
         self.assertEqual((rc, log.strip()), (0, "backend"))
         self.assertIn("glab issue update 6 --label runner:codex", calls)
+
+
+class AgentStopped(unittest.TestCase):
+    """ci/agent-stopped.sh: a task the agent stopped on without a pull request goes on hold."""
+
+    def stopped(self, state, *args):
+        p = Project(self, {"ci": "github", "tracker": "github", "features": ["ci-agents"]})
+        for name in ("gh", "glab"):
+            put(os.path.join(p.bin, name), FAKE_FORGE, 0o755)
+        put(p.path(".state.json"), json.dumps(state))
+        e = dict(p.env, STATE=p.path(".state.json"), CI_PROJECT_ID="42")
+        r = subprocess.run(["bash", "ci/agent-stopped.sh", *args], cwd=p.dir, env=e, capture_output=True, text=True)
+        edits = [c for c in p.calls() if " issue edit " in c or " issue update " in c or " issue comment " in c
+                 or " issue note " in c]
+        return r.returncode, r.stdout + r.stderr, edits
+
+    def test_no_pull_request_puts_it_on_hold(self):
+        rc, log, edits = self.stopped({"issues": {"5": ["agent:backend"]}, "prs": {}},
+                                      "check", "github", "5", "https://run/1")
+        self.assertEqual(rc, 0, log)
+        self.assertIn("gh issue edit 5 --add-label hold", edits)
+        self.assertTrue([c for c in edits if c.startswith("gh issue comment 5") and "https://run/1" in c], edits)
+
+    def test_what_is_left_alone(self):
+        pr = {"9": {"headRefName": "backend/5-x", "isCrossRepository": False, "closingIssuesReferences": [{"number": 5}]}}
+        key = "## Task\nx\n<!-- key: docs/alignment/2026-12-12-1.md#1 -->"
+        for name, issue, prs, bodies, held in (
+                ("a pull request closes it", ["agent:backend"], pr, {}, False),
+                ("already on hold", ["agent:backend", "hold"], {}, {}, False),
+                ("security ends with a report", ["agent:security"], {}, {}, False),
+                ("a request may end with a comment", ["agent:backend", "request"], {}, {}, False),
+                ("an alignment follow-up always ends with a pull request", ["agent:backend", "request"], {},
+                 {"5": key}, True)):
+            with self.subTest(name):
+                rc, log, edits = self.stopped({"issues": {"5": issue}, "prs": prs, "bodies": bodies},
+                                              "check", "github", "5")
+                self.assertEqual(rc, 0, log)
+                self.assertEqual("gh issue edit 5 --add-label hold" in edits, held, edits)
+
+    def test_resume_removes_hold(self):
+        rc, log, edits = self.stopped({"issues": {"5": ["agent:backend", "hold"]}, "prs": {}}, "resume", "github", "5")
+        self.assertEqual((rc, edits), (0, ["gh issue edit 5 --remove-label hold"]), log)
+        rc, log, edits = self.stopped({"issues": {"5": ["agent:backend"]}, "prs": {}}, "resume", "github", "5")
+        self.assertEqual((rc, edits), (0, []), log)
+
+    def test_gitlab(self):
+        mr = {"7": [{"iid": 3, "state": "opened"}]}
+        rc, log, edits = self.stopped({"issues": {"7": ["agent:frontend"]}, "prs": {}, "mrs": mr}, "check", "gitlab", "7")
+        self.assertEqual((rc, edits), (0, []), log)
+        closed = {"7": [{"iid": 3, "state": "closed"}]}
+        rc, log, edits = self.stopped({"issues": {"7": ["agent:frontend"]}, "prs": {}, "mrs": closed},
+                                      "check", "gitlab", "7")
+        self.assertEqual(rc, 0, log)
+        self.assertIn("glab issue update 7 --label hold", edits)
+        self.assertTrue([c for c in edits if c.startswith("glab issue note 7")], edits)
+        rc, log, edits = self.stopped({"issues": {"7": ["agent:frontend", "hold"]}, "prs": {}}, "resume", "gitlab", "7")
+        self.assertEqual((rc, edits), (0, ["glab issue update 7 --unlabel hold"]), log)
 
 
 class PrSections(unittest.TestCase):

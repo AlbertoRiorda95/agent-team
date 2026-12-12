@@ -502,6 +502,14 @@ label; on Redmine, the status set as `hold_status`). Requests without a spec
 and the on-demand roles take no slot: the plan lists them apart, to be closed
 once you have read their comment.
 
+A task the agent stopped on without a pull request (no spec, a question,
+another role's work, a failed run) takes no slot either. The agent job puts
+the issue on `hold` and says so in a comment, keeping its `agent:<role>`
+label (`ci/agent-stopped.sh`); the plan lists it as "Stopped by the agent".
+Fix the cause, then send `/agent <what changed>` on the issue (on GitLab, run
+the pipeline again with the same `TASK_ID`): the same agent resumes it and
+`hold` goes away. Close the issue if the task is no longer needed.
+
 A task whose spec is not ready on the main branch yet waits with "spec ...
 not merged": the remote's default branch, fetched first, or the current commit
 in a repository without a remote. So issues can be created from a design
@@ -592,8 +600,10 @@ On GitLab the owner is read from `TASK_ID`: change the labels of that issue the
 same way and run the pipeline again on the merge request's branch with
 `AI_FLOW_ROLE` set to the new role if needed.
 
-After a rejected or stopped run, the issue is still marked as started: remove
-`agent:<role>` before starting it again or letting dispatch pick it up.
+After a rejected run, the issue is still marked as started: remove
+`agent:<role>` before starting it again or letting dispatch pick it up. A run
+that stopped without a pull request leaves the issue on `hold`: resume it with
+`/agent` on the issue (above).
 
 ## Change the plan
 

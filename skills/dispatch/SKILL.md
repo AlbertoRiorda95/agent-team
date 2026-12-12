@@ -29,6 +29,10 @@ Tell the user, briefly and only what the output holds:
 
 - the starter, and the scope (by default the first open milestone with tasks);
 - what is running, and what would start;
+- the tasks stopped by the agent without a pull request (on hold, no slot), only
+  if the output lists any: show the agent's last comment on each and ask the user
+  what to do (fix the cause and resume with `/agent <what changed>` on the issue,
+  or close it); never resume or close one yourself;
 - what waits and why: an open dependency, a role already busy, a spec not
   merged into the main branch yet (merge the design merge request), a row
   removed from its spec (offer to close the issue; never close it yourself);
