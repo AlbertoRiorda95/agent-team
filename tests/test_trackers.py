@@ -689,6 +689,11 @@ class Units(unittest.TestCase):
         self.assertEqual(gh.count('python3 scripts/alignment.py follow-ups "$ROLE"'), 3)    # claude, opencode, codex
         gl = pathlib.Path(SCRIPTS, "..", ".gitlab/ci/agents.yml").read_text(encoding="utf-8")
         self.assertEqual(gl.count('python3 scripts/alignment.py follow-ups "$AI_FLOW_ROLE"'), 3)
+        # a follow-up request ends with a pull request that ticks the box, even when it is a check
+        self.assertEqual(gh.count("except a follow-up of an alignment entry"), 3)
+        self.assertEqual(gl.count("except a follow-up of an alignment entry"), 3)
+        req = pathlib.Path(SCRIPTS, "..", "docs/agents/requests.md").read_text(encoding="utf-8")
+        self.assertIn("## Follow-ups of an alignment entry", req)
 
     def test_dispatch_requests_take_no_slot(self):
         d = script("dispatch.py")

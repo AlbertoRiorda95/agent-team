@@ -6,6 +6,21 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.9.4 - 2026-12-12
+
+### Template
+- A follow-up request from `alignment.py audit --apply` always ends with a
+  pull request that ticks its box in the entry, even when it is only a check.
+  In 1.9.3 the designer reviewed the compare UI (a check), followed
+  `docs/agents/requests.md` (a check ends with a comment, no pull request),
+  and left the box unticked: the entry would have stayed open.
+  `requests.md` has the exception ("Follow-ups of an alignment entry"), and so
+  do the request lines of every agent prompt on GitHub and GitLab.
+
+### Upgrade notes
+- A follow-up request that ended with a comment only: tick its box by hand,
+  or ask on the issue with `/agent` for the pull request that ticks it.
+
 ## 1.9.3 - 2026-12-12
 
 ### Template
