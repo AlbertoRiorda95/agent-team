@@ -40,6 +40,11 @@ branch and you merge it yourself (`git merge chore/agent-team-setup`).
    proposals you only confirm.
 4. **Edits and checks.** The agent fills in the template with your answers
    and runs the checks: scripts, workflows, hooks, the tools' own validation.
+   Before the commit it runs the project's CI on your computer (the
+   `local-ci` skill: install, lint, type check, build, tests, scanners) and
+   fixes what fails, so the first push does not go red for a missing
+   lockfile, a script that is not executable or a command the project does
+   not have yet. What needs a secret or the platform is listed instead.
 5. **Skills.** It proposes public skills for your stack (React, Postgres,
    GitHub Actions...), installed with `npx skills add` from their GitHub
    repositories (listed in `scripts/install-skills.sh`, which you can edit),

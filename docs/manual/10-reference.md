@@ -15,6 +15,7 @@
 | `dispatch` | | starts the ready tasks with the project's starter |
 | `upgrade` | | new plugin version or new profile, keeping your changes |
 | `next` | | where the project stands and the command to run next; reads only |
+| `ci-watch` | | `start [minutes]`, `stop`, `status`: a background watch over the open pull or merge requests that fixes a failed CI and pushes the fix |
 | | `/handoff` | a short note so a fresh session continues the work |
 | | `clean-architecture` | layers for a backend with real business rules, preloaded by backend; removed by `setup` when the stack does not fit |
 | | `/local-ci` | runs the CI checks on your computer and fixes the failures; for convenience or instead of a missing CI |
@@ -24,7 +25,7 @@
 
 Claude can propose `next`, `design-studio`, `create-issues`, `split-issue` and
 `dispatch` by itself; each shows its plan and asks before changing anything.
-`setup` and `upgrade` run only when you type them.
+`setup`, `upgrade` and `ci-watch` run only when you type them.
 
 **Plugin skills** come with the plugin (or the clone of the repository, for
 Codex and OpenCode) and work in every project: in Claude Code they are
@@ -52,6 +53,7 @@ it has `--to-issues`.
 | `python3 scripts/usage.py [--since DATE]` | tokens and cost of this project's agent sessions, local or in CI ([Measure it](#measure-it)) |
 | `./scripts/install-skills.sh`, `./scripts/check-skills.sh` | recommended skills for your stack, and a check that the agents find them |
 | `ci/agent-stopped.sh check TRACKER ISSUE [RUN]` (TRACKER: `github` or `gitlab`) | after an agent run on an issue with no open pull request closing it, puts the issue on `hold` (the agent label stays) so it frees its role's dispatch slot; `resume` removes `hold` when the agent starts again |
+| `python3 scripts/ci-watch.py start [--every MIN] \| stop \| status \| check \| once` | the CI watch of `/agent-team:ci-watch`: every few minutes reads the open requests' CI with `gh` or `glab`; on a failed one, the owner of the task (or the first harness) fixes it in a temporary worktree and the script pushes; `check` shows what it would fix; state and log in `.git/agent-team-ci-watch/`; settings in `ci_watch` of `.agent-team/config.json` |
 | `ci/pr-sections.sh BODY [ISSUE]` | the sections of `docs/agents/merge-requests.md` a description lacks, and `Closes #ISSUE`; the agent job runs it after a task |
 | `bash ci/npm-workspaces.sh <script>` | an npm script in every workspace, succeeding while there is none yet (the root scripts of an npm monorepo) |
 

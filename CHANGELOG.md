@@ -6,6 +6,42 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.10.0 - 2026-12-13
+
+### Plugin
+- New skill `/agent-team:ci-watch start [minutes] | stop | status`: a watch in
+  the background over the open pull or merge requests. While it waits it runs
+  no model and spends no tokens (`gh` or `glab` every 10 minutes). When the CI
+  of one has failed, the owner of the task (the role and tool of the issue it
+  closes, otherwise the first harness) fixes it without a session in a
+  temporary worktree, with the end of the failed logs; the agent commits and
+  the script pushes to the same branch, never with `--force`. One fix at a
+  time, a failing commit tried once, two fixes of its own that still fail and
+  it leaves the request to a person with a comment; a failure with nothing to
+  change in the repository (a missing secret) is explained in a comment.
+- `setup` runs the project's CI locally before the commit (the CI files, then
+  the template's `local-ci` skill) and fixes what fails, so the first push
+  does not go red for a missing lockfile, a script that is not executable or
+  a command the project does not have yet. What needs a secret or the
+  platform is listed in the report.
+
+### Template
+- `scripts/ci-watch.py` (with GitHub or GitLab CI): the watch, with its
+  `CUSTOMIZE` line of the commands the Claude agent may run (`CLAUDE_TOOLS`,
+  as `TOOLS` in `agents.yml`) and its settings in `ci_watch` of
+  `.agent-team/config.json` (`every`, `max_attempts`, `harness`, `command`).
+- `.gitignore` ignores Python bytecode caches (`__pycache__/`, `*.pyc`), which
+  the project's scripts write.
+
+### Repository
+- Tests: the watch against fake GitHub and GitLab and a fake agent, and in a
+  Claude Code session with the scripted model (the agent edits and commits,
+  its `git push` is refused, the script pushes).
+
+### Upgrade notes
+- To use the watch, fill `CLAUDE_TOOLS` in `scripts/ci-watch.py` with the
+  stack's commands, as `TOOLS` in `agents.yml`.
+
 ## 1.9.5 - 2026-12-12
 
 ### Template

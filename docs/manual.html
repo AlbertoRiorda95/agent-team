@@ -5,8 +5,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:49dee3d0f59d0a11b6c804acb656aa43d9729d2ef1057bd00a169a63b979d428">
-<meta name="manual-builder" content="python-markdown 3.10.2">
+<meta name="manual-source" content="sha256:51f03ecf03a962e68e3e8304e0b7f505584f0cd937270f9c94b5095fe9bb2e2e">
+<meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
 :root{--bg:#fbfaf8;--panel:#f3f1ec;--text:#1f1d1a;--muted:#6b665d;--line:#e2ddd3;--accent:#b4532a;
@@ -659,7 +659,12 @@ branch and you merge it yourself (<code>git merge chore/agent-team-setup</code>)
    already has code, the agent reads it first and turns what it finds into
    proposals you only confirm.</li>
 <li><strong>Edits and checks.</strong> The agent fills in the template with your answers
-   and runs the checks: scripts, workflows, hooks, the tools' own validation.</li>
+   and runs the checks: scripts, workflows, hooks, the tools' own validation.
+   Before the commit it runs the project's CI on your computer (the
+   <code>local-ci</code> skill: install, lint, type check, build, tests, scanners) and
+   fixes what fails, so the first push does not go red for a missing
+   lockfile, a script that is not executable or a command the project does
+   not have yet. What needs a secret or the platform is listed instead.</li>
 <li><strong>Skills.</strong> It proposes public skills for your stack (React, Postgres,
    GitHub Actions...), installed with <code>npx skills add</code> from their GitHub
    repositories (listed in <code>scripts/install-skills.sh</code>, which you can edit),
@@ -1513,7 +1518,7 @@ dispatch does not start it twice.</p>
 </tr>
 <tr>
 <td>fix a red CI or an outdated branch</td>
-<td>as for iterating</td>
+<td>as for iterating, or <code>/agent-team:ci-watch start</code> (<a href="#c04-red-ci-on-the-open-requests">below</a>)</td>
 <td><code>/agent fix the failing checks</code> or <code>/agent update the branch from main</code>, or GitHub's "Update branch" button</td>
 <td>as for iterating</td>
 </tr>
@@ -1556,6 +1561,31 @@ model. Another agent would not have the role's boundaries.
   answers to use <code>/agent</code>.
 - Plain review comments and "request changes" start nothing.</p>
 <p>In the custom scenario these actions are your orchestrator's.</p>
+<h3 id="c04-red-ci-on-the-open-requests">Red CI on the open requests</h3>
+<p><code>/agent-team:ci-watch start [minutes]</code> starts a watch in the background that
+fixes the CI of every open pull or merge request, yours and the agents'; it
+runs until <code>/agent-team:ci-watch stop</code> or a restart of the computer, also
+after the session ends. <code>/agent-team:ci-watch status</code> shows what it did.</p>
+<ul>
+<li><strong>While it waits it spends no tokens.</strong> It is a script without a model
+  (<code>scripts/ci-watch.py</code>): every 10 minutes (<code>ci_watch.every</code>) it asks <code>gh</code>
+  or <code>glab</code> for the open requests and their CI.</li>
+<li><strong>When a CI has failed</strong>, and every job has finished, it checks the branch
+  out in a temporary worktree and starts one agent without a session
+  (<code>claude -p</code>, <code>codex exec</code>, <code>opencode run</code>), with the end of the failed
+  logs. The owner of the task fixes it: the role and the tool of the issue
+  the request closes (<code>agent:&lt;role&gt;</code>, <code>runner:&lt;tool&gt;</code>), otherwise the first
+  harness of the profile with no role. The agent commits, it cannot push:
+  the script pushes to the same branch, never with <code>--force</code>.</li>
+<li><strong>Limits.</strong> One fix at a time; a failing commit is tried once; after two
+  fixes of its own that still fail (<code>ci_watch.max_attempts</code>) it leaves the
+  request to a person, with a comment, until someone else pushes. When the
+  agent finds nothing to change (a missing secret, a runner problem) it says
+  why in a comment. Requests from forks are skipped.</li>
+<li><strong>The agent's commands</strong> in Claude Code are <code>CLAUDE_TOOLS</code> in
+  <code>scripts/ci-watch.py</code>: put the stack's commands there as in <code>agents.yml</code>.
+  <code>ci_watch.command</code> replaces the whole command, for another tool.</li>
+</ul>
 <h3 id="c04-when-another-agent-has-to-fix-it">When another agent has to fix it</h3>
 <p>An agent tells you, in its pull request, that the problem is for another role.
 <code>/agent</code> always reaches the owner, so asking the owner to "let the frontend do
@@ -3109,6 +3139,11 @@ python3 ~/agent-team/scripts/template_sync.py apply  --template ~/agent-team/tem
 <td>where the project stands and the command to run next; reads only</td>
 </tr>
 <tr>
+<td><code>ci-watch</code></td>
+<td></td>
+<td><code>start [minutes]</code>, <code>stop</code>, <code>status</code>: a background watch over the open pull or merge requests that fixes a failed CI and pushes the fix</td>
+</tr>
+<tr>
 <td></td>
 <td><code>/handoff</code></td>
 <td>a short note so a fresh session continues the work</td>
@@ -3142,7 +3177,7 @@ python3 ~/agent-team/scripts/template_sync.py apply  --template ~/agent-team/tem
 </table></div>
 <p>Claude can propose <code>next</code>, <code>design-studio</code>, <code>create-issues</code>, <code>split-issue</code> and
 <code>dispatch</code> by itself; each shows its plan and asks before changing anything.
-<code>setup</code> and <code>upgrade</code> run only when you type them.</p>
+<code>setup</code>, <code>upgrade</code> and <code>ci-watch</code> run only when you type them.</p>
 <p><strong>Plugin skills</strong> come with the plugin (or the clone of the repository, for
 Codex and OpenCode) and work in every project: in Claude Code they are
 <code>/agent-team:&lt;name&gt;</code>; in Codex and OpenCode ask for them by name. <strong>Template
@@ -3211,6 +3246,10 @@ it has <code>--to-issues</code>.</p>
 <tr>
 <td><code>ci/agent-stopped.sh check TRACKER ISSUE [RUN]</code> (TRACKER: <code>github</code> or <code>gitlab</code>)</td>
 <td>after an agent run on an issue with no open pull request closing it, puts the issue on <code>hold</code> (the agent label stays) so it frees its role's dispatch slot; <code>resume</code> removes <code>hold</code> when the agent starts again</td>
+</tr>
+<tr>
+<td><code>python3 scripts/ci-watch.py start [--every MIN] \| stop \| status \| check \| once</code></td>
+<td>the CI watch of <code>/agent-team:ci-watch</code>: every few minutes reads the open requests' CI with <code>gh</code> or <code>glab</code>; on a failed one, the owner of the task (or the first harness) fixes it in a temporary worktree and the script pushes; <code>check</code> shows what it would fix; state and log in <code>.git/agent-team-ci-watch/</code>; settings in <code>ci_watch</code> of <code>.agent-team/config.json</code></td>
 </tr>
 <tr>
 <td><code>ci/pr-sections.sh BODY [ISSUE]</code></td>

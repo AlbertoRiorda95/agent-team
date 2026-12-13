@@ -543,7 +543,7 @@ dispatch does not start it twice.
 | follow it | watch the session | the plan the agent comments on the issue, then the Actions run | the job log |
 | correct it while it works | tell the session | not possible: the run is unattended; let it finish, then iterate on the merge request | same as GitHub |
 | iterate on its merge request | the role's agent on the task's branch (`claude --agent <role>`, `opencode --agent <role>`), not the lead session | a comment that starts with `/agent <what to change>` on the pull request, on a line of its diff or on the issue: the agent that opened it changes that branch | run the agent pipeline again on the merge request's branch, with `AI_FLOW_INPUT` saying what to change and the same `TASK_ID` |
-| fix a red CI or an outdated branch | as for iterating | `/agent fix the failing checks` or `/agent update the branch from main`, or GitHub's "Update branch" button | as for iterating |
+| fix a red CI or an outdated branch | as for iterating, or `/agent-team:ci-watch start` ([below](#red-ci-on-the-open-requests)) | `/agent fix the failing checks` or `/agent update the branch from main`, or GitHub's "Update branch" button | as for iterating |
 | stop it | interrupt the session (Esc in Claude Code) | cancel the run in the Actions tab | cancel the job |
 | retry it | ask again | remove the `agent:<role>` label and add it again | run the pipeline again |
 | reject the work | discard the branch | close the pull request without merging; the issue stays open | close the merge request |
@@ -568,6 +568,32 @@ model. Another agent would not have the role's boundaries.
 - Plain review comments and "request changes" start nothing.
 
 In the custom scenario these actions are your orchestrator's.
+
+### Red CI on the open requests
+
+`/agent-team:ci-watch start [minutes]` starts a watch in the background that
+fixes the CI of every open pull or merge request, yours and the agents'; it
+runs until `/agent-team:ci-watch stop` or a restart of the computer, also
+after the session ends. `/agent-team:ci-watch status` shows what it did.
+
+- **While it waits it spends no tokens.** It is a script without a model
+  (`scripts/ci-watch.py`): every 10 minutes (`ci_watch.every`) it asks `gh`
+  or `glab` for the open requests and their CI.
+- **When a CI has failed**, and every job has finished, it checks the branch
+  out in a temporary worktree and starts one agent without a session
+  (`claude -p`, `codex exec`, `opencode run`), with the end of the failed
+  logs. The owner of the task fixes it: the role and the tool of the issue
+  the request closes (`agent:<role>`, `runner:<tool>`), otherwise the first
+  harness of the profile with no role. The agent commits, it cannot push:
+  the script pushes to the same branch, never with `--force`.
+- **Limits.** One fix at a time; a failing commit is tried once; after two
+  fixes of its own that still fail (`ci_watch.max_attempts`) it leaves the
+  request to a person, with a comment, until someone else pushes. When the
+  agent finds nothing to change (a missing secret, a runner problem) it says
+  why in a comment. Requests from forks are skipped.
+- **The agent's commands** in Claude Code are `CLAUDE_TOOLS` in
+  `scripts/ci-watch.py`: put the stack's commands there as in `agents.yml`.
+  `ci_watch.command` replaces the whole command, for another tool.
 
 ### When another agent has to fix it
 

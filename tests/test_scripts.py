@@ -857,6 +857,211 @@ class WhoStartsAgents(unittest.TestCase):
             self.assertTrue(any("claude-code-action" in x or "dispatch.py" in x for x in later), name)
 
 
+FAKE_CI_FORGE = r"""#!/usr/bin/env python3
+# gh and glab for ci-watch: open requests and logs from $STATE, every call in $RECORD
+import json, os, sys
+a = sys.argv[1:]
+st = json.load(open(os.environ["STATE"]))
+with open(os.environ["RECORD"], "a") as f:
+    f.write(os.path.basename(sys.argv[0]) + " " + " ".join(a) + "\n")
+if a[:2] == ["pr", "list"]:
+    print(json.dumps(st["prs"]))
+elif a[:2] == ["repo", "view"]:
+    print("main")
+elif a[:2] == ["run", "view"]:
+    print("\n".join(f"line {i}" for i in range(300)) + "\nError: test menu failed")
+elif a[:2] == ["pr", "comment"]:
+    with open(os.environ["RECORD"], "a") as f:
+        f.write("BODY " + sys.stdin.read().replace("\n", " ") + "\n")
+elif a[:2] == ["pr", "view"]:
+    print("\n".join(str(n) for n in st.get("closes", [])))
+elif a[:2] == ["issue", "view"]:
+    print("\n".join(st.get("labels", {}).get(a[2], [])))
+elif a[0] == "api":
+    path = a[1]
+    if path.endswith("/trace"):
+        print("compiling\nError: lint failed")
+    elif "/jobs?" in path:
+        print(json.dumps([{"id": 8, "name": "lint", "web_url": "https://gl/j/8"},
+                          {"id": 9, "name": "optional", "allow_failure": True}]))
+    elif "/merge_requests?" in path:
+        print(json.dumps(st["mrs"]))
+    elif path.endswith("/closes_issues"):
+        print(json.dumps([{"iid": 7, "labels": ["agent:frontend"]}]))
+    elif "/merge_requests/" in path and "/notes" in path:
+        with open(os.environ["RECORD"], "a") as f:
+            f.write("BODY " + " ".join(a) + "\n")
+    elif "/merge_requests/" in path:
+        iid = path.rsplit("/", 1)[1]
+        print(json.dumps({"head_pipeline": st["pipelines"].get(iid)}))
+    else:
+        print(json.dumps({"default_branch": "main"}))
+"""
+FAKE_AGENT = """#!/bin/sh
+echo "$(basename "$0") $*" > "$PROMPT_FILE.args"
+cat > "$PROMPT_FILE"
+[ "$MODE" = fix ] || { echo "The token SECRET_X is not set in the CI"; exit 0; }
+echo fixed >> app.txt
+git add app.txt && git commit -qm "Fix the menu test"
+"""
+
+
+class CiWatch(unittest.TestCase):
+    """scripts/ci-watch.py: an open request whose CI failed gets one agent run per
+    commit, and what it commits is pushed to the branch."""
+
+    def setUp(self):
+        self.p = p = Project(self, {"ci": "github", "harnesses": ["claude"], "tracker": "github"})
+        self.origin = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.origin, True)
+        p.git("init", "-q", "--bare", self.origin)
+        put(p.path(".gitignore"), ".fake-bin/\n.record\n.state.json\n.prompt\n")
+        put(p.path("app.txt"), "app\n")
+        p.git("add", "-A")
+        p.git("commit", "-qm", "init")
+        p.git("remote", "add", "origin", self.origin)
+        p.git("push", "-q", "origin", "main")
+        p.git("checkout", "-q", "-b", "feat/menu")
+        put(p.path("app.txt"), "app\nmenu\n")
+        p.git("commit", "-qam", "menu")
+        p.git("push", "-q", "origin", "feat/menu")
+        p.git("checkout", "-q", "main")
+        self.sha = p.git("rev-parse", "feat/menu").stdout.strip()
+        for name in ("gh", "glab"):
+            put(os.path.join(p.bin, name), FAKE_CI_FORGE, 0o755)
+        put(os.path.join(p.bin, "fake-agent"), FAKE_AGENT, 0o755)
+        cfg = json.loads(pathlib.Path(p.path(".agent-team", "config.json")).read_text()) if os.path.exists(
+            p.path(".agent-team", "config.json")) else {}
+        cfg.update(ci="github", ci_watch={"command": ["fake-agent"], "max_attempts": 2})
+        put(p.path(".agent-team", "config.json"), json.dumps(cfg))
+        p.env.update(STATE=p.path(".state.json"), PROMPT_FILE=p.path(".prompt"), MODE="fix")
+
+    def pr(self, sha=None, checks=None, **kw):
+        checks = checks if checks is not None else [
+            {"__typename": "CheckRun", "name": "build-test", "status": "COMPLETED", "conclusion": "FAILURE",
+             "detailsUrl": "https://github.com/o/r/actions/runs/1/job/77"},
+            {"__typename": "CheckRun", "name": "lint", "status": "COMPLETED", "conclusion": "SUCCESS"}]
+        return dict({"number": 5, "headRefName": "feat/menu", "headRefOid": sha or self.sha,
+                     "isCrossRepository": False, "statusCheckRollup": checks, "url": "https://pr/5"}, **kw)
+
+    def watch(self, prs, action="once", mrs=None, pipelines=None, **more):
+        put(self.p.path(".state.json"), json.dumps(dict({"prs": prs, "mrs": mrs or [], "pipelines": pipelines or {}},
+                                                        **more)))
+        return self.p.run(sys.executable, "scripts/ci-watch.py", action)
+
+    def remote_head(self):
+        return subprocess.run(["git", "rev-parse", "feat/menu"], cwd=self.origin, capture_output=True,
+                              text=True).stdout.strip()
+
+    def test_a_failed_ci_is_fixed_and_pushed_once_per_commit(self):
+        rc, out = self.watch([self.pr()])
+        self.assertEqual(rc, 0, out)
+        head = self.remote_head()
+        self.assertNotEqual(head, self.sha)
+        msg = subprocess.run(["git", "log", "-1", "--format=%s", head], cwd=self.origin,
+                             capture_output=True, text=True).stdout.strip()
+        self.assertEqual(msg, "Fix the menu test")
+        prompt = pathlib.Path(self.p.path(".prompt")).read_text()
+        self.assertIn("Error: test menu failed", prompt)
+        self.assertNotIn("line 100\n", prompt)          # only the end of the log
+        self.assertIn("--job 77 --log-failed", "\n".join(self.p.calls()))
+        os.remove(self.p.path(".prompt"))
+        rc, out = self.watch([self.pr()])               # the same commit: not again
+        self.assertEqual(rc, 0, out)
+        self.assertFalse(os.path.exists(self.p.path(".prompt")))
+        self.assertEqual(self.p.git("worktree", "list").stdout.count("\n"), 1)
+
+    def test_nothing_to_change_is_said_on_the_request(self):
+        self.p.env["MODE"] = "none"
+        rc, out = self.watch([self.pr()])
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.remote_head(), self.sha)
+        body = [c for c in self.p.calls() if c.startswith("BODY")]
+        self.assertTrue(body and "SECRET_X is not set" in body[0], self.p.calls())
+
+    def test_what_is_left_alone(self):
+        pending = [{"__typename": "CheckRun", "name": "a", "status": "COMPLETED", "conclusion": "FAILURE"},
+                   {"__typename": "CheckRun", "name": "b", "status": "IN_PROGRESS", "conclusion": ""}]
+        passed = [{"__typename": "StatusContext", "context": "ci", "state": "SUCCESS"}]
+        for name, pr in (("still running", self.pr(checks=pending)), ("passed", self.pr(checks=passed)),
+                         ("no CI", self.pr(checks=[])), ("from a fork", self.pr(isCrossRepository=True)),
+                         ("the default branch", self.pr(headRefName="main"))):
+            with self.subTest(name):
+                rc, out = self.watch([pr])
+                self.assertEqual(rc, 0, out)
+                self.assertFalse(os.path.exists(self.p.path(".prompt")), out)
+                self.assertEqual(self.remote_head(), self.sha)
+
+    def test_its_own_fixes_still_failing_are_left_to_a_person(self):
+        sha = self.sha
+        for _ in range(2):
+            rc, out = self.watch([self.pr(sha)])
+            self.assertEqual(rc, 0, out)
+            self.assertNotEqual(self.remote_head(), sha)
+            sha = self.remote_head()
+        os.remove(self.p.path(".prompt"))
+        rc, out = self.watch([self.pr(sha)])
+        self.assertEqual((rc, self.remote_head()), (0, sha), out)
+        self.assertFalse(os.path.exists(self.p.path(".prompt")))
+        self.assertTrue([c for c in self.p.calls() if c.startswith("BODY") and "still fails after 2" in c],
+                        self.p.calls())
+
+    def test_the_owner_of_the_task_fixes_it(self):
+        cfg = json.loads(pathlib.Path(self.p.path(".agent-team", "config.json")).read_text())
+        cfg["ci_watch"] = {}                                    # the harness's own command
+        put(self.p.path(".agent-team", "config.json"), json.dumps(cfg))
+        for name in ("claude", "codex"):
+            put(os.path.join(self.p.bin, name), FAKE_AGENT, 0o755)
+        for labels, args, who in ((["agent:backend", "runner:claude"], "claude -p --agent backend", "backend"),
+                                  (["agent:backend", "runner:codex"], "codex exec --sandbox", "backend"),
+                                  (["bug"], "claude -p --permission-mode", None)):
+            with self.subTest(labels):
+                self.p.git("push", "-q", "-f", "origin", f"{self.sha}:refs/heads/feat/menu")
+                shutil.rmtree(os.path.join(self.p.dir, ".git", "agent-team-ci-watch"), True)
+                rc, out = self.watch([self.pr()], closes=[12], labels={"12": labels})
+                self.assertEqual(rc, 0, out)
+                self.assertTrue(pathlib.Path(self.p.path(".prompt.args")).read_text().startswith(args), out)
+                if who:   # codex gets the role in the task, claude also through --agent
+                    prompt = pathlib.Path(self.p.path(".prompt.args" if "codex" in args else ".prompt")).read_text()
+                    self.assertIn(f"You are the {who} agent", prompt)
+
+    def test_check_changes_nothing(self):
+        rc, out = self.watch([self.pr()], action="check")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("would fix #5", out)
+        self.assertFalse(os.path.exists(self.p.path(".prompt")))
+
+    def test_gitlab(self):
+        cfg = json.loads(pathlib.Path(self.p.path(".agent-team", "config.json")).read_text())
+        cfg["ci"] = "gitlab"
+        put(self.p.path(".agent-team", "config.json"), json.dumps(cfg))
+        mr = {"iid": 3, "source_branch": "feat/menu", "sha": self.sha, "source_project_id": 1, "target_project_id": 1}
+        rc, out = self.watch([], mrs=[mr], pipelines={"3": {"id": 40, "status": "failed"}})
+        self.assertEqual(rc, 0, out)
+        self.assertNotEqual(self.remote_head(), self.sha)
+        prompt = pathlib.Path(self.p.path(".prompt")).read_text()
+        self.assertIn("merge request !3", prompt)
+        self.assertIn("Error: lint failed", prompt)
+        self.assertNotIn("### optional", prompt)
+        self.assertIn("You are the frontend agent", prompt)     # the issue the merge request closes
+
+    def test_start_status_stop(self):
+        self.watch([])
+        rc, out = self.p.run(sys.executable, "scripts/ci-watch.py", "start", "--every", "60")
+        self.assertEqual(rc, 0, out)
+        self.addCleanup(self.p.run, sys.executable, "scripts/ci-watch.py", "stop")
+        rc, out = self.p.run(sys.executable, "scripts/ci-watch.py", "start")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("already running", out)
+        rc, out = self.p.run(sys.executable, "scripts/ci-watch.py", "status")
+        self.assertIn("running, pid", out)
+        rc, out = self.p.run(sys.executable, "scripts/ci-watch.py", "stop")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("stopped", out)
+        rc, out = self.p.run(sys.executable, "scripts/ci-watch.py", "status")
+        self.assertIn("not running", out)
+
+
 @unittest.skipUnless(SCHEMA, "check-jsonschema not installed")
 class GitHubFiles(unittest.TestCase):
     def test_dependabot(self):

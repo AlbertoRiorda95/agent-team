@@ -42,9 +42,12 @@ answer with what you could read.
    - a big issue: `/agent-team:split-issue <n>`;
    - tasks that can start: `/agent-team:dispatch`;
    - merge requests waiting: review them first, then dispatch again;
-   - project behind the plugin or profile to change: `/agent-team:upgrade`.
+   - project behind the plugin or profile to change: `/agent-team:upgrade`;
+   - open merge requests with a failed CI: fix them, or
+     `/agent-team:ci-watch start` to have them fixed in the background.
 3. **All commands**, in one line: `setup`, `design-studio`, `create-issues`,
-   `split-issue`, `dispatch`, `upgrade` (all `/agent-team:<name>`), plus `next`.
+   `split-issue`, `dispatch`, `upgrade`, `ci-watch` (all `/agent-team:<name>`),
+   plus `next`.
 
 Add that the user can type these commands from the Claude app too (Remote
 Control), and that each one shows its plan and asks before changing anything.

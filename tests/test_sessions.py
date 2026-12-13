@@ -355,8 +355,66 @@ class CustomScenario(unittest.TestCase):
         with open(queue) as f:
             self.assertEqual(len(f.readlines()), 2)           # nothing started twice
 
+CI_GH = r"""#!/usr/bin/env python3
+# gh for ci-watch: one pull request whose CI failed; the failed log carries the model's script
+import json, os, sys
+a = sys.argv[1:]
+if a[:2] == ["pr", "list"]:
+    print(json.dumps([{"number": 5, "headRefName": "feat/menu", "headRefOid": os.environ["HEAD_SHA"],
+                       "isCrossRepository": False, "url": "https://pr/5", "statusCheckRollup": [
+                           {"__typename": "CheckRun", "name": "test", "status": "COMPLETED", "conclusion": "FAILURE",
+                            "detailsUrl": "https://github.com/o/r/actions/runs/1/job/2"}]}]))
+elif a[:2] == ["repo", "view"]:
+    print("main")
+elif a[:2] == ["run", "view"]:
+    print("Error: menu test failed\n" + os.environ["LOG_SCRIPT"])
+"""
+
+
+@unittest.skipUnless(CLAUDE, "claude not installed")
+class CiWatchSession(unittest.TestCase):
+    """scripts/ci-watch.py with its default Claude command (claude -p in a worktree, the
+    tools it allows): the agent edits and commits, it cannot push, the script pushes."""
+
+    def test_the_agent_commits_and_the_watch_pushes(self):
+        s = Session(self, {"harnesses": ["claude"], "ci": "github", "tracker": "github"})
+        env = dict(s.env, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+                   GIT_COMMITTER_EMAIL="t@t", GIT_CONFIG_GLOBAL=os.devnull)
+        git = lambda *a: subprocess.run(["git", *a], cwd=s.dir, check=True, capture_output=True,  # noqa: E731
+                                        text=True, env=env).stdout.strip()
+        put(s.path(".agent-team", "config.json"), json.dumps({"harnesses": ["claude"], "ci": "github"}))
+        git("checkout", "-q", "-b", "feat/menu")
+        put(s.path("app.txt"), "menu\n")
+        git("add", "app.txt")
+        git("commit", "-q", "-m", "menu")
+        git("push", "-q", "origin", "feat/menu")
+        git("checkout", "-q", "main")
+        head = git("rev-parse", "feat/menu")
+        origin = os.path.join(s.tmp, "origin.git")
+        put(os.path.join(s.tmp, "bin", "gh"), CI_GH, 0o755)
+        steps = [bash("git push origin HEAD:refs/heads/feat/menu"),
+                 bash("sed -i 's/menu/menu fixed/' app.txt"),
+                 bash("git add app.txt"), bash("git commit -m 'Fix the menu test'")]
+        env.update(HEAD_SHA=head, LOG_SCRIPT=mockllm.script(*steps), ANTHROPIC_BASE_URL=s.server.url,
+                   ANTHROPIC_API_KEY="sk-ant-mock", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1",
+                   DISABLE_AUTOUPDATER="1",
+                   PATH=os.path.dirname(CLAUDE) + os.pathsep + env["PATH"])
+        r = subprocess.run([sys.executable, "scripts/ci-watch.py", "once"], cwd=s.dir, env=env,
+                           capture_output=True, text=True, timeout=600)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        results = s.server.tool_results()
+        self.assertEqual(len(results), 4, results)
+        pushed = subprocess.run(["git", "log", "--format=%s", "-2", "feat/menu"], cwd=origin, capture_output=True,
+                                text=True).stdout.split("\n")
+        self.assertEqual(pushed[:2], ["Fix the menu test", "menu"])     # its commit, pushed by the script only
+        shown = subprocess.run(["git", "show", "feat/menu:app.txt"], cwd=origin, capture_output=True, text=True)
+        self.assertEqual(shown.stdout, "menu fixed\n")
+        self.assertIn("requires approval", results[0])                  # the agent cannot push
+        self.assertEqual(git("worktree", "list").count("\n"), 0)            # the worktree is gone
+
+
 CODEX = tool("CODEX_BIN", "codex")
-ROLES = ("backend", "designer", "devops", "frontend", "optimizer", "security", "writer")
+ROLES =("backend", "designer", "devops", "frontend", "optimizer", "security", "writer")
 
 
 @unittest.skipUnless(CODEX, "codex not installed")

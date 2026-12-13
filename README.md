@@ -119,12 +119,13 @@ page in [`docs/manual.html`](docs/manual.html):
 | `/agent-team:dispatch` | starts the tasks whose dependencies are done (merged and their issues closed) |
 | `/agent-team:upgrade` | a new plugin version, or a new profile, merged with your changes |
 | `/agent-team:next` | where the project stands and which command to run next; read-only |
+| `/agent-team:ci-watch start` | in the background, fixes the failed CI of the open pull or merge requests and pushes the fix; no tokens while it waits; `stop` and `status` |
 
 You can also just say what you want: the agent proposes `next`, `design-studio`,
 `create-issues`, `split-issue` or `dispatch` when one fits, and runs it only
 after you agree; each shows its plan and asks before changing anything.
-`setup` and `upgrade` change many files at once, so they run only when you
-type them.
+`setup` and `upgrade` change many files at once, and `ci-watch` pushes on its
+own, so they run only when you type them.
 
 ## Repository layout
 
@@ -132,7 +133,7 @@ type them.
 .claude-plugin/     plugin manifest and marketplace (plugin "agent-team")
 .githooks/          git hooks for this repository
 .github/            CI workflows for this repository
-skills/             the seven skills above (also usable from Codex and OpenCode)
+skills/             the eight skills above (also usable from Codex and OpenCode)
 scripts/            template_sync.py (install and upgrade), build_manual.py (the HTML manual)
 template/           the project template the plugin installs
 docs/manual/        the user manual, one Markdown file per chapter
