@@ -6,6 +6,23 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.10.2 - 2026-12-13
+
+### Template
+- The shell scripts of the template pass `shellcheck` with no findings, so a
+  project that lints its `*.sh` files in CI (`shellcheck $(git ls-files '*.sh')`)
+  no longer fails on the template's own scripts. `scripts/hooks/_note.sh` has
+  its shebang (SC2148, an error); `check-skills.sh` stops if `cd` fails and
+  redirects `find` correctly (SC2164, SC2227); the other findings are notes:
+  `source` lines say they are read at run time, and the places where the
+  pattern is deliberate (a glob in `role-writes.sh`, `ls -t`, `tr ', '`) carry
+  a `# shellcheck disable` with the reason. No script changes behavior.
+- `.gitignore` of the template: `__pycache__/` and `*.pyc`.
+
+### Upgrade notes
+- A project that already tracks `.pyc` files: `git rm -r --cached` on the
+  `__pycache__` folders of `scripts/` after the upgrade.
+
 ## 1.10.1 - 2026-12-13
 
 ### Plugin
