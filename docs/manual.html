@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:51f03ecf03a962e68e3e8304e0b7f505584f0cd937270f9c94b5095fe9bb2e2e">
+<meta name="manual-source" content="sha256:b908ed5a28f7b033b1456a8e2651d837fd4f5ecfaf9eaaccdd5b14e4316f7ac1">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1577,6 +1577,15 @@ after the session ends. <code>/agent-team:ci-watch status</code> shows what it d
   the request closes (<code>agent:&lt;role&gt;</code>, <code>runner:&lt;tool&gt;</code>), otherwise the first
   harness of the profile with no role. The agent commits, it cannot push:
   the script pushes to the same branch, never with <code>--force</code>.</li>
+<li><strong>A fix in the CI files.</strong> Only devops owns <code>.github/workflows/</code>,
+  <code>.gitlab/ci/</code> and <code>ci/</code>: another role cannot write there. When the fix is
+  there, the role changes nothing and says so, and a second run without a
+  role (the lead, which has no folder limits) makes it, with the role's notes
+  and the rule never to weaken a check. A fix that touches CI files gets a
+  comment that lists them, for the review. On GitHub, pushing a change to
+  <code>.github/workflows/</code> over HTTPS needs a token with the <code>workflow</code> scope
+  (<code>gh auth refresh -s workflow</code>), or push over SSH: a refused push is
+  explained in a comment.</li>
 <li><strong>Limits.</strong> One fix at a time; a failing commit is tried once; after two
   fixes of its own that still fail (<code>ci_watch.max_attempts</code>) it leaves the
   request to a person, with a comment, until someone else pushes. When the

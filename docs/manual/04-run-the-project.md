@@ -586,6 +586,15 @@ after the session ends. `/agent-team:ci-watch status` shows what it did.
   the request closes (`agent:<role>`, `runner:<tool>`), otherwise the first
   harness of the profile with no role. The agent commits, it cannot push:
   the script pushes to the same branch, never with `--force`.
+- **A fix in the CI files.** Only devops owns `.github/workflows/`,
+  `.gitlab/ci/` and `ci/`: another role cannot write there. When the fix is
+  there, the role changes nothing and says so, and a second run without a
+  role (the lead, which has no folder limits) makes it, with the role's notes
+  and the rule never to weaken a check. A fix that touches CI files gets a
+  comment that lists them, for the review. On GitHub, pushing a change to
+  `.github/workflows/` over HTTPS needs a token with the `workflow` scope
+  (`gh auth refresh -s workflow`), or push over SSH: a refused push is
+  explained in a comment.
 - **Limits.** One fix at a time; a failing commit is tried once; after two
   fixes of its own that still fail (`ci_watch.max_attempts`) it leaves the
   request to a person, with a comment, until someone else pushes. When the

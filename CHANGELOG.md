@@ -6,6 +6,23 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.10.1 - 2026-12-13
+
+### Plugin
+- `ci-watch`: a fix in the CI files no longer stops at the owner of the task.
+  Only devops may write `.github/workflows/`, `.gitlab/ci/` and `ci/`
+  (`scripts/hooks/role-writes.sh`), so a frontend or backend owner could not
+  fix a failure there. Now the owner changes nothing and says so
+  (`NEEDS-CI-FILES`), and a second run without a role, the lead, makes the
+  fix with the owner's notes and the rule never to weaken a check. A pushed
+  fix that touches CI files gets a comment that lists them, for the review;
+  a refused push (on GitHub, a token without the `workflow` scope) is
+  explained in a comment.
+
+### Upgrade notes
+- With ci-watch on GitHub over HTTPS: `gh auth refresh -s workflow`, so its
+  fixes to `.github/workflows/` can be pushed.
+
 ## 1.10.0 - 2026-12-13
 
 ### Plugin

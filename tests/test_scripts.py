@@ -899,7 +899,15 @@ elif a[0] == "api":
 """
 FAKE_AGENT = """#!/bin/sh
 echo "$(basename "$0") $*" > "$PROMPT_FILE.args"
+echo "$(basename "$0") $*" | cut -c1-40 >> "$PROMPT_FILE.runs"
 cat > "$PROMPT_FILE"
+if [ "$MODE" = ci ]; then
+  case "$*" in
+    *--agent*) echo "The job runs node 18, the project needs 20."; echo "NEEDS-CI-FILES .github/workflows/ci.yml"; exit 0 ;;
+  esac
+  mkdir -p .github/workflows && echo "node: 20" > .github/workflows/ci.yml
+  git add -A && git commit -qm "Use node 20 in the CI"; exit 0
+fi
 [ "$MODE" = fix ] || { echo "The token SECRET_X is not set in the CI"; exit 0; }
 echo fixed >> app.txt
 git add app.txt && git commit -qm "Fix the menu test"
@@ -1024,6 +1032,27 @@ class CiWatch(unittest.TestCase):
                 if who:   # codex gets the role in the task, claude also through --agent
                     prompt = pathlib.Path(self.p.path(".prompt.args" if "codex" in args else ".prompt")).read_text()
                     self.assertIn(f"You are the {who} agent", prompt)
+
+    def test_a_fix_in_the_ci_files_is_made_by_the_lead(self):
+        cfg = json.loads(pathlib.Path(self.p.path(".agent-team", "config.json")).read_text())
+        cfg["ci_watch"] = {}
+        put(self.p.path(".agent-team", "config.json"), json.dumps(cfg))
+        put(os.path.join(self.p.bin, "claude"), FAKE_AGENT, 0o755)
+        self.p.env["MODE"] = "ci"
+        rc, out = self.watch([self.pr()], closes=[12], labels={"12": ["agent:frontend"]})
+        self.assertEqual(rc, 0, out)
+        runs = pathlib.Path(self.p.path(".prompt.runs")).read_text().splitlines()
+        self.assertEqual(len(runs), 2, runs)
+        self.assertIn("--agent frontend", runs[0])          # the owner first, told its boundary
+        self.assertNotIn("--agent", runs[1])                # then the lead, with the owner's notes
+        prompt = pathlib.Path(self.p.path(".prompt")).read_text()
+        self.assertIn("The frontend agent that owns this task", prompt)
+        self.assertIn("node 18", prompt)
+        shown = subprocess.run(["git", "show", "feat/menu:.github/workflows/ci.yml"], cwd=self.origin,
+                               capture_output=True, text=True)
+        self.assertEqual(shown.stdout, "node: 20\n")
+        body = [c for c in self.p.calls() if c.startswith("BODY")]
+        self.assertTrue(body and "changes CI files" in body[-1] and ".github/workflows/ci.yml" in body[-1], body)
 
     def test_check_changes_nothing(self):
         rc, out = self.watch([self.pr()], action="check")

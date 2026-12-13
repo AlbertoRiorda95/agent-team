@@ -50,5 +50,8 @@ Report the pid and the log file it printed, and that:
   the computer, also after this session ends;
 - the agent works with the tools `scripts/ci-watch.py` allows (`CLAUDE_TOOLS`,
   the stack's commands as in `agents.yml`) and cannot push: the script does;
+- a fix in the CI files, which only devops owns, is made by a run without a
+  role after the owner says so, and pointed out in a comment for the review;
+  on GitHub over HTTPS it needs `gh auth refresh -s workflow`;
 - it fixes the CI of every open request, the ones of the agents in CI and the
   people's too: to leave a request alone, close it or turn the watch off.
