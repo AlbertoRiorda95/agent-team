@@ -35,13 +35,14 @@ as `/agent-team:<skill>`:
 | `/agent-team:dispatch` | start the tasks that are ready |
 | `/agent-team:upgrade` | bring the project to a new plugin version or a new profile |
 | `/agent-team:next` | see where the project stands and which command to run next (read-only) |
+| `/agent-team:ci-watch start` | have the failed CI of the open pull or merge requests fixed in the background (`stop`, `status`) |
 
 You can type these commands, or just say what you want ("what should I do
 next?", "split issue 42"): Claude then proposes `next`, `design-studio`,
 `create-issues`, `split-issue` or `dispatch` when one fits, and runs it only
 after you agree. Each one shows its plan and asks before changing anything.
-`setup` and `upgrade` change many files at once, so Claude never proposes
-them: they run only when you type them.
+`setup` and `upgrade` change many files at once, and `ci-watch` pushes on its
+own, so Claude never proposes them: they run only when you type them.
 
 All of them also work when you drive a session from the Claude app on your
 phone, through Remote Control, where you cannot browse the command list

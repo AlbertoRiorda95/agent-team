@@ -18,6 +18,9 @@ features, the major for changes that break existing projects.
   fix that touches CI files gets a comment that lists them, for the review;
   a refused push (on GitHub, a token without the `workflow` scope) is
   explained in a comment.
+- Manual: `ci-watch` is in the install chapter's commands, its `ci_watch`
+  settings in the reference's configuration table, and the overview names it
+  and the local CI run of the setup.
 
 ### Upgrade notes
 - With ci-watch on GitHub over HTTPS: `gh auth refresh -s workflow`, so its

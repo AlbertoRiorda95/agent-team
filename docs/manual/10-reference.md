@@ -53,7 +53,7 @@ it has `--to-issues`.
 | `python3 scripts/usage.py [--since DATE]` | tokens and cost of this project's agent sessions, local or in CI ([Measure it](#measure-it)) |
 | `./scripts/install-skills.sh`, `./scripts/check-skills.sh` | recommended skills for your stack, and a check that the agents find them |
 | `ci/agent-stopped.sh check TRACKER ISSUE [RUN]` (TRACKER: `github` or `gitlab`) | after an agent run on an issue with no open pull request closing it, puts the issue on `hold` (the agent label stays) so it frees its role's dispatch slot; `resume` removes `hold` when the agent starts again |
-| `python3 scripts/ci-watch.py start [--every MIN] \| stop \| status \| check \| once` | the CI watch of `/agent-team:ci-watch`: every few minutes reads the open requests' CI with `gh` or `glab`; on a failed one, the owner of the task (or the first harness) fixes it in a temporary worktree and the script pushes; `check` shows what it would fix; state and log in `.git/agent-team-ci-watch/`; settings in `ci_watch` of `.agent-team/config.json` |
+| `python3 scripts/ci-watch.py start [--every MIN] \| stop \| status \| check \| once` | the CI watch of `/agent-team:ci-watch`: every few minutes reads the open requests' CI with `gh` or `glab`; on a failed one, the owner of the task (or the first harness) fixes it in a temporary worktree, the lead when the fix is in the CI files the owner's role cannot change, and the script pushes; `check` shows what it would fix; state and log in `.git/agent-team-ci-watch/`; settings in `ci_watch` of `.agent-team/config.json` |
 | `ci/pr-sections.sh BODY [ISSUE]` | the sections of `docs/agents/merge-requests.md` a description lacks, and `Closes #ISSUE`; the agent job runs it after a task |
 | `bash ci/npm-workspaces.sh <script>` | an npm script in every workspace, succeeding while there is none yet (the root scripts of an npm monorepo) |
 
@@ -82,6 +82,7 @@ it has `--to-issues`.
 | `jira` | `{"url", "project", "issue_type", "subtask_type"}` |
 | `linear` | `{"team", "project"}`: milestones need a project |
 | `redmine` | `{"url", "project", "started_status", "hold_status"}` |
+| `ci_watch` | `{"every": 10, "max_attempts": 2, "harness", "command"}`: minutes between two checks, own fixes still failing before it leaves a request to a person, the tool that fixes when the task has no `runner:` label, a whole command in its place (`{prompt}`, otherwise the task on stdin) ([4. Red CI](04-run-the-project.md#red-ci-on-the-open-requests)) |
 
 Environment variables `AGENT_TEAM_TRACKER`, `AGENT_TEAM_STARTER` and
 `AGENT_TEAM_START_COMMAND` override the file. Secrets only in the environment:

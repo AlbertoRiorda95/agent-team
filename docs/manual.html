@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:b908ed5a28f7b033b1456a8e2651d837fd4f5ecfaf9eaaccdd5b14e4316f7ac1">
+<meta name="manual-source" content="sha256:c9d30172ee6db70f645f52ec3a78a3f07d57fb81ac9c18e3ff5bc6f2357b5312">
 <meta name="manual-builder" content="python-markdown 3.11.2">
 <title>Agent team: user manual</title>
 <style>
@@ -288,7 +288,7 @@ agents' work as for yours.</p>
 </tr>
 <tr>
 <td><strong>Continuous integration</strong></td>
-<td>every merge request, yours or an agent's, goes through the same CI: build, type check, tests, static analysis, SBOM and licenses, vulnerabilities, secrets, misconfigurations, UI tests. A red CI is part of the task: the agent fixes the cause and never weakens the check. The <code>/local-ci</code> skill runs the same checks on your computer and fixes the failures, for convenience or when there is no real CI</td>
+<td>every merge request, yours or an agent's, goes through the same CI: build, type check, tests, static analysis, SBOM and licenses, vulnerabilities, secrets, misconfigurations, UI tests. A red CI is part of the task: the agent fixes the cause and never weakens the check. The <code>/local-ci</code> skill runs the same checks on your computer and fixes the failures, for convenience or when there is no real CI; the setup runs it before the first push. <code>/agent-team:ci-watch</code> fixes the failed CI of the open merge requests in the background</td>
 </tr>
 <tr>
 <td><strong>Security in the loop</strong></td>
@@ -558,14 +558,18 @@ as <code>/agent-team:&lt;skill&gt;</code>:</p>
 <td><code>/agent-team:next</code></td>
 <td>see where the project stands and which command to run next (read-only)</td>
 </tr>
+<tr>
+<td><code>/agent-team:ci-watch start</code></td>
+<td>have the failed CI of the open pull or merge requests fixed in the background (<code>stop</code>, <code>status</code>)</td>
+</tr>
 </tbody>
 </table></div>
 <p>You can type these commands, or just say what you want ("what should I do
 next?", "split issue 42"): Claude then proposes <code>next</code>, <code>design-studio</code>,
 <code>create-issues</code>, <code>split-issue</code> or <code>dispatch</code> when one fits, and runs it only
 after you agree. Each one shows its plan and asks before changing anything.
-<code>setup</code> and <code>upgrade</code> change many files at once, so Claude never proposes
-them: they run only when you type them.</p>
+<code>setup</code> and <code>upgrade</code> change many files at once, and <code>ci-watch</code> pushes on its
+own, so Claude never proposes them: they run only when you type them.</p>
 <p>All of them also work when you drive a session from the Claude app on your
 phone, through Remote Control, where you cannot browse the command list
 (<a href="#c05-from-your-phone">5. From your phone</a>).</p>
@@ -3258,7 +3262,7 @@ it has <code>--to-issues</code>.</p>
 </tr>
 <tr>
 <td><code>python3 scripts/ci-watch.py start [--every MIN] \| stop \| status \| check \| once</code></td>
-<td>the CI watch of <code>/agent-team:ci-watch</code>: every few minutes reads the open requests' CI with <code>gh</code> or <code>glab</code>; on a failed one, the owner of the task (or the first harness) fixes it in a temporary worktree and the script pushes; <code>check</code> shows what it would fix; state and log in <code>.git/agent-team-ci-watch/</code>; settings in <code>ci_watch</code> of <code>.agent-team/config.json</code></td>
+<td>the CI watch of <code>/agent-team:ci-watch</code>: every few minutes reads the open requests' CI with <code>gh</code> or <code>glab</code>; on a failed one, the owner of the task (or the first harness) fixes it in a temporary worktree, the lead when the fix is in the CI files the owner's role cannot change, and the script pushes; <code>check</code> shows what it would fix; state and log in <code>.git/agent-team-ci-watch/</code>; settings in <code>ci_watch</code> of <code>.agent-team/config.json</code></td>
 </tr>
 <tr>
 <td><code>ci/pr-sections.sh BODY [ISSUE]</code></td>
@@ -3346,6 +3350,10 @@ it has <code>--to-issues</code>.</p>
 <tr>
 <td><code>redmine</code></td>
 <td><code>{"url", "project", "started_status", "hold_status"}</code></td>
+</tr>
+<tr>
+<td><code>ci_watch</code></td>
+<td><code>{"every": 10, "max_attempts": 2, "harness", "command"}</code>: minutes between two checks, own fixes still failing before it leaves a request to a person, the tool that fixes when the task has no <code>runner:</code> label, a whole command in its place (<code>{prompt}</code>, otherwise the task on stdin) (<a href="#c04-red-ci-on-the-open-requests">4. Red CI</a>)</td>
 </tr>
 </tbody>
 </table></div>
