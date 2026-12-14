@@ -6,6 +6,13 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.10.4 - 2026-12-14
+
+### Manual
+- Chapter 6, GitHub, Set up once: the runs of a pull request opened by the
+  Claude app can wait for approval (`action_required`), so no check runs and
+  the pull request cannot be merged. It says how to recognise it and approve.
+
 ## 1.10.3 - 2026-12-14
 
 ### Plugin
@@ -102,13 +109,6 @@ features, the major for changes that break existing projects.
 ### Upgrade notes
 - To use the watch, fill `CLAUDE_TOOLS` in `scripts/ci-watch.py` with the
   stack's commands, as `TOOLS` in `agents.yml`.
-
-## 1.9.6 - 2026-12-14
-
-### Manual
-- Chapter 6, GitHub, Set up once: the runs of a pull request opened by the
-  Claude app can wait for approval (`action_required`), so no check runs and
-  the pull request cannot be merged. It says how to recognise it and approve.
 
 ## 1.9.5 - 2026-12-12
 
