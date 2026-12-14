@@ -65,6 +65,18 @@ workflows cannot read this file, so on GitHub the same routing goes in the
    other roles run on the first tool of the profile (`AGENT_DEFAULT_RUNNER`
    changes it). The first run of a task records its tool as a `runner:<tool>`
    label on the issue: the task stays there until you remove the label.
+5. **Approving the runs of the Claude app's pull requests.** Sometimes the
+   pull request that the Claude app opens, or its later pushes, show `CI` and
+   `Workflow lint` as "Waiting for approval" (`action_required`), with an
+   "Approve and run workflows" button on the pull request. Until someone
+   approves, no check runs, the pull request cannot be merged, and its issue
+   keeps its role's slot. It is not a failure and nothing is lost: approve
+   the runs (the button, or `gh api -X POST repos/OWNER/REPO/actions/runs/RUN_ID/approve`).
+   It does not happen on every pull request, and it can happen again after
+   each push. It comes from the repository's approval policy for workflow
+   runs of outside contributors (Settings → Actions → General), which counts
+   the app as one; whether relaxing that policy removes it, the plugin has not
+   verified.
 
 ### Start a task
 

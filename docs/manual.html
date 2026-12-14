@@ -5,8 +5,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:53e36b619e14ea5b158d0dba2b68dd3a2806673590ff1522d971a1b188e8425c">
-<meta name="manual-builder" content="python-markdown 3.11.2">
+<meta name="manual-source" content="sha256:4d41d4040479ca2a700f82e1933005695535cbde746b05be7c9e015133f6a2ee">
+<meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
 :root{--bg:#fbfaf8;--panel:#f3f1ec;--text:#1f1d1a;--muted:#6b665d;--line:#e2ddd3;--accent:#b4532a;
@@ -2230,7 +2230,19 @@ workflows cannot read this file, so on GitHub the same routing goes in the
    with <code>runners</code> in the profile: the workflows read only the variable. The
    other roles run on the first tool of the profile (<code>AGENT_DEFAULT_RUNNER</code>
    changes it). The first run of a task records its tool as a <code>runner:&lt;tool&gt;</code>
-   label on the issue: the task stays there until you remove the label.</p>
+   label on the issue: the task stays there until you remove the label.
+5. <strong>Approving the runs of the Claude app's pull requests.</strong> Sometimes the
+   pull request that the Claude app opens, or its later pushes, show <code>CI</code> and
+   <code>Workflow lint</code> as "Waiting for approval" (<code>action_required</code>), with an
+   "Approve and run workflows" button on the pull request. Until someone
+   approves, no check runs, the pull request cannot be merged, and its issue
+   keeps its role's slot. It is not a failure and nothing is lost: approve
+   the runs (the button, or <code>gh api -X POST repos/OWNER/REPO/actions/runs/RUN_ID/approve</code>).
+   It does not happen on every pull request, and it can happen again after
+   each push. It comes from the repository's approval policy for workflow
+   runs of outside contributors (Settings → Actions → General), which counts
+   the app as one; whether relaxing that policy removes it, the plugin has not
+   verified.</p>
 <h3 id="c06-start-a-task">Start a task</h3>
 <p>Add the label <code>agent:&lt;role&gt;</code> to a task issue (or run dispatch, which adds
 them for you). The workflow <code>agents.yml</code> starts the agent of that role:</p>

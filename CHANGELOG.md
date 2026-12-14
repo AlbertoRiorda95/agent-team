@@ -103,6 +103,13 @@ features, the major for changes that break existing projects.
 - To use the watch, fill `CLAUDE_TOOLS` in `scripts/ci-watch.py` with the
   stack's commands, as `TOOLS` in `agents.yml`.
 
+## 1.9.6 - 2026-12-14
+
+### Manual
+- Chapter 6, GitHub, Set up once: the runs of a pull request opened by the
+  Claude app can wait for approval (`action_required`), so no check runs and
+  the pull request cannot be merged. It says how to recognise it and approve.
+
 ## 1.9.5 - 2026-12-12
 
 ### Template
