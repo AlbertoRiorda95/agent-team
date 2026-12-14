@@ -7,6 +7,7 @@ Usage:
   python3 scripts/ci-watch.py status
   python3 scripts/ci-watch.py check                  # once, in the foreground: what it would fix
   python3 scripts/ci-watch.py once                   # once, in the foreground, fixing
+  python3 scripts/ci-watch.py retry '#14'            # try again a commit it already tried
 
 While it waits it runs no agent and spends no tokens: every few minutes it asks
 GitHub (gh) or GitLab (glab) for the open requests and their CI. When the CI of
@@ -25,7 +26,8 @@ Limits:
 - after max_attempts fixes of its own that still fail, it stops on that request
   and says so in a comment, until someone else pushes to it;
 - when the agent changes nothing (a missing secret, a runner problem), it says
-  why in a comment on the request;
+  why in a comment on the request; a ```diff patch in its answer instead of a
+  commit is applied and pushed;
 - requests from forks, and the default branch, are skipped.
 
 Configuration, all optional, in .agent-team/config.json:
@@ -51,16 +53,19 @@ import time
 LOG_LINES = 120          # end of each failed job's log given to the agent
 MAX_JOBS = 3
 COMMENT_CHARS = 3000
+OUTPUT_CHARS = 200000    # what is kept of the agent's output, to find a patch in it
 FAILED_CHECKS = {"FAILURE", "TIMED_OUT", "STARTUP_FAILURE", "ERROR"}
 
-# CUSTOMIZE: the stack's build and test commands, as in agents.yml (TOOLS). No
-# git push and no gh/glab: the agent commits, this script pushes.
+# The commands the Claude agent may run. The stack's commands of TOOLS in
+# agents.yml (GitHub) or --allowedTools of the GitLab claude job are added at
+# every run, without git, gh and glab: the agent commits, this script pushes.
+# CUSTOMIZE: what only these fixes need (a script that generates the local secrets).
 CLAUDE_TOOLS = ("Read Write Edit Glob Grep Bash(git status:*) Bash(git diff:*) Bash(git log:*) "
                 "Bash(git show:*) Bash(git add:*) Bash(git commit:*) Bash(npm:*) Bash(npx:*) Bash(node:*) "
                 "Bash(ls:*) Bash(cat:*) Bash(sed:*) Bash(head:*) Bash(tail:*) Bash(grep:*) Bash(wc:*) "
                 "Bash(echo:*) Bash(mkdir:*) Bash(chmod +x:*)")
 COMMANDS = {
-    "claude": ["claude", "-p", "--permission-mode", "acceptEdits", "--allowedTools", CLAUDE_TOOLS],
+    "claude": ["claude", "-p", "--permission-mode", "acceptEdits", "--allowedTools", "{tools}"],
     "codex": ["codex", "exec", "--sandbox", "workspace-write", "{prompt}"],
     "opencode": ["opencode", "run", "{prompt}"],
 }
@@ -73,6 +78,10 @@ Find the cause and fix it in this working tree, following AGENTS.md: run the
 failing commands locally to check the fix. Change only what the failure needs.
 Commit the fix with git commit, with a message that follows the project's
 conventions. Do not push: the job that started you pushes your commits.
+This run is on the computer of a person of the team, not in GitHub Actions or
+GitLab CI, and the job pushes with that person's credentials: the rule of
+docs/agents/ci.md about workflow files ("Workflow patch (apply by hand)") does
+not apply here. Change and commit .github/workflows/ files like any other.
 If the failure cannot be fixed by changing the repository (a missing secret or
 variable, a runner or platform problem, an external service that is down),
 change nothing and say why in your final message, in a few lines.
@@ -262,7 +271,24 @@ def owner(labels, wt):
     return role, tool if tool in COMMANDS else None
 
 
-def agent_command(w, prompt, role=None, tool=None):
+def project_tools(root):
+    """CLAUDE_TOOLS and the stack's commands the project allows its agents in CI (TOOLS of
+    agents.yml, --allowedTools of the GitLab claude job), without push and the platform CLIs."""
+    tools = CLAUDE_TOOLS.split()
+    for f, rx in ((".github/workflows/agents.yml", r'^\s*TOOLS:\s*"([^"]*)"'),
+                  (".gitlab/ci/agents.yml", r'--allowedTools\s+"([^"]*)"')):
+        try:
+            with open(os.path.join(root, f)) as fh:
+                m = re.search(rx, fh.read(), re.M)
+        except OSError:
+            continue
+        for t in re.findall(r"\w+(?:\([^)]*\))?", m.group(1)) if m else []:
+            if t.startswith("Bash(") and not re.match(r"Bash\((git|gh|glab)[ :]", t) and t not in tools:
+                tools.append(t)
+    return " ".join(tools)
+
+
+def agent_command(w, prompt, role=None, tool=None, root="."):
     harness = tool if tool and not w.get("command") and shutil.which(tool) else w["harness"]
     cmd = w.get("command") or COMMANDS.get(harness)
     if not cmd:
@@ -272,6 +298,8 @@ def agent_command(w, prompt, role=None, tool=None):
     if role and not w.get("command"):
         flag = [a.replace("{role}", role) for a in ROLE_FLAG.get(harness, [])]
         cmd = cmd[:2] + flag + cmd[2:]
+    if "{tools}" in cmd:
+        cmd = [project_tools(root) if a == "{tools}" else a for a in cmd]
     if any("{prompt}" in a for a in cmd):
         return [a.replace("{prompt}", prompt) for a in cmd], None
     return list(cmd), prompt
@@ -292,7 +320,7 @@ def run_agent(cmd, inp, cwd):
                 raise KeyboardInterrupt
             time.sleep(1)
         out.seek(0)
-        return p.returncode, out.read()[-COMMENT_CHARS:].strip()
+        return p.returncode, out.read()[-OUTPUT_CHARS:].strip()
 
 
 def fix(root, plat, w, req):
@@ -315,12 +343,17 @@ def fix(root, plat, w, req):
             log(f"{req['ref']}: the {role} agent needs the CI files changed, the lead does it")
             boundary = LEAD_BOUNDARY.format(role=role, notes=said[-1500:])
             code, said = attempt(w, req, wt, logs, None, tool, boundary)
+        message = f"fix(ci): make the checks of {req['ref']} pass"
+        if not sh(["git", "status", "--porcelain"], cwd=wt).strip() and \
+                sh(["git", "rev-parse", "HEAD"], cwd=wt).strip() == req["sha"] and apply_patches(said, wt):
+            log(f"{req['ref']}: the agent wrote a patch instead of a commit, applied")
+            message = f"fix(ci): apply the patch the agent proposed for {req['ref']}"
         if sh(["git", "status", "--porcelain"], cwd=wt).strip():
             sh(["git", "add", "-A"], cwd=wt)
-            sh(["git", "commit", "--quiet", "-m", f"fix(ci): make the checks of {req['ref']} pass"], cwd=wt)
+            sh(["git", "commit", "--quiet", "-m", message], cwd=wt)
         head = sh(["git", "rev-parse", "HEAD"], cwd=wt).strip()
         if head == req["sha"]:
-            return "nothing", said or f"the agent exited with {code} and changed nothing"
+            return "nothing", said[-COMMENT_CHARS:] or f"the agent exited with {code} and changed nothing"
         files = sh(["git", "diff", "--name-only", req["sha"], head], cwd=wt).split()
         p = subprocess.run(["git", "push", "--quiet", "origin", f"HEAD:refs/heads/{req['branch']}"], cwd=wt,
                            capture_output=True, text=True)
@@ -340,11 +373,28 @@ def fix(root, plat, w, req):
         shutil.rmtree(wt, ignore_errors=True)
 
 
+def apply_patches(text, wt):
+    """Apply the ```diff blocks of the agent's answer (a "Workflow patch" it could not
+    commit). All or nothing: True when every block applied."""
+    blocks = re.findall(r"```diff\n(.*?)```", text, re.S)
+    if not blocks:
+        return False
+    for b in blocks:
+        b = b if b.endswith("\n") else b + "\n"
+        if subprocess.run(["git", "apply", "--check", "--recount", "-"], cwd=wt, input=b, text=True,
+                          capture_output=True).returncode:
+            return False
+    for b in blocks:
+        subprocess.run(["git", "apply", "--recount", "-"], cwd=wt, input=b if b.endswith("\n") else b + "\n",
+                       text=True, capture_output=True, check=True)
+    return True
+
+
 def attempt(w, req, wt, logs, role, tool, boundary):
     who = f"You are the {role} agent: follow docs/roles/{role}.md.\n" if role else ""
     prompt = PROMPT.format(who=who, kind=plat_kind(req), ref=req["ref"], branch=req["branch"], sha=req["sha"],
                            boundary=boundary, logs=logs)
-    cmd, inp = agent_command(w, prompt, role, tool)
+    cmd, inp = agent_command(w, prompt, role, tool, wt)
     log(f"{req['ref']}: CI failed at {req['sha'][:8]}, {cmd[0]} ({role or 'no role'}) is fixing it in {wt}")
     return run_agent(cmd, inp, wt)
 
@@ -459,7 +509,8 @@ def loop(root, w):
 
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("action", choices=["start", "stop", "status", "check", "once", "run"])
+    ap.add_argument("action", choices=["start", "stop", "status", "check", "once", "run", "retry"])
+    ap.add_argument("ref", nargs="?", help="retry: the request (#14, !3) whose failed commit is tried again")
     ap.add_argument("--every", type=float, help="minutes between two checks (default 10)")
     ap.add_argument("--harness", choices=sorted(COMMANDS))
     a = ap.parse_args(argv)
@@ -509,6 +560,15 @@ def main(argv):
                 print("".join(f.readlines()[-10:]), end="")
         except OSError:
             pass
+    elif a.action == "retry":
+        st = load_state(d)
+        s = (st.get("requests") or {}).get(a.ref or "")
+        if not s:
+            print(f"ci-watch has not tried {a.ref} yet")
+            return 1
+        s["tried"], s["streak"] = [], 0
+        save_state(d, st)
+        print(f"{a.ref}: tried again at the next round")
     elif a.action == "run":
         with open(os.path.join(d, "pid"), "w") as f:
             f.write(str(os.getpid()))

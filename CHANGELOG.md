@@ -6,6 +6,30 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.10.3 - 2026-12-14
+
+### Plugin
+- `ci-watch` pushes a fix to `.github/workflows/`. Its agent followed the rule
+  of `docs/agents/ci.md` for GitHub Actions, where the token cannot push
+  workflow files, and answered with a "Workflow patch (apply by hand)": the
+  watch was useless exactly where the first pushes fail. The task now tells it
+  that the rule does not apply to a run on a computer, and a ```` ```diff ````
+  patch in its answer is applied, committed and pushed by the script.
+- `ci-watch retry '#14'` tries again a failing commit it already tried.
+- `ci-watch` reads the stack's commands from `TOOLS` of `agents.yml` (or
+  `--allowedTools` of the GitLab `claude` job), without `git`, `gh` and
+  `glab`; `CLAUDE_TOOLS` is only for what these fixes alone need.
+
+### Template
+- `docs/agents/ci.md`: the workflow patch rule is for agent runs in GitHub
+  Actions only; on a computer the change is committed like any other.
+
+### Upgrade notes
+- A request the watch answered with a workflow patch: after the upgrade,
+  `python3 scripts/ci-watch.py retry '#<n>'`.
+- The commands you added to `CLAUDE_TOOLS` that are already in `TOOLS` of
+  `agents.yml` can go: the watch reads them from there.
+
 ## 1.10.2 - 2026-12-13
 
 ### Template

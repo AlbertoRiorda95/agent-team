@@ -600,9 +600,18 @@ after the session ends. `/agent-team:ci-watch status` shows what it did.
   request to a person, with a comment, until someone else pushes. When the
   agent finds nothing to change (a missing secret, a runner problem) it says
   why in a comment. Requests from forks are skipped.
-- **The agent's commands** in Claude Code are `CLAUDE_TOOLS` in
-  `scripts/ci-watch.py`: put the stack's commands there as in `agents.yml`.
-  `ci_watch.command` replaces the whole command, for another tool.
+- **Workflow files.** In GitHub Actions an agent cannot push a change to
+  `.github/workflows/` and proposes a patch instead (`docs/agents/ci.md`).
+  The watch runs on your computer and pushes with your credentials, so its
+  agent is told to commit the change; if it still answers with a
+  ```` ```diff ```` patch, the script applies it, commits and pushes it.
+- **The agent's commands** in Claude Code are the stack's commands of `TOOLS`
+  in `agents.yml` (or `--allowedTools` of the GitLab `claude` job), read at
+  every run, plus `CLAUDE_TOOLS` in `scripts/ci-watch.py` for what only these
+  fixes need; never `git push`, `gh` or `glab`. `ci_watch.command` replaces
+  the whole command, for another tool.
+- **Again.** A failing commit is tried once. To try it again, for example
+  after an upgrade of the watch: `python3 scripts/ci-watch.py retry '#14'`.
 
 ### When another agent has to fix it
 

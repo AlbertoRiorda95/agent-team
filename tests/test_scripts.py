@@ -901,6 +901,10 @@ FAKE_AGENT = """#!/bin/sh
 echo "$(basename "$0") $*" > "$PROMPT_FILE.args"
 echo "$(basename "$0") $*" | cut -c1-40 >> "$PROMPT_FILE.runs"
 cat > "$PROMPT_FILE"
+if [ "$MODE" = patch ]; then
+  printf 'I cannot push workflow files.\n\n## Workflow patch (apply by hand)\n```diff\n--- a/app.txt\n+++ b/app.txt\n@@ -1,2 +1,2 @@\n app\n-menu\n+menu fixed\n```\n'
+  exit 0
+fi
 if [ "$MODE" = ci ]; then
   case "$*" in
     *--agent*) echo "The job runs node 18, the project needs 20."; echo "NEEDS-CI-FILES .github/workflows/ci.yml"; exit 0 ;;
@@ -1053,6 +1057,50 @@ class CiWatch(unittest.TestCase):
         self.assertEqual(shown.stdout, "node: 20\n")
         body = [c for c in self.p.calls() if c.startswith("BODY")]
         self.assertTrue(body and "changes CI files" in body[-1] and ".github/workflows/ci.yml" in body[-1], body)
+
+    def test_a_patch_instead_of_a_commit_is_applied(self):
+        self.p.env["MODE"] = "patch"
+        rc, out = self.watch([self.pr()])
+        self.assertEqual(rc, 0, out)
+        self.assertIn("Change and commit .github/workflows/", pathlib.Path(self.p.path(".prompt")).read_text())
+        shown = subprocess.run(["git", "show", "feat/menu:app.txt"], cwd=self.origin, capture_output=True, text=True)
+        self.assertEqual(shown.stdout, "app\nmenu fixed\n")
+        msg = subprocess.run(["git", "log", "-1", "--format=%s", "feat/menu"], cwd=self.origin,
+                             capture_output=True, text=True).stdout.strip()
+        self.assertEqual(msg, "fix(ci): apply the patch the agent proposed for #5")
+
+    def test_the_stack_commands_of_agents_yml_carry_over(self):
+        cfg = json.loads(pathlib.Path(self.p.path(".agent-team", "config.json")).read_text())
+        cfg["ci_watch"] = {}
+        put(self.p.path(".agent-team", "config.json"), json.dumps(cfg))
+        put(os.path.join(self.p.bin, "claude"), FAKE_AGENT, 0o755)
+        wf = self.p.path(".github", "workflows", "agents.yml")
+        text = pathlib.Path(wf).read_text().replace("Bash(npm:*),", "Bash(npm:*),Bash(scripts/ops/gen-secrets.sh),", 1)
+        put(wf, text)
+        self.p.git("add", "-A")
+        self.p.git("commit", "-qm", "tools")
+        self.p.git("push", "-q", "-f", "origin", "main:feat/menu")
+        sha = self.p.git("rev-parse", "main").stdout.strip()
+        rc, out = self.watch([self.pr(sha)])
+        self.assertEqual(rc, 0, out)
+        args = pathlib.Path(self.p.path(".prompt.args")).read_text()
+        self.assertIn("Bash(scripts/ops/gen-secrets.sh)", args)
+        self.assertIn("Bash(npm:*)", args)
+        self.assertNotIn("Bash(git:*)", args)
+        self.assertNotIn("gh pr create", args)
+
+    def test_retry(self):
+        self.p.env["MODE"] = "none"
+        self.watch([self.pr()])
+        os.remove(self.p.path(".prompt"))
+        rc, out = self.p.run(sys.executable, "scripts/ci-watch.py", "retry", "#5")
+        self.assertEqual(rc, 0, out)
+        self.p.env["MODE"] = "fix"
+        rc, out = self.watch([self.pr()])
+        self.assertEqual(rc, 0, out)
+        self.assertNotEqual(self.remote_head(), self.sha)
+        rc, out = self.p.run(sys.executable, "scripts/ci-watch.py", "retry", "#99")
+        self.assertEqual(rc, 1, out)
 
     def test_check_changes_nothing(self):
         rc, out = self.watch([self.pr()], action="check")

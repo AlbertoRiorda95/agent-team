@@ -1,7 +1,7 @@
 ---
 name: ci-watch
 description: Start, stop or check a background watch over the open pull or merge requests - every few minutes it reads their CI, and when one has failed it starts an agent that fixes it and pushes the fix to the request's branch. While it waits it spends no tokens.
-argument-hint: "start [minutes] | stop | status"
+argument-hint: "start [minutes] | stop | status | retry <request>"
 disable-model-invocation: true
 ---
 
@@ -28,6 +28,8 @@ a command to check what it printed.
   status` once, and report the fixes it pushed.
 - `status`, or no argument: `python3 scripts/ci-watch.py status` and report it
   in a few lines.
+- `retry <request>` (`#14`, `!3`): `python3 scripts/ci-watch.py retry '<request>'`:
+  the failing commit it already tried is tried again at the next round.
 
 ## 1. Check, then show what it would do
 
@@ -48,8 +50,9 @@ On the user's yes: `python3 scripts/ci-watch.py start --every <minutes>`.
 Report the pid and the log file it printed, and that:
 - it runs in the background until `/agent-team:ci-watch stop` or a restart of
   the computer, also after this session ends;
-- the agent works with the tools `scripts/ci-watch.py` allows (`CLAUDE_TOOLS`,
-  the stack's commands as in `agents.yml`) and cannot push: the script does;
+- the agent works with the stack's commands of `agents.yml` (`TOOLS`) and
+  `CLAUDE_TOOLS` of `scripts/ci-watch.py`, and cannot push: the script does,
+  workflow files included (a patch the agent proposes instead is applied);
 - a fix in the CI files, which only devops owns, is made by a run without a
   role after the owner says so, and pointed out in a comment for the review;
   on GitHub over HTTPS it needs `gh auth refresh -s workflow`;
