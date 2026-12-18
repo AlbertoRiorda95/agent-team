@@ -41,6 +41,8 @@ claude:
   script:
     - ROLE=$(./ci/agent-owner.sh gitlab claude)
     - export AI_FLOW_ROLE="$ROLE"
+    # a note with the job's link, so the request shows as taken until the result comes
+    - ./ci/agent-started.sh claude || true
     # a task the agent stopped on is on hold (ci/agent-stopped.sh): it resumes now
     - if [ -n "${TASK_ID:-}" ] && [ "$CI_COMMIT_REF_NAME" = "$CI_DEFAULT_BRANCH" ]; then ./ci/agent-stopped.sh resume gitlab "$TASK_ID"; fi
     - >
@@ -167,6 +169,8 @@ codex:
   script:
     - ROLE=$(./ci/agent-owner.sh gitlab codex)
     - export AI_FLOW_ROLE="$ROLE"
+    # a note with the job's link, so the request shows as taken until the result comes
+    - ./ci/agent-started.sh codex || true
     # a task the agent stopped on is on hold (ci/agent-stopped.sh): it resumes now
     - if [ -n "${TASK_ID:-}" ] && [ "$CI_COMMIT_REF_NAME" = "$CI_DEFAULT_BRANCH" ]; then ./ci/agent-stopped.sh resume gitlab "$TASK_ID"; fi
     # If the runner cannot sandbox (no Landlock/seccomp in the container), use
@@ -223,6 +227,8 @@ opencode:
   script:
     - ROLE=$(./ci/agent-owner.sh gitlab opencode)
     - export AI_FLOW_ROLE="$ROLE"
+    # a note with the job's link, so the request shows as taken until the result comes
+    - ./ci/agent-started.sh opencode || true
     # a task the agent stopped on is on hold (ci/agent-stopped.sh): it resumes now
     - if [ -n "${TASK_ID:-}" ] && [ "$CI_COMMIT_REF_NAME" = "$CI_DEFAULT_BRANCH" ]; then ./ci/agent-stopped.sh resume gitlab "$TASK_ID"; fi
     - |

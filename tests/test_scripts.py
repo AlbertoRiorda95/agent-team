@@ -158,6 +158,33 @@ class CreateLabels(unittest.TestCase):
                 self.assertIn("Bash", tools)
                 self.assertTrue(tools & {"Write", "Edit"})
 
+    @unittest.skipUnless(HAS_YAML, "needs PyYAML")
+    def test_the_route_reacts_to_what_it_takes(self):
+        """The "Seen" step of the route job: 👀 on the comment, or on the issue for a label, only when an agent
+        owns the task, and a failed reaction never stops the agent."""
+        with open(os.path.join(TEMPLATE, ".github", "workflows", "agents.yml")) as f:
+            steps = yaml.safe_load(f)["jobs"]["route"]["steps"]
+        step = next(s for s in steps if s.get("name") == "Seen")
+        self.assertEqual(step["if"], "steps.owner.outputs.role != ''")
+        self.assertTrue(step["continue-on-error"])
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        record = os.path.join(d, "record")
+        put(os.path.join(d, "gh"), '#!/bin/bash\necho "$*" >> "$RECORD"\n', 0o755)
+        for event, want in (("issues", "api repos/o/r/issues/5/reactions -f content=eyes --silent"),
+                            ("issue_comment", "api repos/o/r/issues/comments/77/reactions -f content=eyes --silent"),
+                            ("pull_request_review_comment",
+                             "api repos/o/r/pulls/comments/77/reactions -f content=eyes --silent")):
+            with self.subTest(event=event):
+                if os.path.exists(record):
+                    os.remove(record)
+                env = dict(os.environ, PATH=d + os.pathsep + os.environ["PATH"], RECORD=record, GH_REPO="o/r",
+                           EVENT=event, NUMBER="5", COMMENT="" if event == "issues" else "77")
+                r = subprocess.run(["bash", "-e", "-c", step["run"]], capture_output=True, text=True, env=env)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                with open(record) as f:
+                    self.assertEqual(f.read().strip(), want)
+
     @unittest.skipUnless(HAS_YAML and shutil.which("jq"), "needs PyYAML and jq")
     def test_a_task_with_no_result_is_said_on_the_issue(self):
         """The "No result" step of the claude job: no pull request and no new comment -> comment and fail."""
@@ -378,6 +405,8 @@ elif a[:2] == ["pr", "list"]:
     for num, p in st["prs"].items():
         if any(c["number"] == n for c in p["closingIssuesReferences"]):
             print(num, p["headRefName"]); break
+elif a[:2] == ["mr", "list"]:
+    print(json.dumps(st.get("branches", {}).get(a[a.index("--source-branch") + 1], [])))
 elif a[0] == "api" and a[1].endswith("/closed_by"):
     print(json.dumps(st.get("mrs", {}).get(a[1].split("/")[-2], [])))
 elif a[0] == "api" and "/collaborators/" in a[1]:
@@ -506,6 +535,45 @@ class AgentOwner(unittest.TestCase):
         rc, _, log, calls = self.owner(state, "gitlab", "codex", TASK_ID="6")
         self.assertEqual((rc, log.strip()), (0, "backend"))
         self.assertIn("glab issue update 6 --label runner:codex", calls)
+
+
+class AgentStarted(unittest.TestCase):
+    """ci/agent-started.sh: a GitLab agent job says it started, with the link to the job."""
+
+    def started(self, state, **env):
+        p = Project(self, {"ci": "gitlab", "tracker": "gitlab", "features": ["ci-agents"]})
+        put(os.path.join(p.bin, "glab"), FAKE_FORGE, 0o755)
+        put(p.path(".state.json"), json.dumps(state))
+        e = dict(p.env, STATE=p.path(".state.json"), CI_DEFAULT_BRANCH="main", CI_JOB_URL="https://gl/job/3",
+                 AI_FLOW_ROLE="frontend", **env)
+        r = subprocess.run(["bash", "ci/agent-started.sh", "codex"], cwd=p.dir, env=e, capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr, [c for c in p.calls() if " note " in c]
+
+    def test_a_task_says_it_on_the_issue(self):
+        rc, log, notes = self.started({"issues": {}, "prs": {}}, TASK_ID="7", CI_COMMIT_REF_NAME="main")
+        self.assertEqual(rc, 0, log)
+        self.assertEqual(notes, ["glab issue note 7 --message The frontend agent (codex) started on this: "
+                                 "https://gl/job/3. Its result comes when the job ends."])
+
+    def test_iterating_says_it_on_the_merge_request(self):
+        state = {"issues": {}, "prs": {}, "branches": {"agent/frontend-7": [{"iid": 12}]}}
+        rc, log, notes = self.started(state, TASK_ID="7", CI_COMMIT_REF_NAME="agent/frontend-7")
+        self.assertEqual(rc, 0, log)
+        self.assertEqual(len(notes), 1, notes)
+        self.assertTrue(notes[0].startswith("glab mr note 12 --message The frontend agent (codex) started"), notes)
+
+    def test_nowhere_to_say_it(self):
+        rc, log, notes = self.started({"issues": {}, "prs": {}}, CI_COMMIT_REF_NAME="main")
+        self.assertEqual((rc, notes), (0, []), log)
+
+    def test_every_gitlab_agent_job_says_it(self):
+        """Each harness's job calls it after the owner check, and its failure never stops the agent."""
+        with open(os.path.join(TEMPLATE, ".gitlab", "ci", "agents.yml")) as f:
+            text = f.read()
+        for h in ("claude", "codex", "opencode"):
+            with self.subTest(harness=h):
+                owner = text.index(f"./ci/agent-owner.sh gitlab {h})")
+                self.assertIn(f"- ./ci/agent-started.sh {h} || true", text[owner:owner + 300])
 
 
 class AgentStopped(unittest.TestCase):

@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:4d41d4040479ca2a700f82e1933005695535cbde746b05be7c9e015133f6a2ee">
+<meta name="manual-source" content="sha256:5e1b838ac92d7278a4eb0e2c6bc60fada8111fac7a4489e67d9b451ca2c5be9e">
 <meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
@@ -2335,7 +2335,11 @@ role. It runs on any tool, routed like a role (<code>AGENT_RUNNERS</code>:
   tool and model) makes the change on its branch. This is how you iterate on
   an agent's pull request. The pull request is matched to its task by the
   <code>Closes #n</code> line of its description, or else by the issue number at the
-  start of its branch name (<code>frontend/125-...</code>).</li>
+  start of its branch name (<code>frontend/125-...</code>). Within seconds the comment
+  gets a 👀 reaction: an agent has taken it and its answer comes when the run
+  ends. No 👀 means no agent took it, and a comment says why (no <code>agent:</code>
+  label, no write access...). The same 👀 goes on an issue when its <code>agent:</code>
+  label starts a task.</li>
 <li><code>@claude &lt;request&gt;</code> on what no agent owns (your pull requests,
   Dependabot's, an issue without an <code>agent:</code> label): Claude answers or makes
   the change. On a task it only answers to use <code>/agent</code>. Each comment is one
@@ -2399,6 +2403,12 @@ pipeline with variables, never on pushes:</p>
 </table></div>
 <p>Run them from Build → Pipelines → Run pipeline, or let dispatch do it: on
 GitLab its starter adds the label and runs the pipeline with these variables.</p>
+<p>When the agent job starts, it adds a note with the link to the job
+(<code>ci/agent-started.sh</code>): on the merge request when the pipeline runs on its
+branch, else on the issue <code>TASK_ID</code>. The result comes minutes later, when the
+job ends; until then the note says the request was taken. A job waiting for a
+free runner, or queued behind another job of the same task, has not written it
+yet.</p>
 <h3 id="c06-iterate-split-and-what-gitlab-does-not-have">Iterate, split, and what GitLab does not have</h3>
 <ul>
 <li><strong>Iterate on a merge request</strong>: GitLab has no <code>/agent</code> comments. Run the
@@ -3276,6 +3286,10 @@ it has <code>--to-issues</code>.</p>
 <tr>
 <td><code>./scripts/install-skills.sh</code>, <code>./scripts/check-skills.sh</code></td>
 <td>recommended skills for your stack, and a check that the agents find them</td>
+</tr>
+<tr>
+<td><code>ci/agent-started.sh HARNESS</code></td>
+<td>GitLab: at the start of an agent job, a note with the link to the job, on the merge request of the branch or on the issue <code>TASK_ID</code></td>
 </tr>
 <tr>
 <td><code>ci/agent-stopped.sh check TRACKER ISSUE [RUN]</code> (TRACKER: <code>github</code> or <code>gitlab</code>)</td>

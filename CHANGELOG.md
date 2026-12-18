@@ -6,6 +6,23 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.10.5 - 2026-12-19
+
+### Template
+- `agents.yml`: a `/agent` comment gets a 👀 reaction as soon as an agent
+  takes it (the route job, a few seconds after the comment), so you know it is
+  being worked on before the answer comes, minutes later. A label that starts a
+  task puts it on the issue. No 👀: no agent took it, and the comment saying
+  why is unchanged.
+- GitLab: comments start no agent there, so the agent job says it instead.
+  When it starts, the new `ci/agent-started.sh` adds a note with the link to
+  the job, on the merge request when the pipeline runs on its branch, else on
+  the issue `TASK_ID`. A failed note never stops the agent.
+
+### Upgrade notes
+- None: `/agent-team:upgrade` updates `agents.yml` and `.gitlab/ci/agents.yml`
+  and adds `ci/agent-started.sh`.
+
 ## 1.10.4 - 2026-12-14
 
 ### Manual

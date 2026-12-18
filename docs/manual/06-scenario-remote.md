@@ -170,7 +170,11 @@ role. It runs on any tool, routed like a role (`AGENT_RUNNERS`:
   tool and model) makes the change on its branch. This is how you iterate on
   an agent's pull request. The pull request is matched to its task by the
   `Closes #n` line of its description, or else by the issue number at the
-  start of its branch name (`frontend/125-...`).
+  start of its branch name (`frontend/125-...`). Within seconds the comment
+  gets a 👀 reaction: an agent has taken it and its answer comes when the run
+  ends. No 👀 means no agent took it, and a comment says why (no `agent:`
+  label, no write access...). The same 👀 goes on an issue when its `agent:`
+  label starts a task.
 - `@claude <request>` on what no agent owns (your pull requests,
   Dependabot's, an issue without an `agent:` label): Claude answers or makes
   the change. On a task it only answers to use `/agent`. Each comment is one
@@ -216,6 +220,13 @@ pipeline with variables, never on pushes:
 
 Run them from Build → Pipelines → Run pipeline, or let dispatch do it: on
 GitLab its starter adds the label and runs the pipeline with these variables.
+
+When the agent job starts, it adds a note with the link to the job
+(`ci/agent-started.sh`): on the merge request when the pipeline runs on its
+branch, else on the issue `TASK_ID`. The result comes minutes later, when the
+job ends; until then the note says the request was taken. A job waiting for a
+free runner, or queued behind another job of the same task, has not written it
+yet.
 
 ### Iterate, split, and what GitLab does not have
 
