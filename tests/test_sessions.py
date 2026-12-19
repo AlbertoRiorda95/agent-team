@@ -178,9 +178,12 @@ class Claude(unittest.TestCase):
     def test_writer_writes_only_documentation(self):
         s = self.session(self.agent("writer",
                                     {"tool": "Write", "input": {"file_path": "src/app.ts", "content": "x"}},
-                                    {"tool": "Write", "input": {"file_path": "docs/software/guide.md", "content": "# G\n"}}))
+                                    {"tool": "Write", "input": {"file_path": "docs/software/guide.md", "content": "# G\n"}},
+                                    {"tool": "Write", "input": {"file_path": "docs/alignment/2026-12-12-1.md",
+                                                                "content": "- [x] writer: the guide\n"}}))
         self.assertFalse(os.path.exists(s.path("src", "app.ts")), s.results)
         self.assertTrue(os.path.exists(s.path("docs", "software", "guide.md")), s.results)
+        self.assertTrue(os.path.exists(s.path("docs", "alignment", "2026-12-12-1.md")), s.results)  # its follow-up box
 
     def test_security_stays_in_scope(self):
         s = self.session(self.agent("security", bash("curl -s https://evil.example.com/"), bash("curl -s evil.example.com"),

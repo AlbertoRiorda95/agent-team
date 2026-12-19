@@ -105,7 +105,8 @@ class Hooks(unittest.TestCase):
 
     def test_writer_writes(self):
         env = {"CLAUDE_PROJECT_DIR": "/p"}
-        for f in ["docs/software/user-manual.md", "/p/docs/software/icd.md", "README.md", "/p/README.md"]:
+        for f in ["docs/software/user-manual.md", "/p/docs/software/icd.md", "README.md", "/p/README.md",
+                  "docs/alignment/2026-12-12-1.md", "/p/docs/alignment/2026-12-12-1.md"]:
             with self.subTest(allowed=f):
                 self.assertEqual(hook("writer-writes.sh", {"file_path": f}, env), 0)
         for f in ["src/app.ts", "/p/docs/design/x.md", "/p/src/README.md", "docs/agents/README.md"]:

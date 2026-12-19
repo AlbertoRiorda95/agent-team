@@ -6,6 +6,21 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.10.6 - 2026-12-19
+
+### Template
+- The writer ticks its follow-up boxes in `docs/alignment/`, as every role
+  does (AGENTS.md, "Alignment changes"). It could write only under
+  `docs/software/` and in the README: its Claude Code hook
+  (`scripts/hooks/writer-writes.sh`) and its OpenCode permissions refused the
+  entry, and its role prompt (`docs/roles/writer.md`, the Codex agent) said
+  "nothing else", so a follow-up for the writer stayed open after its pull
+  request. It still writes nothing else there: no code, specs or contract.
+
+### Upgrade notes
+- None: `/agent-team:upgrade` updates the hook, the agents and the role.
+  An entry left open by a writer task already merged: tick its box by hand.
+
 ## 1.10.5 - 2026-12-19
 
 ### Template
