@@ -174,7 +174,9 @@ class Gateway(unittest.TestCase):
         subprocess.run(["git", "init", "-q"], cwd=proj, check=True)
         env = {k: v for k, v in os.environ.items() if not k.startswith(("OPENCODE", "OPENAI"))}
         env.update(HOME=home, PWD=proj, LITELLM_API_KEY=self.key, XDG_CONFIG_HOME=f"{home}/.config",
-                   XDG_DATA_HOME=f"{home}/.local/share", XDG_CACHE_HOME=f"{home}/.cache", XDG_STATE_HOME=f"{home}/.local/state")
+                   XDG_DATA_HOME=f"{home}/.local/share", XDG_CACHE_HOME=f"{home}/.cache", XDG_STATE_HOME=f"{home}/.local/state",
+                   # as in test_sessions.OPENCODE_TEST_ENV: no npm resolution of the plugin's packages, no file watcher
+                   npm_config_offline="true", OPENCODE_EXPERIMENTAL_DISABLE_FILEWATCHER="true")
         before = len(self.mock.requests)
         r = subprocess.run([os.environ.get("OPENCODE_BIN") or "opencode", "run", "--agent", "optimizer",
                             "-m", "litellm/mock", "say hi"], cwd=proj, env=env, capture_output=True, text=True,

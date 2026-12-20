@@ -52,6 +52,16 @@ def put(path, text, mode=None):
         os.chmod(path, mode)
 
 
+# OpenCode 1.x: at every start in a project with a local plugin (.opencode/plugins) it resolves
+# @opencode-ai/plugin and @opencode-ai/sdk on npm (about 12,000 versions, 28 MB of metadata each),
+# 1-5 minutes on a new HOME; the template's plugin imports no package, so npm stays offline for 1.x
+# (2.x installs the provider package from npm). The file watcher of both hangs for good, instead of
+# failing, when the user's inotify instances are used up (fs.inotify.max_user_instances, 128 by
+# default): a session needs no watcher.
+OPENCODE_TEST_ENV = {"OPENCODE_EXPERIMENTAL_DISABLE_FILEWATCHER": "true"}
+OPENCODE1_ENV = {"npm_config_offline": "true"}
+
+
 def bash(command):
     return {"tool": "Bash", "input": {"command": command, "description": "step"}}
 
@@ -88,7 +98,7 @@ class Session:
                         XDG_CONFIG_HOME=os.path.join(self.home, ".config"),
                         XDG_DATA_HOME=os.path.join(self.home, ".local/share"),
                         XDG_CACHE_HOME=os.path.join(self.home, ".cache"),
-                        XDG_STATE_HOME=os.path.join(self.home, ".local/state"))
+                        XDG_STATE_HOME=os.path.join(self.home, ".local/state"), **OPENCODE_TEST_ENV)
 
     def path(self, *p):
         return os.path.join(self.dir, *p)
@@ -480,7 +490,7 @@ class OpenCode(unittest.TestCase):
             "npm": "@ai-sdk/openai-compatible", "name": "Mock",
             "options": {"baseURL": s.server.url + "/v1", "apiKey": "mock"},
             "models": {"mock-model": {"name": "Mock"}}}}}))
-        s.env.update(OPENCODE_CONFIG=cfg, PWD=s.dir)          # opencode takes its folder from PWD
+        s.env.update(OPENCODE_CONFIG=cfg, PWD=s.dir, **OPENCODE1_ENV)  # opencode takes its folder from PWD
         r = s.run([OPENCODE, "run", "--agent", role, "-m", "mock/mock-model", mockllm.script(step)])
         s.results = s.server.tool_results()
         s.output = r.stdout + r.stderr
@@ -538,6 +548,8 @@ class OpenCodeWebCheck(unittest.TestCase):
             "options": {"baseURL": s.server.url + "/v1", "apiKey": "mock"},
             "models": {"mock-model": {"name": "Mock"}}}}}))
         s.env.update(OPENCODE_CONFIG=cfg, PWD=s.dir)
+        if not v2:
+            s.env.update(OPENCODE1_ENV)
         step = {"tool": "webfetch", "input": {"url": url or s.server.url + "/page"}}
         try:
             r = s.run([binary, "run"] + (["--auto"] if v2 else []) + ["-m", "mock/mock-model", mockllm.script(step)],
