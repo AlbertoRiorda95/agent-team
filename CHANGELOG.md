@@ -6,6 +6,19 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.10.7 - 2026-12-20
+
+### Template
+- `design-studio`: a round has no limit on the number of questions (it was
+  five per feature and twelve in total; a milestone round went over it, and
+  the draft already keeps the questions to what is left open). Before a spec is
+  `ready: yes`, the session lists the brief's requests for the feature and the
+  section or row of the spec that covers each: a request no section covers is
+  a question or a row.
+
+### Upgrade notes
+- None: `/agent-team:upgrade` updates `docs/roles/design-studio.md`.
+
 ## 1.10.6 - 2026-12-19
 
 ### Template

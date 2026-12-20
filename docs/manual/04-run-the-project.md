@@ -260,9 +260,10 @@ never starts. To design all the features of a milestone in one session:
 - Before asking anything, it drafts every spec from what is already decided:
   the roadmap, `project.md`, earlier specs, the code. It asks only about what
   is left open.
-- Each round covers all the features, at most twelve questions, prefixed by
+- Each round covers all the features, with no limit on the questions, prefixed by
   feature ("Q3 - auth-and-users: session length"). A decision that concerns
-  several features is asked once.
+  several features is asked once. Before a spec is ready, it lists the
+  brief's requests for the feature and the part of the spec that covers each.
 - The breakdowns are planned together: the API contract or a shared
   component is a row of one spec only, and a row that needs a row of another
   spec says `app-shell#2` in "Depends on". `create-issues` creates that issue

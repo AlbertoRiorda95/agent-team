@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:5e1b838ac92d7278a4eb0e2c6bc60fada8111fac7a4489e67d9b451ca2c5be9e">
+<meta name="manual-source" content="sha256:f694548bba24098d8abf9a39e96c82bff3f807c504a81df64e1e99908a64d5fd">
 <meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1225,9 +1225,10 @@ never starts. To design all the features of a milestone in one session:</p>
 <li>Before asking anything, it drafts every spec from what is already decided:
   the roadmap, <code>project.md</code>, earlier specs, the code. It asks only about what
   is left open.</li>
-<li>Each round covers all the features, at most twelve questions, prefixed by
+<li>Each round covers all the features, with no limit on the questions, prefixed by
   feature ("Q3 - auth-and-users: session length"). A decision that concerns
-  several features is asked once.</li>
+  several features is asked once. Before a spec is ready, it lists the
+  brief's requests for the feature and the part of the spec that covers each.</li>
 <li>The breakdowns are planned together: the API contract or a shared
   component is a row of one spec only, and a row that needs a row of another
   spec says <code>app-shell#2</code> in "Depends on". <code>create-issues</code> creates that issue

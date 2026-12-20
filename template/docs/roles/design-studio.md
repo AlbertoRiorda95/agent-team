@@ -69,7 +69,10 @@ For all the features of a roadmap milestone in one session:
    breaking contract change is planned as expand-contract (see `AGENTS.md`
    > API contract).
 7. **Readiness.** Walk the checklist with the user; resolve or record every
-   open question.
+   open question. Before a spec is `ready: yes`, list the requests of the
+   brief that concern its feature (the milestone's, in a milestone session)
+   and, for each, the section or row of the spec that covers it; a request no
+   section covers is a question or a row, not a gap left for the tasks.
 
 ## Milestone session
 `--milestone M0` designs every feature of that roadmap milestone together:
@@ -86,8 +89,9 @@ with these differences:
   feature, the decisions in `project.md`, the specs of earlier milestones, the
   code and `docs/api/`. Mark in each draft what is assumed and still to
   confirm. The questions are only about what this left open.
-- **One round for all.** Each round covers every feature in scope, at most
-  five questions per feature and twelve in total; number them across features
+- **One round for all.** Each round covers every feature in scope, with no
+  limit on the number of questions (the draft keeps them to what it left
+  open); number them across features
   and prefix each with its feature (`Q3 - auth-and-users: session length`).
   A decision that concerns several features is asked once, and recorded in
   each spec it affects. A feature whose questions are settled stops getting
