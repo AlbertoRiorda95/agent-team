@@ -41,6 +41,10 @@ answer with what you could read.
    - ready specs without issues: `/agent-team:create-issues`;
    - a big issue: `/agent-team:split-issue <n>`;
    - tasks that can start: `/agent-team:dispatch`;
+   - the dispatch output lists follow-up actions of alignment entries that no
+     task covers: say how many, that their entries stay open, and that
+     `/agent-team:dispatch` shows them and, after a yes, creates one request
+     issue for each (`python3 <scripts>/alignment.py audit` lists them);
    - merge requests waiting: review them first, then dispatch again;
    - project behind the plugin or profile to change: `/agent-team:upgrade`;
    - open merge requests with a failed CI: fix them, or

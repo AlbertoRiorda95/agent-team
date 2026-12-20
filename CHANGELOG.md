@@ -6,6 +6,30 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.10.8 - 2026-12-20
+
+### Template
+- An alignment entry whose boxes are all ticked but that is still open (two
+  tasks ticked the last two boxes at the same time, and each saw the other's
+  box unticked) is resolved by the CI: after a push to the default branch that
+  touches `docs/alignment/`, `ci/alignment-resolve.sh` runs `scripts/alignment.py
+  resolve` and opens a pull or merge request with the entries set to
+  `status: resolved`. GitHub: the new `.github/workflows/alignment-resolve.yml`
+  (feature `ci-agents`); GitLab: the `alignment-resolve` job of
+  `.gitlab/ci/agents.yml`.
+- A follow-up request whose box is already ticked on the default branch ends
+  with a comment on the issue and the issue closed, not a pull request with an
+  empty diff, and `ci/agent-stopped.sh` leaves a closed issue alone.
+- `dispatch` says what to do about follow-up actions no task covers: run
+  `alignment.py audit`, then `audit --apply`, or `/agent-team:dispatch` and a
+  yes. The autodispatch run keeps its output in the run summary, and
+  `/agent-team:next` tells the user.
+
+### Upgrade notes
+- GitHub: the resolve pull request needs the `AGENT_PR_TOKEN` secret or "Allow
+  GitHub Actions to create and approve pull requests". GitLab: the
+  `GITLAB_ACCESS_TOKEN` variable, as for the other jobs.
+
 ## 1.10.7 - 2026-12-20
 
 ### Template

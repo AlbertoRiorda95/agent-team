@@ -50,4 +50,4 @@ jobs:
             echo "::error::AGENT_DISPATCH_TOKEN is not set: labels added with GITHUB_TOKEN do not start agents.yml."
             exit 1
           fi
-          python3 scripts/dispatch.py --apply --per-role "$PER_ROLE" --max "$MAX_TASKS"
+          python3 scripts/dispatch.py --apply --per-role "$PER_ROLE" --max "$MAX_TASKS" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -747,7 +747,12 @@ label.
   The entry is closed by the task that does its last follow-up action: each
   task ticks its box in the entry, and the one that ticks the last sets
   `status: resolved` with a line of Resolution (designer does it when nothing
-  needs adapting). The agent jobs put the role's open follow-up actions in
+  needs adapting). When two tasks tick the last two boxes at the same time,
+  neither sees the entry complete: after a push to the default branch that
+  touches `docs/alignment/`, `ci/alignment-resolve.sh` resolves such entries in
+  a pull or merge request of its own (GitHub: `.github/workflows/alignment-resolve.yml`;
+  GitLab: the `alignment-resolve` job of `.gitlab/ci/agents.yml`, which needs
+  `GITLAB_ACCESS_TOKEN`). The agent jobs put the role's open follow-up actions in
   the prompt (`scripts/alignment.py follow-ups <role>`), because the task's
   issue rarely names the entry. `scripts/dispatch.py` lists the entries whose
   boxes are all ticked and that are still open, and how many follow-up
@@ -756,7 +761,11 @@ label.
   already done or that say "none", and `--apply [<entry> ...]` creates a
   `request` issue for each of the others. Dispatch starts them like tasks;
   the agent checks whether the action is done, does it if not, and ticks the
-  box (so an action already done costs one short run).
+  box (so an action already done costs one short run). If the box is already
+  ticked on the default branch, the agent opens no pull request: it comments
+  where the work is and closes the issue. `dispatch`, `/agent-team:dispatch`
+  and `/agent-team:next` print the count and say how to create the issues, and
+  the autodispatch run keeps the same text in its summary.
 
 Breaking contract changes are planned as expand-contract: add the new form,
 move the callers, remove the old form last, with `main` green at every step.

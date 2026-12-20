@@ -412,7 +412,10 @@ elif a[0] == "api" and a[1].endswith("/closed_by"):
 elif a[0] == "api" and "/collaborators/" in a[1]:
     print(st.get("perm", {}).get(a[1].split("/collaborators/")[1].split("/")[0], "read"))
 elif a[:2] == ["issue", "view"] and "--output" in a:
-    print(json.dumps({"labels": labels(a[2]), "description": st.get("bodies", {}).get(a[2], "")}))
+    print(json.dumps({"labels": labels(a[2]), "description": st.get("bodies", {}).get(a[2], ""),
+                      "state": "closed" if a[2] in st.get("closed", []) else "opened"}))
+elif a[:2] == ["issue", "view"] and "state" in a:
+    print("closed" if a[2] in st.get("closed", []) else "open")
 elif a[:2] == ["issue", "view"] and "body" in a:
     print(st.get("bodies", {}).get(a[2], ""))
 elif a[:2] == ["issue", "view"]:
@@ -613,6 +616,14 @@ class AgentStopped(unittest.TestCase):
                 self.assertEqual(rc, 0, log)
                 self.assertEqual("gh issue edit 5 --add-label hold" in edits, held, edits)
 
+    def test_a_follow_up_the_agent_closed_is_not_stopped(self):
+        key = "## Task\nx\n<!-- key: docs/alignment/2026-12-12-1.md#1 -->"
+        for tracker in ("github", "gitlab"):
+            with self.subTest(tracker):
+                rc, log, edits = self.stopped({"issues": {"5": ["agent:backend", "request"]}, "prs": {},
+                                               "bodies": {"5": key}, "closed": ["5"]}, "check", tracker, "5")
+                self.assertEqual((rc, edits), (0, []), log)
+
     def test_resume_removes_hold(self):
         rc, log, edits = self.stopped({"issues": {"5": ["agent:backend", "hold"]}, "prs": {}}, "resume", "github", "5")
         self.assertEqual((rc, edits), (0, ["gh issue edit 5 --remove-label hold"]), log)
@@ -631,6 +642,36 @@ class AgentStopped(unittest.TestCase):
         self.assertTrue([c for c in edits if c.startswith("glab issue note 7")], edits)
         rc, log, edits = self.stopped({"issues": {"7": ["agent:frontend", "hold"]}, "prs": {}}, "resume", "gitlab", "7")
         self.assertEqual((rc, edits), (0, ["glab issue update 7 --unlabel hold"]), log)
+
+
+class AlignmentResolve(unittest.TestCase):
+    """scripts/alignment.py resolve and ci/alignment-resolve.sh: an entry whose boxes are all ticked but
+    still open (two tasks ticked the last two boxes at once) is resolved in a request of its own."""
+
+    ENTRY = "---\nstatus: open\n---\n\n## Follow-up actions\n- [x] backend: a\n- [%s] frontend: b\n\n## Resolution\n<!-- filled in -->\n"
+
+    def project(self, ticked):
+        p = Project(self, {"ci": "github", "tracker": "github", "features": ["ci-agents"]})
+        put(p.path("docs/alignment/2026-12-01-1.md"), self.ENTRY % ("x" if ticked else " "))
+        return p
+
+    def test_resolves_only_the_complete_entries(self):
+        for ticked in (True, False):
+            with self.subTest(ticked=ticked):
+                p = self.project(ticked)
+                r = subprocess.run(["python3", "scripts/alignment.py", "resolve"], cwd=p.dir, env=p.env,
+                                   capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                text = pathlib.Path(p.path("docs/alignment/2026-12-01-1.md")).read_text(encoding="utf-8")
+                self.assertEqual("status: resolved" in text, ticked, text)
+                self.assertEqual("Resolved by the CI" in text, ticked, text)
+                self.assertEqual("2026-12-01-1.md" in r.stdout, ticked, r.stdout)
+
+    def test_the_ci_calls_it(self):
+        for rel in (".github/workflows/alignment-resolve.yml", ".gitlab/ci/agents.yml"):
+            with self.subTest(rel):
+                with open(os.path.join(TEMPLATE, rel)) as f:
+                    self.assertIn("./ci/alignment-resolve.sh", f.read())
 
 
 class PrSections(unittest.TestCase):

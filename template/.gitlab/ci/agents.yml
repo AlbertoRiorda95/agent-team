@@ -261,3 +261,26 @@ opencode:
     paths: [usage.jsonl]
     expire_in: 90 days
 # agent-team:end
+
+# Not an agent: after a push to the default branch that touches docs/alignment/,
+# resolve the alignment entries whose follow-up boxes are all ticked and that are
+# still open, in a merge request (ci/alignment-resolve.sh). Two tasks that tick the
+# last two boxes at the same time each see the other's box unticked, so neither
+# resolves the entry. Needs GITLAB_ACCESS_TOKEN (api, write_repository).
+alignment-resolve:
+  stage: ai
+  image: alpine:3.21
+  resource_group: alignment-resolve
+  interruptible: false
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
+      changes:
+        - docs/alignment/**/*
+  variables:
+    GIT_STRATEGY: fetch
+    GITLAB_TOKEN: $GITLAB_ACCESS_TOKEN
+    GITLAB_HOST: $CI_SERVER_URL
+  before_script:
+    - apk add --no-cache git bash jq python3 glab
+  script:
+    - ./ci/alignment-resolve.sh gitlab

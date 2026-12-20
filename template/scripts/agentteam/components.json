@@ -310,6 +310,10 @@
    "ci_github and ci_agents and tracker_github and dispatch"
   ],
   [
+   ".github/workflows/alignment-resolve.yml",
+   "ci_github and ci_agents and tracker_github"
+  ],
+  [
    ".github/workflows/split.yml",
    "ci_github and ci_agents and tracker_github and split and harness_claude"
   ],

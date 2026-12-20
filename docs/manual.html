@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:f694548bba24098d8abf9a39e96c82bff3f807c504a81df64e1e99908a64d5fd">
+<meta name="manual-source" content="sha256:1b9ae63766d3d2e4a118339e6f67169a9146d1897f9ae7775ddfe322cbafa379">
 <meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1731,7 +1731,12 @@ label.</p>
   The entry is closed by the task that does its last follow-up action: each
   task ticks its box in the entry, and the one that ticks the last sets
   <code>status: resolved</code> with a line of Resolution (designer does it when nothing
-  needs adapting). The agent jobs put the role's open follow-up actions in
+  needs adapting). When two tasks tick the last two boxes at the same time,
+  neither sees the entry complete: after a push to the default branch that
+  touches <code>docs/alignment/</code>, <code>ci/alignment-resolve.sh</code> resolves such entries in
+  a pull or merge request of its own (GitHub: <code>.github/workflows/alignment-resolve.yml</code>;
+  GitLab: the <code>alignment-resolve</code> job of <code>.gitlab/ci/agents.yml</code>, which needs
+  <code>GITLAB_ACCESS_TOKEN</code>). The agent jobs put the role's open follow-up actions in
   the prompt (<code>scripts/alignment.py follow-ups &lt;role&gt;</code>), because the task's
   issue rarely names the entry. <code>scripts/dispatch.py</code> lists the entries whose
   boxes are all ticked and that are still open, and how many follow-up
@@ -1740,7 +1745,11 @@ label.</p>
   already done or that say "none", and <code>--apply [&lt;entry&gt; ...]</code> creates a
   <code>request</code> issue for each of the others. Dispatch starts them like tasks;
   the agent checks whether the action is done, does it if not, and ticks the
-  box (so an action already done costs one short run).</li>
+  box (so an action already done costs one short run). If the box is already
+  ticked on the default branch, the agent opens no pull request: it comments
+  where the work is and closes the issue. <code>dispatch</code>, <code>/agent-team:dispatch</code>
+  and <code>/agent-team:next</code> print the count and say how to create the issues, and
+  the autodispatch run keeps the same text in its summary.</li>
 </ul>
 <p>Breaking contract changes are planned as expand-contract: add the new form,
 move the callers, remove the old form last, with <code>main</code> green at every step.</p>
@@ -3291,6 +3300,10 @@ it has <code>--to-issues</code>.</p>
 <tr>
 <td><code>ci/agent-started.sh HARNESS</code></td>
 <td>GitLab: at the start of an agent job, a note with the link to the job, on the merge request of the branch or on the issue <code>TASK_ID</code></td>
+</tr>
+<tr>
+<td><code>ci/alignment-resolve.sh TRACKER</code> (TRACKER: <code>github</code> or <code>gitlab</code>)</td>
+<td>after a push to the default branch that touches <code>docs/alignment/</code>, resolves the entries whose boxes are all ticked and that are still open, in a pull or merge request of its own</td>
 </tr>
 <tr>
 <td><code>ci/agent-stopped.sh check TRACKER ISSUE [RUN]</code> (TRACKER: <code>github</code> or <code>gitlab</code>)</td>

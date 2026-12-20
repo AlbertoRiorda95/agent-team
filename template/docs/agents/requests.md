@@ -38,6 +38,11 @@ When the action was already done, or the check finds nothing to change, the
 pull request holds only the entry, and says so in its Summary. Nobody else
 ticks the box: without it the entry stays open for good.
 
+When the box is already ticked on the default branch too (a task that ran in
+the meantime did the action and ticked it), there is nothing to put in a pull
+request. Do not open one: comment on the issue where the work is (the pull
+request or the file and line), say that the box is ticked, and close the issue.
+
 ## Roles
 `agent:team` does it across every role the request touches. `agent:<role>` stays
 in that role's folders. Either way, one agent owns the issue until it is done.

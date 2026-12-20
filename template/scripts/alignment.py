@@ -6,6 +6,7 @@
   python3 scripts/alignment.py audit --apply [<entry> ...]
                                                    create a request issue for each of them
                                                    (only those of the entries named, if any)
+  python3 scripts/alignment.py resolve             resolve the entries whose boxes are all ticked
 
 An entry is closed by the task that does its last follow-up action
 (docs/agents/alignment.md), but the task's issue does not name the entry: it
@@ -114,6 +115,28 @@ def issue_text(name, a):
     return title, body
 
 
+RESOLUTION = re.compile(r"(^## Resolution\s*$)(.*)\Z", re.M | re.S)
+
+
+def resolve_entries(root="."):
+    """Set `status: resolved` and a Resolution on the open entries whose boxes are all ticked (two
+    tasks that ticked the last two boxes at the same time each saw the other's box unticked, so
+    neither resolved it). Returns the names changed."""
+    changed = []
+    for name in audit([], root)[1]:
+        path = pathlib.Path(root, "docs/alignment", name)
+        text = path.read_text(encoding="utf-8")
+        text = re.sub(r"^status:\s*open\b", "status: resolved", text, count=1, flags=re.M)
+        note = "Every follow-up action is done and ticked. Resolved by the CI, because the tasks that did them ran in parallel."
+        if RESOLUTION.search(text):
+            text = RESOLUTION.sub(lambda m: f"{m.group(1)}\n{note}\n", text, count=1)
+        else:
+            text = text.rstrip("\n") + f"\n\n## Resolution\n{note}\n"
+        path.write_text(text, encoding="utf-8")
+        changed.append(name)
+    return changed
+
+
 def main(argv):
     usage = __doc__.strip().split("\n\n")[1]
     if len(argv) == 3 and argv[1] == "follow-ups" and argv[2]:
@@ -125,6 +148,10 @@ def main(argv):
                   "was the entry's last unticked box, also set `status: resolved` and write the Resolution\n"
                   "(docs/agents/alignment.md). Leave the boxes your task does not do as they are.\n")
             print("\n".join(lines))
+        return 0
+    if len(argv) == 2 and argv[1] == "resolve":
+        for n in resolve_entries():
+            print(f"docs/alignment/{n}")
         return 0
     if len(argv) >= 2 and argv[1] == "audit" and (len(argv) == 2 or argv[2] == "--apply"):
         from agentteam import config

@@ -10,10 +10,10 @@
 #   check  github|gitlab ISSUE [RUN_URL]   after the run
 #   resume github|gitlab ISSUE             before a run on the issue: removes `hold`
 #
-# Skipped: an issue already on hold, the security role (it ends with a report), and a
-# request issue (it takes no slot and may end with a comment), unless it is the
-# follow-up of an alignment entry (docs/agents/requests.md), which always ends with
-# a pull request.
+# Skipped: an issue already on hold or closed (an agent closes a follow-up whose box
+# was already ticked), the security role (it ends with a report), and a request issue
+# (it takes no slot and may end with a comment), unless it is the follow-up of an
+# alignment entry (docs/agents/requests.md), which ends with a pull request or is closed.
 set -euo pipefail
 
 usage() { echo "usage: agent-stopped.sh check|resume github|gitlab ISSUE [RUN_URL]" >&2; exit 2; }
@@ -30,6 +30,12 @@ body() {
   case $tracker in
     github) gh issue view "$issue" --json body --jq .body ;;
     gitlab) glab issue view "$issue" --output json | jq -r '.description // ""' ;;
+  esac
+}
+state() {   # open or closed
+  case $tracker in
+    github) gh issue view "$issue" --json state --jq '.state | ascii_downcase' ;;
+    gitlab) glab issue view "$issue" --output json | jq -r 'if .state == "opened" then "open" else "closed" end' ;;
   esac
 }
 open_request() {   # the number of an open pull or merge request that closes the issue, or nothing
@@ -67,6 +73,7 @@ case $action in
     ;;
   check)
     grep -qx hold <<<"$all" && exit 0
+    [ "$(state)" = open ] || exit 0   # closed by the agent itself: the task was already done
     grep -qx agent:security <<<"$all" && exit 0
     grep -q '^agent:' <<<"$all" || exit 0
     if grep -qx request <<<"$all" && ! body | grep -q '<!-- key: docs/alignment/'; then

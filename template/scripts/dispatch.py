@@ -327,8 +327,9 @@ def main():
     loose = uncovered_alignment(now.ref, issues)
     if loose:
         lines.append(f"\nFollow-up actions of open alignment entries that no task covers ({loose}): nobody will do "
-                     "them. See them with `python3 scripts/alignment.py audit`; with --apply it creates one request "
-                     "issue each.")
+                     "them, and their entries stay open. Run `python3 scripts/alignment.py audit` to see which; "
+                     "to create one `request` issue for each (dispatch then starts them like any task), run "
+                     "`python3 scripts/alignment.py audit --apply`, or `/agent-team:dispatch` and say yes.")
     if now.updates:
         lines.append(f"\n{'Updating' if a.apply else 'Would update'} from the spec on {now.ref} ({len(now.updates)}):")
         lines += [f"  {i.id}  {i.title}" for i, _ in now.updates]
