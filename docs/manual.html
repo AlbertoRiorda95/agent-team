@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:5ae31dbd74afe0b5c26c618970a42943693e3181c42d8219110ce8295c9ad079">
+<meta name="manual-source" content="sha256:1ceafb5d0401baebc5ae963b462fea376e998bf2c47d28b474ac48f095047551">
 <meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1626,7 +1626,8 @@ it" changes nothing. Three ways, from the cleanest:</p>
   consequence on another role's code. The agent flags it with an
   <code>alignment-needed</code> label and an entry in <code>docs/alignment/</code>
   (<a href="#c04-alignment">Alignment</a>). After the merge, open an issue for that role and
-  start it with its <code>agent:&lt;role&gt;</code> label. With no spec, use the <strong>Request to an
+  start it with its <code>agent:&lt;role&gt;</code> label (the steps are in
+  <a href="#c04-in-ci-and-with-an-orchestrator">In CI and with an orchestrator</a>). With no spec, use the <strong>Request to an
   agent</strong> template (<a href="#c04-requests-without-a-spec">Requests without a spec</a>) and put
   the pull request's link in it. When the agent opened that issue itself, it
   starts once you add the label. Each role keeps its own branch, folders and
@@ -1720,46 +1721,237 @@ trackers close it yourself).</p>
 pull requests update from <code>main</code> and run their checks again; with tasks in
 parallel, expect a few updates and an occasional conflict per milestone.</p>
 <h2 id="c04-alignment">Alignment</h2>
-<p>When an agent changes something other roles rely on (the API contract, the
-data model, a shared component, a route, an environment variable), it does not
-fix their code. It writes an entry in <code>docs/alignment/</code> and flags the merge
-request with an "Alignment impact" section and, in CI, the <code>alignment-needed</code>
-label.</p>
+<p>An alignment change is a change that another role relies on: the API
+contract, the data model, a shared component or design token, a route or a
+user flow, an environment variable or a port, the deployment interface. The
+agent that makes it never adapts the other roles' code. It records the change
+in an <strong>alignment entry</strong> and flags its merge request. The entry then tracks
+the follow-up work until every affected role has adapted.</p>
+<h3 id="c04-the-entry">The entry</h3>
+<p>One file per change, <code>docs/alignment/&lt;yyyy-mm-dd&gt;-&lt;task-id&gt;.md</code>, copied from
+<code>docs/alignment/_template.md</code>. Each change has its own file, so parallel
+branches never conflict on it.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it holds</th>
+<th>Written by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status</code></td>
+<td><code>open</code> until every follow-up is done, then <code>resolved</code></td>
+<td>the author sets <code>open</code>; the task that ticks the last box sets <code>resolved</code></td>
+</tr>
+<tr>
+<td><code>breaking</code></td>
+<td><code>yes</code> if another role's code stops working without changes</td>
+<td>the author</td>
+</tr>
+<tr>
+<td><code>affects</code></td>
+<td>the roles that must adapt, for example <code>[frontend, devops]</code></td>
+<td>the author</td>
+</tr>
+<tr>
+<td><code>decision-needed</code></td>
+<td><code>yes</code> if you must decide (a breaking API change, a visible UX change, a trade-off between roles)</td>
+<td>designer</td>
+</tr>
+<tr>
+<td>What changed, before → after</td>
+<td>what the others relied on and what it is now</td>
+<td>the author</td>
+</tr>
+<tr>
+<td>Follow-up actions</td>
+<td>one box per action, <code>- [ ] &lt;role&gt;: &lt;what to do, which files&gt;</code></td>
+<td>designer (or you, see below)</td>
+</tr>
+<tr>
+<td>Resolution</td>
+<td>one or two lines, when the entry is closed</td>
+<td>whoever closes it</td>
+</tr>
+</tbody>
+</table></div>
+<p>A box under "Follow-up actions" is one of three kinds:</p>
 <ul>
-<li><strong>In a local session</strong> the main session handles it right away: designer
-  reviews the change against the specs and writes the follow-up per role, the
-  main session delegates them, the entry is closed. You are asked only when
-  designer marks a decision as yours (a breaking API change, a visible UX
-  change).</li>
-<li><strong>In CI</strong> agents never start other agents. The label is your signal. Read
-  the entry, then: if the specs must change, run a design studio revision
-  (<code>/agent-team:design-studio &lt;feature&gt;</code>), and <code>create-issues</code> makes the
-  follow-up rows into tasks; if they need not, write the follow-up issues by
-  hand, one per affected role, naming the spec and the entry.
-  The entry is closed by the task that does its last follow-up action: each
-  task ticks its box in the entry, and the one that ticks the last sets
-  <code>status: resolved</code> with a line of Resolution (designer does it when nothing
-  needs adapting). When two tasks tick the last two boxes at the same time,
-  neither sees the entry complete: after a push to the default branch that
-  touches <code>docs/alignment/</code>, <code>ci/alignment-resolve.sh</code> resolves such entries in
-  a pull or merge request of its own (GitHub: <code>.github/workflows/alignment-resolve.yml</code>;
-  GitLab: the <code>alignment-resolve</code> job of <code>.gitlab/ci/agents.yml</code>, which needs
-  <code>GITLAB_ACCESS_TOKEN</code>). The agent jobs put the role's open follow-up actions in
-  the prompt (<code>scripts/alignment.py follow-ups &lt;role&gt;</code>), because the task's
-  issue rarely names the entry. <code>scripts/dispatch.py</code> lists the entries whose
-  boxes are all ticked and that are still open, and how many follow-up
-  actions no open issue covers. Those are never done by themselves: run
-  <code>python3 scripts/alignment.py audit</code> to see them, tick by hand the ones
-  already done or that say "none", and <code>--apply [&lt;entry&gt; ...]</code> creates a
-  <code>request</code> issue for each of the others. Dispatch starts them like tasks;
-  the agent checks whether the action is done, does it if not, and ticks the
-  box (so an action already done costs one short run). If the box is already
-  ticked on the default branch, the agent opens no pull request: it comments
-  where the work is, and after the run the CI sees the ticked box and closes
-  the issue (agents may not close issues). <code>dispatch</code>, <code>/agent-team:dispatch</code>
-  and <code>/agent-team:next</code> print the count and say how to create the issues, and
-  the autodispatch run keeps the same text in its summary.</li>
+<li><code>- [ ] frontend: regenerate the API types and use firstName/lastName</code>: work
+  for an agent of that role;</li>
+<li><code>- [ ] user: rotate the key in the production vault</code>: yours to do, and yours
+  to tick;</li>
+<li><code>- [ ] devops: none</code>: nothing to do for that role; tick it by hand.</li>
 </ul>
+<p>The template's placeholder (<code>- [ ] frontend: ...</code>) counts as no box at all.
+An entry with no real box is never listed anywhere as work and never closes on
+its own, so its boxes must be written before the follow-up tasks start.</p>
+<h3 id="c04-lifecycle">Lifecycle</h3>
+<pre class="mermaid">flowchart TD
+  A[&quot;Task of role A changes something B relies on&quot;] --&gt; E[&quot;Entry created, status: open&lt;br/&gt;MR: Alignment impact + alignment-needed label&quot;]
+  E --&gt; M[&quot;You review and merge the MR:&lt;br/&gt;the entry is on main&quot;]
+  M --&gt; D[&quot;Designer review: specs updated,&lt;br/&gt;one box per follow-up action&quot;]
+  D --&gt;|nothing to adapt| R[&quot;status: resolved + Resolution&quot;]
+  D --&gt;|decision-needed: yes| U[&quot;You decide&quot;]
+  U --&gt; T
+  D --&gt; T[&quot;One task per box: it does the action&lt;br/&gt;and ticks its box in the same MR&quot;]
+  T --&gt;|boxes still open| T
+  T --&gt;|last box ticked| R
+</pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>When</th>
+<th>Who</th>
+<th>What happens to the entry</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A task makes the change</td>
+<td>the agent of that task</td>
+<td>creates the entry with <code>status: open</code>, in the same branch; the MR has an <code>## Alignment impact</code> section that links it and, in CI, the <code>alignment-needed</code> label (the CI adds it when the section is not "none")</td>
+</tr>
+<tr>
+<td>The MR is merged</td>
+<td>you</td>
+<td>the entry is on the default branch: from now on every agent sees it</td>
+</tr>
+<tr>
+<td>Designer reviews it</td>
+<td>designer</td>
+<td>checks the change against <code>docs/design/</code>, updates the specs if the change is acceptable, writes the boxes and sets <code>decision-needed</code>; if nobody has anything to adapt, resolves the entry itself</td>
+</tr>
+<tr>
+<td>A follow-up is done</td>
+<td>the agent of the role</td>
+<td>ticks its box (<code>- [x]</code>) in the same MR as the work; when the check shows the work is already done, the MR holds only the tick</td>
+</tr>
+<tr>
+<td>The last box is ticked</td>
+<td>the agent that ticks it</td>
+<td>sets <code>status: resolved</code> and writes the Resolution in the same MR</td>
+</tr>
+<tr>
+<td>Two MRs tick the last two boxes at once</td>
+<td>the CI</td>
+<td>neither saw the entry complete; after the merge <code>ci/alignment-resolve.sh</code> opens a pull or merge request that resolves it (<a href="#c04-closing-an-entry">Closing</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>A box is ticked only by the MR that does the action (or checks it), never
+ahead of time, and counts as ticked once that MR is merged: dispatch and the
+audit read the entries on the default branch. A box for <code>user</code> or <code>none</code> is
+ticked by you, in a small MR or in the MR you are already reviewing.</p>
+<h3 id="c04-in-a-local-session">In a local session</h3>
+<p>The main session handles the whole lifecycle in the same session, right
+after the delegation that created the entry. In Claude Code the
+<code>alignment-check</code> hook reminds it of every open entry after each delegation;
+in Codex and OpenCode the same rule is in <code>AGENTS.md</code>. The main session asks
+designer to review the entry, delegates each box to its role, and marks the
+entry resolved.</p>
+<p>What you do:</p>
+<ol>
+<li>Answer when the main session stops and asks: it does so only when designer
+   set <code>decision-needed: yes</code>.</li>
+<li>Do the <code>user</code> boxes yourself and tick them.</li>
+<li>Review the MRs as usual: the entry, its ticks and its Resolution are part
+   of them.</li>
+</ol>
+<h3 id="c04-in-ci-and-with-an-orchestrator">In CI and with an orchestrator</h3>
+<p>In CI (GitHub Actions, GitLab CI) and with a custom orchestrator, agents
+never start other agents. The entry and the <code>alignment-needed</code> label are the
+signal; the steps between them are yours to start.</p>
+<ol>
+<li><strong>Read the entry before merging.</strong> A pull request with <code>alignment-needed</code>
+   says in "Alignment impact" which entry it adds. A breaking change of the API
+   contract needs your approval in the MR (or plan it as expand-contract,
+   below). Merge it: the entry is now on the default branch.</li>
+<li><strong>Have designer review it.</strong> Open an issue with the <strong>Request to an agent</strong>
+   template for <code>agent:designer</code>: "review the alignment entry
+   <code>docs/alignment/&lt;file&gt;</code>" (<a href="#c04-requests-without-a-spec">Requests without a spec</a>).
+   Designer updates the specs, writes the boxes, sets <code>decision-needed</code>, or
+   resolves the entry when nothing needs adapting. When the specs must change
+   a lot, run a design studio revision instead
+   (<code>/agent-team:design-studio &lt;feature&gt;</code>): it changes the spec, not the entry,
+   so write the boxes in the entry yourself afterwards (one per affected role,
+   with the files to touch).</li>
+<li><strong>Decide</strong>, when designer set <code>decision-needed: yes</code>: say what you choose
+   in the entry or in the spec, in the designer's MR or in a revision.</li>
+<li><strong>Make sure every box has a task.</strong> Any of these is enough:
+   - <strong>a task you write</strong>: an issue for the role, by hand or from the spec
+     rows of a revision with <code>create-issues</code>. Name the entry in the body
+     (<code>docs/alignment/&lt;file&gt;</code>): that is how the audit knows the box is covered;
+   - <strong>a request created for you</strong>: <code>/agent-team:dispatch</code> (or
+     <code>python3 scripts/alignment.py audit --apply [&lt;entry&gt; ...]</code>) creates one
+     <code>request</code> issue per box no open issue covers. Its key names the entry and
+     the box (<code>docs/alignment/&lt;file&gt;#&lt;n&gt;</code>);
+   - <strong>a task already planned</strong> for that role that does the same work: the
+     agent jobs put the role's open boxes in the prompt
+     (<code>scripts/alignment.py follow-ups &lt;role&gt;</code>), because the task's issue rarely
+     names the entry (it is often written before the entry exists), and the
+     agent ticks the box its task does.</li>
+<li><strong>Start them.</strong> Dispatch starts the follow-up tasks and requests like any
+   task, in the role's slot. Each ends with an MR that does the action and
+   ticks the box, even when the action was already done (the MR then holds only
+   the tick, and says so), so an action already done costs one short run.
+   When the box is already ticked on the default branch, because another task
+   did the action in the meantime, the agent opens no MR: it comments where the
+   work is, and after the run the CI closes the issue.</li>
+<li><strong>Review and merge</strong> each follow-up MR: check that the tick matches the
+   work. The MR that ticks the last box also resolves the entry.</li>
+<li><strong>Do your own boxes</strong> (<code>user</code>) and tick them, with the <code>none</code> boxes, in a
+   small MR.</li>
+</ol>
+<p>The custom orchestrator's worker prompt (<a href="#c07">7. Custom orchestrator</a>)
+does not list the open boxes by itself: add the output of
+<code>python3 scripts/alignment.py follow-ups &lt;role&gt;</code> to it, as the CI jobs do.</p>
+<h3 id="c04-closing-an-entry">Closing an entry</h3>
+<p>An entry is closed (<code>status: resolved</code>, one or two lines of Resolution) by:</p>
+<ul>
+<li><strong>designer</strong>, when its review finds nothing for anyone to adapt;</li>
+<li><strong>the task that ticks the last box</strong>, in the same MR;</li>
+<li><strong>the CI</strong>, when two MRs ticked the last two boxes at the same time and
+  each saw the other's box unticked. After a push to the default branch that
+  touches <code>docs/alignment/</code>, <code>ci/alignment-resolve.sh</code> resolves every open
+  entry whose boxes are all ticked, in a pull or merge request of its own on
+  the branch <code>alignment/resolve</code> (GitHub: <code>.github/workflows/alignment-resolve.yml</code>;
+  GitLab: the <code>alignment-resolve</code> job of <code>.gitlab/ci/agents.yml</code>, which needs
+  <code>GITLAB_ACCESS_TOKEN</code>). Merge it like any other. With a custom orchestrator
+  there is no such job: run <code>python3 scripts/alignment.py resolve</code> and merge
+  the change;</li>
+<li><strong>you</strong>, by hand, for an entry whose boxes are all yours or <code>none</code>.</li>
+</ul>
+<p>An entry that nobody closes stays open for good: the agent jobs keep listing
+its boxes in every prompt of the role, and in a local session the hook keeps
+reminding the main session of it.</p>
+<h3 id="c04-checking-where-the-entries-stand">Checking where the entries stand</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python3 scripts/dispatch.py</code>, <code>/agent-team:dispatch</code>, <code>/agent-team:next</code> (and the autodispatch summary)</td>
+<td>the open entries with every box ticked (to resolve), and how many boxes no open issue covers, with the command that creates their requests</td>
+</tr>
+<tr>
+<td><code>python3 scripts/alignment.py audit</code></td>
+<td>every unticked box of the open entries: <code>covered by &lt;issue&gt;</code>, <code>no task</code>, <code>for the user</code>, <code>nothing to do: tick it</code>; and the entries to resolve</td>
+</tr>
+<tr>
+<td><code>grep -l "^status: open" docs/alignment/*.md</code></td>
+<td>the open entries, without the tracker</td>
+</tr>
+</tbody>
+</table></div>
+<p>A box marked <code>no task</code> is never done by itself: give it a task (step 4) or
+tick it if it is already done.</p>
 <p>Breaking contract changes are planned as expand-contract: add the new form,
 move the callers, remove the old form last, with <code>main</code> green at every step.</p>
 <h2 id="c04-team-tasks">Team tasks</h2>
@@ -3299,6 +3491,10 @@ it has <code>--to-issues</code>.</p>
 <tr>
 <td><code>python3 scripts/alignment.py audit [--apply [&lt;entry&gt; ...]]</code></td>
 <td>each unticked action of the open entries: covered by an open issue, no task, for the user, or nothing to do; the entries to resolve; with <code>--apply</code> one <code>request</code> issue per action no task covers</td>
+</tr>
+<tr>
+<td><code>python3 scripts/alignment.py resolve</code></td>
+<td>sets <code>status: resolved</code> and a Resolution on the open entries whose boxes are all ticked (what <code>ci/alignment-resolve.sh</code> runs)</td>
 </tr>
 <tr>
 <td><code>scripts/git-hooks/spec-sync.sh</code></td>

@@ -6,6 +6,24 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.11.3 - 2026-12-21
+
+### Manual
+- 4. Run the project > Alignment explains the workflow of an alignment entry
+  step by step: its parts and who writes each, the three kinds of box
+  (`<role>`, `user`, `none`), the lifecycle (diagram and table: when it is
+  created, reviewed, ticked and resolved, and by whom), what you do in a local
+  session and in CI or with an orchestrator, the four ways an entry is closed,
+  and where to check the entries. 10. Reference lists
+  `scripts/alignment.py resolve`.
+
+### Template
+- `docs/alignment/README.md` sums up the lifecycle of an entry and the
+  commands that show where the entries stand.
+
+### Upgrade notes
+- None: `/agent-team:upgrade` updates the files.
+
 ## 1.11.2 - 2026-12-21
 
 ### Template

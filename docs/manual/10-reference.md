@@ -48,6 +48,7 @@ it has `--to-issues`.
 | `python3 scripts/dispatch.py [--apply] [--per-role N] [--max N] [--milestone M1 \| --all]` | the ready tasks of the first milestone, checked against their spec row on the main branch; stops at a milestone that still has "Design:" issues; with `--apply` rewrites the changed ones, starts them and closes the feature issues whose sub-issues are all closed (GitHub) |
 | `python3 scripts/alignment.py follow-ups <role>` | the unticked follow-up actions of a role in the open entries of `docs/alignment/`; the agent jobs put them in the prompt |
 | `python3 scripts/alignment.py audit [--apply [<entry> ...]]` | each unticked action of the open entries: covered by an open issue, no task, for the user, or nothing to do; the entries to resolve; with `--apply` one `request` issue per action no task covers |
+| `python3 scripts/alignment.py resolve` | sets `status: resolved` and a Resolution on the open entries whose boxes are all ticked (what `ci/alignment-resolve.sh` runs) |
 | `scripts/git-hooks/spec-sync.sh` | feature `spec-sync`, local: Git hook (`post-merge`, `post-commit`) that runs create-issues after a spec change on the main branch |
 | `./scripts/create-labels.sh` | GitHub labels |
 | `python3 scripts/usage.py [--since DATE]` | tokens and cost of this project's agent sessions, local or in CI ([Measure it](#measure-it)) |
