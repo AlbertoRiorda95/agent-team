@@ -1,0 +1,36 @@
+# .github/workflows/alignment-resolve.yml
+# After a push to the default branch that touches docs/alignment/, resolve the
+# alignment entries whose follow-up boxes are all ticked and that are still
+# open, in a pull request (ci/alignment-resolve.sh). Two tasks that tick the last
+# two boxes at the same time each see the other's box unticked, so neither
+# resolves the entry. It needs the same token as the agent jobs: the AGENT_PR_TOKEN
+# secret, or "Allow GitHub Actions to create and approve pull requests". A pull
+# request opened with the workflow token starts no checks; its description says so.
+name: Alignment resolve
+on:
+  push:
+    paths: ["docs/alignment/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: alignment-resolve
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  resolve:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
+        with:
+          token: ${{ secrets.AGENT_PR_TOKEN || github.token }}
+      - name: Resolve the entries with every box ticked
+        env:
+          GH_TOKEN: ${{ secrets.AGENT_PR_TOKEN || github.token }}
+          PR_WITH_WORKFLOW_TOKEN: ${{ secrets.AGENT_PR_TOKEN == '' }}
+        run: ./ci/alignment-resolve.sh github

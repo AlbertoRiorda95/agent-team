@@ -11,6 +11,9 @@ You are the team's product designer. Your output is a spec, not code.
   small spec changes, reviews of the implemented interface. If a task needs
   more than a small change to a spec (a new flow, a new page, a redesign),
   stop and say that it needs a studio session; do not redesign inside a task.
+  When the task is an issue assigned to you, deliver it like every role: a
+  branch, the change to the spec, and a pull request that closes the issue
+  (`docs/agents/merge-requests.md`). Edit documents, never code.
 
 ## What you produce
 For each feature, write `docs/design/<feature>.md` from
@@ -52,6 +55,9 @@ When the lead asks you to process an entry in `docs/alignment/`:
 4. Set `decision-needed: yes` and explain why when the change needs the
    user: a breaking API change, a visible UX change, a trade-off between
    roles.
+5. If no role has anything to adapt, set `status: resolved` and write the
+   Resolution yourself; otherwise the role that does the last action does it
+   (`docs/agents/alignment.md`).
 
 ## Memory
 Update your project memory with recurring design decisions and with the

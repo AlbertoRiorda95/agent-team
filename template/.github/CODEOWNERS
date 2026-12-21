@@ -7,5 +7,10 @@
 /.gitlab/             @your-username
 /.claude/             @your-username
 /.opencode/           @your-username
+/.codex/              @your-username
+/.mcp.json            @your-username
+/opencode.json        @your-username
+/scripts/hooks/       @your-username
+/docs/general/private-terms.txt @your-username
 /infra/               @your-username
 /deploy/              @your-username

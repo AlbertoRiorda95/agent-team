@@ -34,14 +34,24 @@ answer with what you could read.
    waiting, merge requests to review.
 2. **Next**: one or two steps, each with the exact command:
    - design missing or not ready: `/agent-team:design-studio <feature>` (or
-     `project` for the project design);
+     `project` for the project design); with several "Design:" features in
+     the same milestone, `/agent-team:design-studio --milestone <M0>` designs
+     them in one session; add `--to-issues` to go on to the issues and the
+     split, stopping before dispatch;
    - ready specs without issues: `/agent-team:create-issues`;
    - a big issue: `/agent-team:split-issue <n>`;
    - tasks that can start: `/agent-team:dispatch`;
+   - the dispatch output lists follow-up actions of alignment entries that no
+     task covers: say how many, that their entries stay open, and that
+     `/agent-team:dispatch` shows them and, after a yes, creates one request
+     issue for each (`python3 <scripts>/alignment.py audit` lists them);
    - merge requests waiting: review them first, then dispatch again;
-   - project behind the plugin or profile to change: `/agent-team:upgrade`.
+   - project behind the plugin or profile to change: `/agent-team:upgrade`;
+   - open merge requests with a failed CI: fix them, or
+     `/agent-team:ci-watch start` to have them fixed in the background.
 3. **All commands**, in one line: `setup`, `design-studio`, `create-issues`,
-   `split-issue`, `dispatch`, `upgrade` (all `/agent-team:<name>`), plus `next`.
+   `split-issue`, `dispatch`, `upgrade`, `ci-watch` (all `/agent-team:<name>`),
+   plus `next`.
 
 Add that the user can type these commands from the Claude app too (Remote
 Control), and that each one shows its plan and asks before changing anything.

@@ -10,6 +10,16 @@
             "command": "\"$(git rev-parse --show-toplevel)/scripts/hooks/block-infra-commands.sh\""
           }
         ]
+      },
+      {
+        "matcher": "^mcp__web__",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "\"$(git rev-parse --show-toplevel)/scripts/hooks/web-query.sh\""
+          }
+        ]
       }
     ],
     "SessionStart": [

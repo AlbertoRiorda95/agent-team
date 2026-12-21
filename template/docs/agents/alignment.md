@@ -15,7 +15,7 @@ When you make one:
 3. Do not adapt other roles' code yourself.
 
 What happens next depends on where you run:
-- **Local session (Claude Code with subagents or agent teams):** the lead
+- **Local session (Claude Code with subagents):** the lead
   handles it right away. First designer reviews the change against the specs,
   updates `docs/design/` if needed and writes the follow-up actions per role
   in the entry. Then the lead delegates each action to its role. Finally the
@@ -23,6 +23,19 @@ What happens next depends on where you run:
   the user only when designer sets `decision-needed: yes` (for example a
   breaking API change or a visible UX change).
 - **CI (GitHub Actions, GitLab CI, Multica):** agents never start other
-  agents, except the coordinator of a team task (below). The entry and the
-  label are the signal: the user reviews them and creates the alignment
-  tasks, designer first, then the affected roles.
+  agents. The entry and the label are the signal: the user reviews them and
+  creates the alignment tasks, designer first, then the affected roles.
+  An entry is closed by the task that does its last follow-up action: each role
+  that does an action ticks its box under "Follow-up actions" (`- [x]`) in the
+  same MR; the one that ticks the last box sets `status: resolved` and writes
+  the Resolution (one or two lines). When designer's review finds nothing for
+  anyone to adapt, designer resolves it. The task's issue rarely names the
+  entry (it is often written after the issue): the agent jobs put the role's
+  open follow-up actions in the prompt (`scripts/alignment.py follow-ups
+  <role>`); boxes for the user and boxes that say "none" are not listed.
+  `scripts/dispatch.py` lists the entries whose boxes are all ticked and that
+  are still open, and counts the actions no open issue covers: no task will do
+  them. `scripts/alignment.py audit` shows which; with `--apply [<entry> ...]`
+  it creates one `request` issue per action (its key names the entry and the
+  box), which dispatch starts like a task in the role's slot. That agent checks
+  whether the action is already done, does it if not, and ticks the box.

@@ -1,0 +1,159 @@
+# .github/workflows/security.yml: the security checks of the template, for a
+# project that keeps its own CI ("project_ci": "own" in .agent-team/config.json).
+# Your CI builds and tests; this workflow runs next to it on every PR: static
+# analysis, SBOM and licenses, vulnerabilities. Every week it scans `main`
+# again, and the security-alert job opens an issue when that fails.
+# Require security-ok on `main` next to your own CI's check.
+# Its jobs are the same as the scan jobs of the template's ci.yml (a test of the
+# plugin compares them): change them in both.
+# CUSTOMIZE: the toolchain and the dependency install of sbom-licenses (license
+# data come from the installed dependencies). SETUP.md, C2.
+name: Security
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read     # the team's packages on GitHub Packages (ci/registry.sh)
+
+concurrency:
+  group: security-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  # Static analysis for bugs and unsafe code. On a PR only the findings it
+  # introduces fail the check; on main the full report is kept as an artifact.
+  static-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+        with:
+          fetch-depth: 0    # the history up to the PR base, for the baseline
+      - run: ./ci/install-scanners.sh semgrep
+      - run: ./ci/scan.sh static
+        env:
+          BASELINE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: static-analysis
+          path: reports/semgrep.*
+          retention-days: 30
+
+  sbom-licenses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      # dependencies installed without running their scripts: license data come from them
+      # the team's registry (ci/registry.env): read token from the secret, else the job token
+      - run: ./ci/registry.sh login
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: npm ci --ignore-scripts     # CUSTOMIZE
+      - run: ./ci/install-scanners.sh
+      - run: ./ci/scan.sh sbom-licenses
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: sbom-and-licenses
+          path: reports/
+          retention-days: 90
+
+  vulnerabilities:
+    needs: sbom-licenses
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: sbom-and-licenses
+          path: reports/
+      - run: ./ci/install-scanners.sh
+      # the container image is scanned too, when the project has a Dockerfile
+      - name: Build the image
+        if: hashFiles('Dockerfile') != ''
+        run: |
+          docker build -t app:ci .
+          echo "IMAGE=app:ci" >> "$GITHUB_ENV"
+      - run: ./ci/scan.sh vulnerabilities
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: vulnerabilities
+          path: |
+            reports/grype.*
+            reports/trivy-*.json
+          retention-days: 90
+      # Optional: show the findings in the Security tab (code scanning; on private
+      # repositories it needs GitHub Code Security). Add "security-events: write"
+      # to the job permissions and uncomment.
+      # - uses: github/codeql-action/upload-sarif@<sha>  # CUSTOMIZE
+      #   if: always()
+      #   with:
+      #     sarif_file: reports/grype.sarif
+
+  # The check to require on `main`, next to your CI's own.
+  security-ok:
+    if: always()
+    needs: [static-analysis, sbom-licenses, vulnerabilities]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac
+
+  # The weekly scan found something: an issue with the security-scan label, or a
+  # comment on the open one, so that the failure does not wait for the next PR.
+  # It becomes tasks for the roles that own the fix; nobody weakens the check.
+  security-alert:
+    if: always() && github.event_name == 'schedule'
+    needs: [static-analysis, sbom-licenses, vulnerabilities]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          echo "Results: $RESULTS"
+          open=$(gh issue list --label security-scan --state open --json number --jq '.[0].number // empty')
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) ;;
+            *) [ -z "$open" ] || gh issue comment "$open" --body "The weekly scan passes again: $RUN"
+               exit 0 ;;
+          esac
+          body="The weekly security scan of main failed: $RUN
+
+          Jobs (static-analysis, sbom-licenses, vulnerabilities): $RESULTS
+          The reports are the run's artifacts. Each finding is fixed by the role that
+          owns the code, as a task; ignore rules or a weaker policy need the user's
+          approval in the merge request (docs/agents/ci.md)."
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh label create security-scan --color b60205 \
+              --description "The weekly security scan of main failed" --force
+            gh issue create --title "Weekly security scan failed" --label security-scan --body "$body"
+          fi

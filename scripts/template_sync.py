@@ -35,6 +35,7 @@ import argparse
 import hashlib
 import json
 import os
+import pathlib
 import shutil
 import subprocess
 import sys
@@ -63,7 +64,7 @@ def template_files(root):
 def plugin_version(template):
     p = os.path.join(template, "..", ".claude-plugin", "plugin.json")
     try:
-        return json.load(open(p, encoding="utf-8")).get("version", "unknown")
+        return json.loads(pathlib.Path(p).read_text(encoding="utf-8")).get("version", "unknown")
     except (OSError, ValueError):
         return "unknown"
 
@@ -72,14 +73,14 @@ def load_manifest(project):
     p = os.path.join(project, STATE, "manifest.json")
     if not os.path.exists(p):
         return None
-    return json.load(open(p, encoding="utf-8"))
+    return json.loads(pathlib.Path(p).read_text(encoding="utf-8"))
 
 
 def save_manifest(project, m):
     os.makedirs(os.path.join(project, STATE), exist_ok=True)
     readme = os.path.join(project, STATE, "README.md")
     if not os.path.exists(readme):
-        open(readme, "w", encoding="utf-8").write(
+        pathlib.Path(readme).write_text(encoding="utf-8", data=
             "# .agent-team\n\nWritten by the agent-team plugin. `base/` holds the template files as\n"
             "they were last installed or upgraded, so `/agent-team:upgrade` can merge new\n"
             "template versions with your changes. Commit this folder; do not edit it by hand.\n")
@@ -106,9 +107,9 @@ def copy_file(template, project, rel):
 
 def load_profile(project, override=None):
     if override:
-        return json.load(open(override, encoding="utf-8"))
+        return json.loads(pathlib.Path(override).read_text(encoding="utf-8"))
     p = os.path.join(project, STATE, "config.json")
-    return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
+    return json.loads(pathlib.Path(p).read_text(encoding="utf-8")) if os.path.exists(p) else {}
 
 
 def render(raw, cfg):
