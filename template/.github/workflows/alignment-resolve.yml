@@ -4,7 +4,8 @@
 # open, in a pull request (ci/alignment-resolve.sh). Two tasks that tick the last
 # two boxes at the same time each see the other's box unticked, so neither
 # resolves the entry. It needs the same token as the agent jobs: the AGENT_PR_TOKEN
-# secret, or "Allow GitHub Actions to create and approve pull requests".
+# secret, or "Allow GitHub Actions to create and approve pull requests". A pull
+# request opened with the workflow token starts no checks; its description says so.
 name: Alignment resolve
 on:
   push:
@@ -31,4 +32,5 @@ jobs:
       - name: Resolve the entries with every box ticked
         env:
           GH_TOKEN: ${{ secrets.AGENT_PR_TOKEN || github.token }}
+          PR_WITH_WORKFLOW_TOKEN: ${{ secrets.AGENT_PR_TOKEN == '' }}
         run: ./ci/alignment-resolve.sh github

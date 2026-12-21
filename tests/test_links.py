@@ -17,7 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 URL = re.compile(r"https?://[^\s)>`\"'|\]]+")
 PLACEHOLDER = re.compile(r"https?://([^/]*\b(example|localhost|127\.0\.0\.1)\b|github\.com/org/|[^/]*<)")
 # answer only to a package manager: the address is right, a browser gets an error
-NOT_PAGES = ("https://npm.pkg.github.com",)
+NOT_PAGES = ("https://npm.pkg.github.com", "https://maven-central.storage-download.googleapis.com/maven2/")
 
 
 def links():

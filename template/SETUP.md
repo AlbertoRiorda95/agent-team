@@ -105,6 +105,15 @@ repository:
 - the install command of the `sbom-licenses` job: dependencies must be
   installed there (without running their scripts when the tool allows it),
   because license data come from them;
+- a Gradle or Maven stack: Maven Central answers 429 to the shared addresses of
+  CI runners now and then, and every job that resolves dependencies fails.
+  Propose to the user, as a choice, Google's mirror of Maven Central
+  (`https://maven-central.storage-download.googleapis.com/maven2/`), listed
+  before Maven Central: in Gradle, `maven { url = uri("...") }` before
+  `mavenCentral()` in every `repositories` block (Gradle tries the next
+  repository only on a 404, so a 429 from the first one fails the build); in
+  Maven, a `<mirror>` with `<mirrorOf>central</mirrorOf>` in a committed
+  settings file. Add it only if they accept;
 - a web UI: rename `playwright.config.ts.example` and `e2e/ui.spec.ts.example`
   (drop `.example`), set the command that serves the built app and its port,
   add `@playwright/test` and `@axe-core/playwright` to the dev dependencies of

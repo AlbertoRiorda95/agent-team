@@ -6,7 +6,8 @@
 # unticked, so neither resolves the entry (docs/agents/alignment.md). The default
 # branch is protected, so the change is a request to merge, not a push.
 # GitHub: GH_TOKEN (AGENT_PR_TOKEN or the workflow token, which needs "Allow GitHub
-# Actions to create and approve pull requests"). GitLab: GITLAB_ACCESS_TOKEN
+# Actions to create and approve pull requests", and whose pull requests start no
+# checks: PR_WITH_WORKFLOW_TOKEN=true makes the description say so). GitLab: GITLAB_ACCESS_TOKEN
 # (api, write_repository).
 set -euo pipefail
 tracker=${1:-}
@@ -19,7 +20,11 @@ echo "$changed"
 branch=alignment/resolve
 title="Resolve the alignment entries whose actions are all done"
 list=$(while read -r f; do echo "- $f"; done <<<"$changed")
-body=$(printf '%s\n\n%s\n\n%s\n' "## Summary" "Every follow-up action of these entries is ticked, but they were still \`status: open\`: the tasks that did the last actions ran at the same time, and each saw the other's box unticked." "$list")
+body=$(printf '%s\n\n%s\n\n%s\n' "## Summary" "Every follow-up action of these entries is ticked, but they were still \`status: open\` (for example, two tasks ticked the last two boxes at the same time and each saw the other's box unticked)." "$list")
+# a pull request opened with the workflow token starts no workflow: say why it has no checks
+if [ "$tracker" = github ] && [ "${PR_WITH_WORKFLOW_TOKEN:-}" = true ]; then
+  body=$(printf '%s\n\n## Checks\nThis pull request was opened with the workflow token, and GitHub starts no checks for it. It changes only \`docs/alignment/\`: read the diff and merge it (a repository administrator can merge past the required checks), or set the \`AGENT_PR_TOKEN\` secret so the next one runs the CI.\n' "$body")
+fi
 
 git config user.name "alignment-resolve"
 git config user.email "alignment-resolve@users.noreply.github.com"

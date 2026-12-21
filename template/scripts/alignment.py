@@ -131,7 +131,7 @@ def resolve_entries(root="."):
         path = pathlib.Path(root, "docs/alignment", name)
         text = path.read_text(encoding="utf-8")
         text = re.sub(r"^status:\s*open\b", "status: resolved", text, count=1, flags=re.M)
-        note = "Every follow-up action is done and ticked. Resolved by the CI, because the tasks that did them ran in parallel."
+        note = "Every follow-up action is done and ticked, and the entry was still open. Resolved by the CI."
         if RESOLUTION.search(text):
             text = RESOLUTION.sub(lambda m: f"{m.group(1)}\n{note}\n", text, count=1)
         else:

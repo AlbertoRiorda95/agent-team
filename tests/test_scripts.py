@@ -692,6 +692,7 @@ class AlignmentResolve(unittest.TestCase):
                 text = pathlib.Path(p.path("docs/alignment/2026-12-01-1.md")).read_text(encoding="utf-8")
                 self.assertEqual("status: resolved" in text, ticked, text)
                 self.assertEqual("Resolved by the CI" in text, ticked, text)
+                self.assertNotIn("in parallel", text)
                 self.assertEqual("2026-12-01-1.md" in r.stdout, ticked, r.stdout)
 
     def test_the_ci_calls_it(self):
@@ -699,6 +700,14 @@ class AlignmentResolve(unittest.TestCase):
             with self.subTest(rel):
                 with open(os.path.join(TEMPLATE, rel)) as f:
                     self.assertIn("./ci/alignment-resolve.sh", f.read())
+
+    def test_a_request_without_the_pr_token_says_why_it_has_no_checks(self):
+        with open(os.path.join(TEMPLATE, ".github/workflows/alignment-resolve.yml")) as f:
+            self.assertIn("PR_WITH_WORKFLOW_TOKEN: ${{ secrets.AGENT_PR_TOKEN == '' }}", f.read())
+        with open(os.path.join(TEMPLATE, "ci/alignment-resolve.sh")) as f:
+            text = f.read()
+        self.assertIn('"${PR_WITH_WORKFLOW_TOKEN:-}" = true', text)
+        self.assertIn("starts no checks", text)
 
 
 FAKE_GH_REQUEST = r"""#!/usr/bin/env python3

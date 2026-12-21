@@ -6,6 +6,23 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.11.5 - 2026-12-21
+
+### Template
+- `ci/alignment-resolve.sh`: when the pull request is opened with the workflow
+  token (no `AGENT_PR_TOKEN`), GitHub starts no checks for it, and its
+  description now says so and how to proceed (read the diff and merge it, or
+  set the secret). `alignment-resolve.yml` tells the script which token it has.
+- The Resolution that `scripts/alignment.py resolve` writes no longer says the
+  tasks "ran in parallel", which is not always the case; the pull request text
+  gives it as an example.
+- `SETUP.md` (C2): for a Gradle or Maven stack, setup proposes Google's mirror
+  of Maven Central before Maven Central itself, because Maven Central answers
+  429 to the shared addresses of CI runners.
+
+### Upgrade notes
+- None: `/agent-team:upgrade` updates the files.
+
 ## 1.11.4 - 2026-12-21
 
 ### Template
