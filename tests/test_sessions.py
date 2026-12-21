@@ -17,6 +17,7 @@ import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -57,8 +58,11 @@ def put(path, text, mode=None):
 # 1-5 minutes on a new HOME; the template's plugin imports no package, so npm stays offline for 1.x
 # (2.x installs the provider package from npm). The file watcher of both hangs for good, instead of
 # failing, when the user's inotify instances are used up (fs.inotify.max_user_instances, 128 by
-# default): a session needs no watcher.
-OPENCODE_TEST_ENV = {"OPENCODE_EXPERIMENTAL_DISABLE_FILEWATCHER": "true"}
+# default): a session needs no watcher (1.x and 2.x name the switch differently). Both also fetch the
+# model catalogue from opencode.ai at every start, a connection a slow network can leave waiting, and a
+# session with a local model server needs no catalogue.
+OPENCODE_TEST_ENV = {"OPENCODE_EXPERIMENTAL_DISABLE_FILEWATCHER": "true", "OPENCODE_DISABLE_FILEWATCHER": "true",
+                     "OPENCODE_DISABLE_MODELS_FETCH": "true"}
 OPENCODE1_ENV = {"npm_config_offline": "true"}
 
 
@@ -110,9 +114,17 @@ class Session:
             return f.read().splitlines()
 
     def run(self, cmd, timeout=240):
-        r = subprocess.run(cmd, cwd=self.dir, env=self.env, capture_output=True, text=True, timeout=timeout,
-                           stdin=subprocess.DEVNULL)
-        return r
+        # a group of its own: at the timeout everything the command started goes, not only the command (an
+        # OpenCode 2.x session leaves its service running)
+        with subprocess.Popen(cmd, cwd=self.dir, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              text=True, stdin=subprocess.DEVNULL, start_new_session=True) as p:
+            try:
+                out, err = p.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid, signal.SIGKILL)
+                p.communicate()
+                raise
+        return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 
 
 CLAUDE = tool("CLAUDE_BIN", "claude")

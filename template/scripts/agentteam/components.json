@@ -294,6 +294,10 @@
    ""
   ],
   [
+   "scripts/hooks/_note.sh",
+   ""
+  ],
+  [
    "scripts/hooks/*",
    "harness_claude or harness_codex"
   ],

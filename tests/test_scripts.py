@@ -946,6 +946,15 @@ class AnonymizeQueries(unittest.TestCase):
         components = json.loads(pathlib.Path(os.path.join(t, "scripts/agentteam/components.json")).read_text(encoding="utf-8"))["files"]
         self.assertLess(components.index(["scripts/hooks/web-query.sh", ""]),
                         components.index(["scripts/hooks/*", "harness_claude or harness_codex"]))
+        # web-query.sh sources _note.sh: a project of OpenCode alone has both
+        self.assertLess(components.index(["scripts/hooks/_note.sh", ""]),
+                        components.index(["scripts/hooks/*", "harness_claude or harness_codex"]))
+
+    def test_a_project_of_opencode_alone_has_what_the_hook_sources(self):
+        with tempfile.TemporaryDirectory() as d:
+            profile.render_tree(TEMPLATE, d, {"harnesses": ["opencode"], "ci": "github", "tracker": "github", "features": []})
+            for f in ("web-query.sh", "_note.sh"):
+                self.assertTrue(os.path.exists(os.path.join(d, "scripts", "hooks", f)), f)
 
     def run_hook(self, tool, text, project, transcript=True, terms=None):
         tr = os.path.join(project, "transcript.jsonl")

@@ -6,6 +6,22 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.11.4 - 2026-12-21
+
+### Template
+- A project with OpenCode alone gets `scripts/hooks/_note.sh` with
+  `web-query.sh`, which sources it. Before, the check still blocked, but the
+  agent read `_note.sh: No such file or directory` along with the reason.
+
+### Tests
+- The OpenCode sessions turn off the file watcher of 2.x too, and the model
+  catalogue fetch from opencode.ai, which a slow network can leave waiting.
+- A command that times out is killed with everything it started, so an
+  OpenCode 2.x service no longer stays running after the test.
+
+### Upgrade notes
+- None: `/agent-team:upgrade` adds the file.
+
 ## 1.11.3 - 2026-12-21
 
 ### Manual
