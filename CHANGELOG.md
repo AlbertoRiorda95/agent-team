@@ -6,6 +6,26 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.11.1 - 2026-12-21
+
+### Template
+- `.github/dependabot.yml` and `SETUP.md` (D3): Dependabot waits 3 days after a
+  release before it proposes it (its default cooldown since July 2026, even
+  without `cooldown:`). The entry of a consumer of a team library excludes the
+  library from the cooldown (`cooldown: {default-days: 3, exclude: ["@scope/*"]}`),
+  so the team's own releases arrive at the first run; external packages keep it.
+
+### Manual
+- Chapter 4, publishing a package: the "known limit" of GitHub Packages was
+  wrong. The 405 on the request for a single version is in every Dependabot
+  run, also in those that open the pull request; the new version waited for the
+  3-day cooldown. The note now says so and shows the exclusion.
+
+### Upgrade notes
+- A project that consumes a team library from the registry: add the `cooldown`
+  exclusion to the consumer's entry of `.github/dependabot.yml` (the upgrade
+  does not edit that file, it is the project's).
+
 ## 1.11.0 - 2026-12-21
 
 ### Template

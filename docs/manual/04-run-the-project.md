@@ -193,12 +193,15 @@ the workspace, never from the registry: the registry serves the team's other
 projects, and Dependabot proposes the new versions only to them. Dependabot
 reaches a private registry through the `registries:` entry of
 `.github/dependabot.yml` and the Dependabot secret `DEPENDABOT_REGISTRY_TOKEN`. For npm, a root
-`.npmrc` names the scope's registry (no token). Known limit: with GitHub
-Packages as the npm registry, Dependabot does not propose a new version of the
-team's library. It asks the registry for the single version
-(`GET /@scope%2fname/<version>`), GitHub Packages answers 405 for every
-version, and Dependabot keeps the one in use. Either the release opens the pull
-request in each consumer itself, or the consumer uses Renovate.
+`.npmrc` names the scope's registry (no token). Dependabot waits 3 days after a
+release before it proposes the new version (its default cooldown, even without
+`cooldown:` in the file; security updates do not wait): a library released on
+Monday reaches its consumers with the first Dependabot run from Thursday on.
+The cooldown is there against a compromised external package, and the team's
+own library does not need it: the consumer's entry excludes the scope with
+`cooldown: {default-days: 3, exclude: ["@scope/*"]}`. In the Dependabot log a
+405 from GitHub Packages on `GET /@scope%2fname/<version>` is normal: it
+happens in the runs that open the pull request too.
 
 | Stack | `REGISTRY_KIND` | `publish` | `local` |
 |---|---|---|---|

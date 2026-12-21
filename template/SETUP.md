@@ -253,6 +253,10 @@ user-level configuration.
   (Settings > Secrets > Dependabot: Actions secrets are not visible to it).
   For npm, also commit a root `.npmrc` with `@<scope>:registry=<REGISTRY_URL>`
   (no token): without it Dependabot stops with `private_registry_config_not_found`.
+  Dependabot waits 3 days after a release before it proposes it (its default
+  cooldown): in the entry of each consumer of a team library, exclude the
+  library from it (`cooldown: {default-days: 3, exclude: ["<library>"]}`, for
+  npm `"@<scope>/*"`), so the team's own releases arrive at the first run.
 - **A library in this repository**: when the library is a workspace of the
   same monorepo (npm, Gradle, Go workspaces), the other packages of the
   repository use the workspace copy, never the registry. The registry serves

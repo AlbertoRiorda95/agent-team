@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:735637804acb0b9556240f3684e8d14fc16e311607738f9b90f3cd0c500eb596">
+<meta name="manual-source" content="sha256:95fcb8bd1bc5b6fe7f47ee3de7fb5a03f1da26cbf3ecee5e6813d8bb77b00064">
 <meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1135,12 +1135,15 @@ the workspace, never from the registry: the registry serves the team's other
 projects, and Dependabot proposes the new versions only to them. Dependabot
 reaches a private registry through the <code>registries:</code> entry of
 <code>.github/dependabot.yml</code> and the Dependabot secret <code>DEPENDABOT_REGISTRY_TOKEN</code>. For npm, a root
-<code>.npmrc</code> names the scope's registry (no token). Known limit: with GitHub
-Packages as the npm registry, Dependabot does not propose a new version of the
-team's library. It asks the registry for the single version
-(<code>GET /@scope%2fname/&lt;version&gt;</code>), GitHub Packages answers 405 for every
-version, and Dependabot keeps the one in use. Either the release opens the pull
-request in each consumer itself, or the consumer uses Renovate.</p>
+<code>.npmrc</code> names the scope's registry (no token). Dependabot waits 3 days after a
+release before it proposes the new version (its default cooldown, even without
+<code>cooldown:</code> in the file; security updates do not wait): a library released on
+Monday reaches its consumers with the first Dependabot run from Thursday on.
+The cooldown is there against a compromised external package, and the team's
+own library does not need it: the consumer's entry excludes the scope with
+<code>cooldown: {default-days: 3, exclude: ["@scope/*"]}</code>. In the Dependabot log a
+405 from GitHub Packages on <code>GET /@scope%2fname/&lt;version&gt;</code> is normal: it
+happens in the runs that open the pull request too.</p>
 <div class="table"><table>
 <thead>
 <tr>
