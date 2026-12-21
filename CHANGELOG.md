@@ -6,6 +6,22 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.11.2 - 2026-12-21
+
+### Template
+- A follow-up request whose box is already ticked on the default branch went
+  on `hold` instead of being closed: `docs/agents/requests.md` told the agent to
+  close the issue, the prompt of the agent jobs says "Do not close the issue",
+  and the agent (rightly) followed the prompt. Now the CI closes it:
+  `ci/agent-stopped.sh` reads the entry on the default branch (GitHub and
+  GitLab API) and, when the box of the follow-up is ticked or the entry is
+  resolved, closes the issue with a comment instead of putting it on hold. New
+  `scripts/alignment.py ticked N` (the entry on stdin). The request text and
+  `requests.md` say the agent comments and the CI closes.
+
+### Upgrade notes
+- None: `/agent-team:upgrade` updates the files.
+
 ## 1.11.1 - 2026-12-21
 
 ### Template

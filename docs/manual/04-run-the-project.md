@@ -766,7 +766,8 @@ label.
   the agent checks whether the action is done, does it if not, and ticks the
   box (so an action already done costs one short run). If the box is already
   ticked on the default branch, the agent opens no pull request: it comments
-  where the work is and closes the issue. `dispatch`, `/agent-team:dispatch`
+  where the work is, and after the run the CI sees the ticked box and closes
+  the issue (agents may not close issues). `dispatch`, `/agent-team:dispatch`
   and `/agent-team:next` print the count and say how to create the issues, and
   the autodispatch run keeps the same text in its summary.
 

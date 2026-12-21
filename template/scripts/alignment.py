@@ -7,6 +7,8 @@
                                                    create a request issue for each of them
                                                    (only those of the entries named, if any)
   python3 scripts/alignment.py resolve             resolve the entries whose boxes are all ticked
+  python3 scripts/alignment.py ticked N < entry    exit 0 if action N of the entry (on stdin) is
+                                                   ticked, or the entry is resolved
 
 An entry is closed by the task that does its last follow-up action
 (docs/agents/alignment.md), but the task's issue does not name the entry: it
@@ -107,7 +109,9 @@ def issue_text(name, a):
             "Either way tick its box (`- [x]`) in the entry, in the same branch; if it is the entry's last "
             "unticked box, also set `status: resolved` and write the Resolution (docs/agents/alignment.md). "
             "If it is already done, the pull request holds only the entry: a pull request always, even for a "
-            "check (docs/agents/requests.md > Follow-ups of an alignment entry).\n\n"
+            "check (docs/agents/requests.md > Follow-ups of an alignment entry). Only when the box is already "
+            "ticked on the main branch too, open no pull request: comment where the work is; the CI closes "
+            "the issue.\n\n"
             f"Role: {a['role']}\n\n"
             f"To start it, add the label `agent:{a['role']}` (or let scripts/dispatch.py do it).\n\n"
             "<!-- created-by: scripts/alignment.py -->\n"
@@ -149,6 +153,16 @@ def main(argv):
                   "(docs/agents/alignment.md). Leave the boxes your task does not do as they are.\n")
             print("\n".join(lines))
         return 0
+    if len(argv) == 3 and argv[1] == "ticked" and argv[2].isdigit():
+        text = sys.stdin.read()
+        if not text.strip():
+            return 1
+        found = entries(names=["-"], read=lambda _: text)
+        if not found:   # not open: resolved, every box done
+            return 0 if re.search(r"^status:\s*resolved\b", text, re.M) else 1
+        acts = found[0][2]
+        n = int(argv[2])
+        return 0 if 0 < n <= len(acts) and acts[n - 1]["done"] else 1
     if len(argv) == 2 and argv[1] == "resolve":
         for n in resolve_entries():
             print(f"docs/alignment/{n}")

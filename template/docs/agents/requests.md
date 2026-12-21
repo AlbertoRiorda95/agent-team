@@ -41,7 +41,9 @@ ticks the box: without it the entry stays open for good.
 When the box is already ticked on the default branch too (a task that ran in
 the meantime did the action and ticked it), there is nothing to put in a pull
 request. Do not open one: comment on the issue where the work is (the pull
-request or the file and line), say that the box is ticked, and close the issue.
+request or the file and line) and say that the box is ticked. Do not close the
+issue: after the run the CI sees the ticked box and closes it
+(`ci/agent-stopped.sh`).
 
 ## CI changes for the workflow role
 A request with the key `<!-- workflow-patch: #<n> -->`, opened by

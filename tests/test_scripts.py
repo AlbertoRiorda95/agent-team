@@ -408,6 +408,13 @@ elif a[:2] == ["pr", "list"]:
             print(num, p["headRefName"]); break
 elif a[:2] == ["mr", "list"]:
     print(json.dumps(st.get("branches", {}).get(a[a.index("--source-branch") + 1], [])))
+elif a[0] == "api" and "/contents/" in a[1]:
+    print(st.get("files", {}).get(a[1].split("/contents/")[1], ""), end="")
+    sys.exit(0 if a[1].split("/contents/")[1] in st.get("files", {}) else 1)
+elif a[0] == "api" and "/repository/files/" in a[1]:
+    import urllib.parse
+    f = urllib.parse.unquote(a[1].split("/repository/files/")[1].split("/raw")[0])
+    print(st.get("files", {}).get(f, ""), end="")
 elif a[0] == "api" and a[1].endswith("/closed_by"):
     print(json.dumps(st.get("mrs", {}).get(a[1].split("/")[-2], [])))
 elif a[0] == "api" and "/collaborators/" in a[1]:
@@ -626,6 +633,23 @@ class AgentStopped(unittest.TestCase):
                 rc, log, edits = self.stopped({"issues": {"5": ["agent:backend", "request"]}, "prs": {},
                                                "bodies": {"5": key}, "closed": ["5"]}, "check", tracker, "5")
                 self.assertEqual((rc, edits), (0, []), log)
+
+    def test_a_follow_up_already_ticked_on_the_default_branch_is_closed(self):
+        key = "## Task\nx\n<!-- key: docs/alignment/2026-12-12-1.md#2 -->"
+        entry = "---\nstatus: %s\n---\n\n## Follow-up actions\n- [ ] writer: a\n- [%s] devops: b\n\n## Resolution\n"
+        for tracker in ("github", "gitlab"):
+            for name, text, closed in (("ticked", entry % ("open", "x"), True),
+                                       ("resolved", entry % ("resolved", "x"), True),
+                                       ("not ticked", entry % ("open", " "), False),
+                                       ("no such entry", None, False)):
+                with self.subTest(tracker=tracker, case=name):
+                    files = {} if text is None else {"docs/alignment/2026-12-12-1.md": text}
+                    rc, log, edits = self.stopped({"issues": {"5": ["agent:devops", "request"]}, "prs": {},
+                                                   "bodies": {"5": key}, "files": files}, "check", tracker, "5")
+                    self.assertEqual(rc, 0, log)
+                    held = [c for c in edits if "--add-label hold" in c or "--label hold" in c]
+                    self.assertEqual(bool(held), not closed, edits)
+                    self.assertEqual("closed" in log, closed, log)
 
     def test_resume_removes_hold(self):
         rc, log, edits = self.stopped({"issues": {"5": ["agent:backend", "hold"]}, "prs": {}}, "resume", "github", "5")

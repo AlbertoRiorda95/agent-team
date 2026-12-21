@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:95fcb8bd1bc5b6fe7f47ee3de7fb5a03f1da26cbf3ecee5e6813d8bb77b00064">
+<meta name="manual-source" content="sha256:5ae31dbd74afe0b5c26c618970a42943693e3181c42d8219110ce8295c9ad079">
 <meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
@@ -1755,7 +1755,8 @@ label.</p>
   the agent checks whether the action is done, does it if not, and ticks the
   box (so an action already done costs one short run). If the box is already
   ticked on the default branch, the agent opens no pull request: it comments
-  where the work is and closes the issue. <code>dispatch</code>, <code>/agent-team:dispatch</code>
+  where the work is, and after the run the CI sees the ticked box and closes
+  the issue (agents may not close issues). <code>dispatch</code>, <code>/agent-team:dispatch</code>
   and <code>/agent-team:next</code> print the count and say how to create the issues, and
   the autodispatch run keeps the same text in its summary.</li>
 </ul>
