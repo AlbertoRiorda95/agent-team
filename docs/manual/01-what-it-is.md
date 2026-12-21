@@ -41,6 +41,7 @@ OpenCode, each with its own mechanism ([5. Scenario: local](05-scenario-local.md
 | optimizer | faster code with the same behavior, measured | only when you ask |
 | security | assessment of the running app, local or staging only | only when you ask |
 | writer | the software documentation: design document, ICD, user manual, install and API guides; only in `docs/software/` and the README | only when you ask |
+| workflow | the CI pipeline files (`.github/workflows/`, `.gitlab-ci.yml`, `.gitlab/ci/`): the changes another role could not push, each in a pull request with a `## CI change` section | when a pull request needs a workflow change |
 
 Work is split by file boundary: each role owns some folders (you confirm
 them during the setup; they are listed in `AGENTS.md`), and a task that

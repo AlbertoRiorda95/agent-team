@@ -90,6 +90,12 @@ only when the user asks explicitly.
   application is complete or before a release. It reports findings; the
   owning roles fix them as separate tasks.
 <!-- agent-team:end -->
+<!-- agent-team:if role_workflow -->
+- workflow: when a pull request has a "Workflow patch (apply by hand)", a change
+  under `.github/workflows/` that its role could not push; the CI opens the
+  request for it (`ci/workflow-request.sh`). It writes only the pipeline files,
+  and its pull request explains the change under `## CI change`.
+<!-- agent-team:end -->
 <!-- agent-team:if role_writer -->
 - writer: when the user asks for documentation of the application (design
   document, ICD, user manual, install guide, API guide), typically before a

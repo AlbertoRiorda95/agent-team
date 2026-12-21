@@ -26,7 +26,7 @@ import re
 
 from . import core
 
-ROLES = ["designer", "frontend", "backend", "devops", "optimizer", "security", "writer"]
+ROLES = ["designer", "frontend", "backend", "devops", "optimizer", "security", "writer", "workflow"]
 MAX_TASKS = 6
 START, END = "split-plan v1", "split-plan-end"
 LABEL = "agent:split"

@@ -113,6 +113,17 @@ run lacks that permission. When a task needs one, the agent puts the diff in
 the pull request description under "Workflow patch (apply by hand)"; apply it
 on the branch yourself, and the checks it fixes turn green.
 
+With the `workflow` role, the CI does it instead: after the run,
+`ci/workflow-request.sh` opens a `request` issue for the workflow role with the
+patch, and comments its link on the pull request. Its runs, and only its runs,
+use the `AGENT_WORKFLOW_TOKEN` secret: a fine-grained token on this repository
+with contents, pull requests and **workflows** read and write. The workflow
+agent writes only the pipeline files and opens a pull request of its own whose
+description explains the change under `## CI change`: review it as you would a
+change to the CI by hand, then merge it before the pull request that needed it.
+With `AGENT_DISPATCH_TOKEN` set the request starts at once (`agent:workflow`);
+without it, add the label yourself.
+
 A run ends with a pull request, or with a comment on the issue saying why it
 could not finish. A run that fails before that (missing credentials, an
 error of the platform) comments the link to the run and how to start it

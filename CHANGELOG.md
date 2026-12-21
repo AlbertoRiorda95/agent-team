@@ -6,6 +6,36 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.11.0 - 2026-12-21
+
+### Template
+- New on-demand role `workflow`: it changes the CI pipeline files
+  (`.github/workflows/`, `.gitlab-ci.yml`, `.gitlab/ci/`) that another role could
+  not push, because the token of an agent run in GitHub Actions cannot change
+  `.github/workflows/`. Its runs, and only its runs, use the new
+  `AGENT_WORKFLOW_TOKEN` secret (checkout, `claude-code-action`, and the
+  OpenCode and Codex pull request jobs). It writes only the pipeline files
+  (`scripts/hooks/workflow-writes.sh`, its OpenCode and Codex limits), and its
+  pull request explains the change under `## CI change`
+  (`docs/roles/workflow.md`; `ci/pr-sections.sh` asks for it).
+- After an agent run, `ci/workflow-request.sh` turns the "Workflow patch (apply
+  by hand)" of its pull request into a `request` issue for the workflow role
+  (key `workflow-patch: #<pr>`), and comments the link on the pull request. With
+  `AGENT_DISPATCH_TOKEN` it adds `agent:workflow` and the request starts;
+  without it, the comment says to add the label. Like an alignment follow-up, a
+  CI change request always ends with a pull request, and goes on `hold` if the
+  agent stops without one.
+- The role is in the default profile, `scripts/create-labels.sh`, dispatch's
+  on-demand roles (never started by dispatch) and the setup's tables (opus, high).
+
+### Upgrade notes
+- To use it: create a fine-grained token on the repository with contents, pull
+  requests and workflows read and write, and set it as the `AGENT_WORKFLOW_TOKEN`
+  secret; run `./scripts/create-labels.sh` for the `agent:workflow` label. A
+  profile with its own `roles` list gets the role only if you add `workflow`.
+- Without the role, nothing changes: the patch stays in the pull request, for
+  you to apply.
+
 ## 1.10.8 - 2026-12-20
 
 ### Template

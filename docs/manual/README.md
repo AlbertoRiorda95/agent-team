@@ -2,7 +2,7 @@
 
 Agent team turns a repository into a project you run as the lead of a
 development team. The team is made of AI agents (designer, frontend, backend
-and devops for everyday work, optimizer, security and writer when you ask for them);
+and devops for everyday work, optimizer, security, writer and workflow when you ask for them);
 you decide what to build, approve the plan, and merge their work.
 
 This manual explains how to install the plugin, set up a project and run it in

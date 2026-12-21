@@ -9,7 +9,7 @@ means "everything", which is how the full template looks):
   "project_ci": "template",           template (the template's ci.yml) | own (your CI;
                                       the template adds only security.yml next to it)
   "tracker": "github",                see config.py; "none" for no issue tracker
-  "roles": ["designer", "frontend", "backend", "devops", "optimizer", "security", "writer"],
+  "roles": ["designer", "frontend", "backend", "devops", "optimizer", "security", "writer", "workflow"],
   "features": ["ci-agents", "team-tasks", "split", "dispatch", "spec-sync", "litellm"]
 
 scripts/agentteam/components.json maps template paths to expressions over tags
@@ -35,7 +35,7 @@ COMPONENTS = os.path.join("scripts", "agentteam", "components.json")
 HARNESSES = ("claude", "opencode", "codex")
 CIS = ("github", "gitlab")
 TRACKERS = ("github", "gitlab", "local", "jira", "linear", "redmine")
-ROLES = ("designer", "frontend", "backend", "devops", "optimizer", "security", "writer")
+ROLES = ("designer", "frontend", "backend", "devops", "optimizer", "security", "writer", "workflow")
 PROJECT_CIS = ("template", "own")
 FEATURES = ("ci-agents", "team-tasks", "split", "dispatch", "spec-sync", "litellm")
 RETIRED = {"guide"}   # features of older templates: accepted and ignored

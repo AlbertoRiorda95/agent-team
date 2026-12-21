@@ -18,7 +18,7 @@ the plan:
   it), a last contract task (depending on all of them).
 - In a monorepo (services listed in `AGENTS.md`), one task per role and per
   service, its text starting with the service: `[orders] Add the endpoint`.
-- optimizer, security and writer only when the issue asks for them explicitly.
+- optimizer, security, writer and workflow only when the issue asks for them explicitly.
 - At most 6 tasks. If more are needed, say so and propose splitting the issue
   into features first.
 - Every task has acceptance criteria someone can check without reading the

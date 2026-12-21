@@ -37,7 +37,7 @@ Tell the user, briefly and only what the output holds:
   merged into the main branch yet (merge the design merge request), a row
   removed from its spec (offer to close the issue; never close it yourself);
 - what would be rewritten from a changed spec row before it starts;
-- what is never started automatically (optimizer, security, writer, `hold`,
+- what is never started automatically (optimizer, security, writer, workflow, `hold`,
   "Design:" issues), only if the output lists any;
 - alignment entries, only if the output lists any: the ones with every box
   ticked (offer to resolve them: `status: resolved` and a line of Resolution,

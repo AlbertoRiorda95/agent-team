@@ -43,6 +43,12 @@ the meantime did the action and ticked it), there is nothing to put in a pull
 request. Do not open one: comment on the issue where the work is (the pull
 request or the file and line), say that the box is ticked, and close the issue.
 
+## CI changes for the workflow role
+A request with the key `<!-- workflow-patch: #<n> -->`, opened by
+`ci/workflow-request.sh`, carries the "Workflow patch (apply by hand)" of pull
+request #n. It always ends with a pull request of the workflow role, with the
+`## CI change` section (docs/roles/workflow.md), even when the patch is small.
+
 ## Roles
 `agent:team` does it across every role the request touches. `agent:<role>` stays
 in that role's folders. Either way, one agent owns the issue until it is done.

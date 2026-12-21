@@ -13,7 +13,8 @@
 # Skipped: an issue already on hold or closed (an agent closes a follow-up whose box
 # was already ticked), the security role (it ends with a report), and a request issue
 # (it takes no slot and may end with a comment), unless it is the follow-up of an
-# alignment entry (docs/agents/requests.md), which ends with a pull request or is closed.
+# alignment entry or a CI change for the workflow role (docs/agents/requests.md), which
+# end with a pull request (an alignment follow-up already ticked is closed instead).
 set -euo pipefail
 
 usage() { echo "usage: agent-stopped.sh check|resume github|gitlab ISSUE [RUN_URL]" >&2; exit 2; }
@@ -76,7 +77,7 @@ case $action in
     [ "$(state)" = open ] || exit 0   # closed by the agent itself: the task was already done
     grep -qx agent:security <<<"$all" && exit 0
     grep -q '^agent:' <<<"$all" || exit 0
-    if grep -qx request <<<"$all" && ! body | grep -q '<!-- key: docs/alignment/'; then
+    if grep -qx request <<<"$all" && ! body | grep -qE '<!-- (key: docs/alignment/|workflow-patch: #)'; then
       exit 0
     fi
     [ -z "$(open_request)" ] || exit 0

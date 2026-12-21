@@ -83,7 +83,7 @@ The profile says which parts of the template your project uses. It lives in
   "runners": {"optimizer": "codex"},
   "ci": "github",
   "tracker": "github",
-  "roles": ["designer", "frontend", "backend", "devops", "optimizer", "security", "writer"],
+  "roles": ["designer", "frontend", "backend", "devops", "optimizer", "security", "writer", "workflow"],
   "features": ["ci-agents", "split", "dispatch"]
 }
 ```

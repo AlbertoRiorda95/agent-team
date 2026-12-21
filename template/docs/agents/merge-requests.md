@@ -33,6 +33,9 @@ Every MR description has these sections, short:
 - **Alignment impact**: the `docs/alignment/` entry, or "none".
 - **Dependencies**: added, removed or upgraded, with the reason and the
   checklist result (`docs/agents/dependencies.md`), or "none".
+- **CI change** (the workflow role, and any change to the pipeline files): for
+  each file, which job, trigger, permission or secret changed, why, and what it
+  changes for every later pull request.
 
 ## Merge requests that are not a task
 Setup, upgrade and design merge requests (`chore/agent-team-setup`,

@@ -182,6 +182,30 @@
    "role_writer"
   ],
   [
+   ".claude/agents/workflow.md",
+   "harness_claude and role_workflow"
+  ],
+  [
+   ".opencode/agents/workflow.md",
+   "harness_opencode and role_workflow"
+  ],
+  [
+   ".codex/agents/workflow.toml",
+   "harness_codex and role_workflow"
+  ],
+  [
+   "docs/roles/workflow.md",
+   "role_workflow"
+  ],
+  [
+   "scripts/hooks/workflow-writes.sh",
+   "harness_claude and role_workflow"
+  ],
+  [
+   "ci/workflow-request.sh",
+   "ci_github and ci_agents and tracker_github and role_workflow"
+  ],
+  [
    ".claude/agents/team.md",
    "harness_claude and team_tasks"
   ],

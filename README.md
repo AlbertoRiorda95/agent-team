@@ -3,7 +3,7 @@
 **Run your software project as the lead of a development team whose
 developers are AI agents.** You decide what to build in a design session,
 approve the plan, choose what starts, and merge. The team (designer,
-frontend, backend, devops; optimizer, security and writer when you ask) asks the
+frontend, backend, devops; optimizer, security, writer and workflow when you ask) asks the
 questions, writes the specs, turns them into issues, implements each task on
 its own branch and opens merge requests (pull requests on GitHub) that
 explain themselves.

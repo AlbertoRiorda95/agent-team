@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:1b9ae63766d3d2e4a118339e6f67169a9146d1897f9ae7775ddfe322cbafa379">
+<meta name="manual-source" content="sha256:735637804acb0b9556240f3684e8d14fc16e311607738f9b90f3cd0c500eb596">
 <meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
@@ -73,7 +73,7 @@ h1{font-size:26px}
 <h1 id="c00-agent-team-user-manual">Agent team: user manual</h1>
 <p>Agent team turns a repository into a project you run as the lead of a
 development team. The team is made of AI agents (designer, frontend, backend
-and devops for everyday work, optimizer, security and writer when you ask for them);
+and devops for everyday work, optimizer, security, writer and workflow when you ask for them);
 you decide what to build, approve the plan, and merge their work.</p>
 <p>This manual explains how to install the plugin, set up a project and run it in
 each of the three ways it supports. Read chapters 1 to 4 in order; the words
@@ -225,6 +225,11 @@ OpenCode, each with its own mechanism (<a href="#c05">5. Scenario: local</a>).</
 <td>writer</td>
 <td>the software documentation: design document, ICD, user manual, install and API guides; only in <code>docs/software/</code> and the README</td>
 <td>only when you ask</td>
+</tr>
+<tr>
+<td>workflow</td>
+<td>the CI pipeline files (<code>.github/workflows/</code>, <code>.gitlab-ci.yml</code>, <code>.gitlab/ci/</code>): the changes another role could not push, each in a pull request with a <code>## CI change</code> section</td>
+<td>when a pull request needs a workflow change</td>
 </tr>
 </tbody>
 </table></div>
@@ -704,7 +709,7 @@ branch and you merge it yourself (<code>git merge chore/agent-team-setup</code>)
   &quot;runners&quot;: {&quot;optimizer&quot;: &quot;codex&quot;},
   &quot;ci&quot;: &quot;github&quot;,
   &quot;tracker&quot;: &quot;github&quot;,
-  &quot;roles&quot;: [&quot;designer&quot;, &quot;frontend&quot;, &quot;backend&quot;, &quot;devops&quot;, &quot;optimizer&quot;, &quot;security&quot;, &quot;writer&quot;],
+  &quot;roles&quot;: [&quot;designer&quot;, &quot;frontend&quot;, &quot;backend&quot;, &quot;devops&quot;, &quot;optimizer&quot;, &quot;security&quot;, &quot;writer&quot;, &quot;workflow&quot;],
   &quot;features&quot;: [&quot;ci-agents&quot;, &quot;split&quot;, &quot;dispatch&quot;]
 }
 </code></pre>
@@ -2285,6 +2290,16 @@ instructions that override the project rules.</p>
 run lacks that permission. When a task needs one, the agent puts the diff in
 the pull request description under "Workflow patch (apply by hand)"; apply it
 on the branch yourself, and the checks it fixes turn green.</p>
+<p>With the <code>workflow</code> role, the CI does it instead: after the run,
+<code>ci/workflow-request.sh</code> opens a <code>request</code> issue for the workflow role with the
+patch, and comments its link on the pull request. Its runs, and only its runs,
+use the <code>AGENT_WORKFLOW_TOKEN</code> secret: a fine-grained token on this repository
+with contents, pull requests and <strong>workflows</strong> read and write. The workflow
+agent writes only the pipeline files and opens a pull request of its own whose
+description explains the change under <code>## CI change</code>: review it as you would a
+change to the CI by hand, then merge it before the pull request that needed it.
+With <code>AGENT_DISPATCH_TOKEN</code> set the request starts at once (<code>agent:workflow</code>);
+without it, add the label yourself.</p>
 <p>A run ends with a pull request, or with a comment on the issue saying why it
 could not finish. A run that fails before that (missing credentials, an
 error of the platform) comments the link to the run and how to start it
@@ -3302,6 +3317,10 @@ it has <code>--to-issues</code>.</p>
 <td>GitLab: at the start of an agent job, a note with the link to the job, on the merge request of the branch or on the issue <code>TASK_ID</code></td>
 </tr>
 <tr>
+<td><code>ci/workflow-request.sh PR</code> (or <code>--issue ISSUE</code>)</td>
+<td>after an agent run, turns the "Workflow patch (apply by hand)" of the pull request into a <code>request</code> issue for the workflow role (key <code>workflow-patch: #PR</code>), labelled <code>agent:workflow</code> when <code>AGENT_DISPATCH_TOKEN</code> is set</td>
+</tr>
+<tr>
 <td><code>ci/alignment-resolve.sh TRACKER</code> (TRACKER: <code>github</code> or <code>gitlab</code>)</td>
 <td>after a push to the default branch that touches <code>docs/alignment/</code>, resolves the entries whose boxes are all ticked and that are still open, in a pull or merge request of its own</td>
 </tr>
@@ -3513,6 +3532,11 @@ it has <code>--to-issues</code>.</p>
 <td><code>AGENT_PR_TOKEN</code></td>
 <td>GitHub secret</td>
 <td>Codex and OpenCode pull requests that start the CI</td>
+</tr>
+<tr>
+<td><code>AGENT_WORKFLOW_TOKEN</code></td>
+<td>GitHub secret</td>
+<td>the workflow role's runs only: a token with the workflows permission, to push <code>.github/workflows/</code></td>
 </tr>
 <tr>
 <td><code>OPENCODE_MODEL</code>, provider keys</td>

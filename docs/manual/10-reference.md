@@ -53,6 +53,7 @@ it has `--to-issues`.
 | `python3 scripts/usage.py [--since DATE]` | tokens and cost of this project's agent sessions, local or in CI ([Measure it](#measure-it)) |
 | `./scripts/install-skills.sh`, `./scripts/check-skills.sh` | recommended skills for your stack, and a check that the agents find them |
 | `ci/agent-started.sh HARNESS` | GitLab: at the start of an agent job, a note with the link to the job, on the merge request of the branch or on the issue `TASK_ID` |
+| `ci/workflow-request.sh PR` (or `--issue ISSUE`) | after an agent run, turns the "Workflow patch (apply by hand)" of the pull request into a `request` issue for the workflow role (key `workflow-patch: #PR`), labelled `agent:workflow` when `AGENT_DISPATCH_TOKEN` is set |
 | `ci/alignment-resolve.sh TRACKER` (TRACKER: `github` or `gitlab`) | after a push to the default branch that touches `docs/alignment/`, resolves the entries whose boxes are all ticked and that are still open, in a pull or merge request of its own |
 | `ci/agent-stopped.sh check TRACKER ISSUE [RUN]` (TRACKER: `github` or `gitlab`) | after an agent run on an issue with no open pull request closing it, puts the issue on `hold` (the agent label stays) so it frees its role's dispatch slot; `resume` removes `hold` when the agent starts again |
 | `python3 scripts/ci-watch.py start [--every MIN] \| stop \| status \| check \| once \| retry REF` | the CI watch of `/agent-team:ci-watch`: every few minutes reads the open requests' CI with `gh` or `glab`; on a failed one, the owner of the task (or the first harness) fixes it in a temporary worktree, the lead when the fix is in the CI files the owner's role cannot change, and the script pushes; a ```` ```diff ```` patch in the agent's answer is applied; `check` shows what it would fix; `retry '#14'` tries a commit again; state and log in `.git/agent-team-ci-watch/`; settings in `ci_watch` of `.agent-team/config.json` |
@@ -120,6 +121,7 @@ Environment variables `AGENT_TEAM_TRACKER`, `AGENT_TEAM_STARTER` and
 | `OPENAI_API_KEY` | secret / variable | Codex jobs |
 | `CODEX_MODEL` | GitHub variable | Codex model (empty: Codex's default) |
 | `AGENT_PR_TOKEN` | GitHub secret | Codex and OpenCode pull requests that start the CI |
+| `AGENT_WORKFLOW_TOKEN` | GitHub secret | the workflow role's runs only: a token with the workflows permission, to push `.github/workflows/` |
 | `OPENCODE_MODEL`, provider keys | variable, secrets | OpenCode jobs |
 | `AGENT_RUNNERS`, `AGENT_DEFAULT_RUNNER` | GitHub variables | which tool runs which role |
 | `AGENT_ALLOWED_USERS` | GitHub variable, optional | the logins that may start agents, among those with write access ([6. Who can start an agent](06-scenario-remote.md#who-can-start-an-agent)) |

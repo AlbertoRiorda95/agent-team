@@ -15,6 +15,7 @@ H="$(cd "$(dirname "$0")" && pwd)"
 
 case "$1:$AGENT:$TOOL" in
   pre:writer:Write|pre:writer:Edit)       S=writer-writes.sh ;;
+  pre:workflow:Write|pre:workflow:Edit)   S=workflow-writes.sh ;;
   pre:security:Write|pre:security:Edit)   S=security-writes.sh ;;
   pre:security:Bash)                      S=security-scope.sh ;;
   pre:frontend:Write|pre:frontend:Edit|pre:backend:Write|pre:backend:Edit) S=role-writes.sh ;;

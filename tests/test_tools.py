@@ -157,7 +157,12 @@ class Hooks(unittest.TestCase):
                  ("pre", "security", "Bash", {"command": "curl http://localhost:3000"}, 0),
                  ("pre", "backend", "Bash", {"command": "curl https://evil.example.com"}, 0),
                  ("post", "frontend", "Write", {"file_path": "README.md"}, 0), ("post", "writer", "Write", code, 0),
-                 ("pre", "team", "Write", code, 0), ("pre", "team", "Bash", {"command": "curl https://example.org"}, 0)]
+                 ("pre", "team", "Write", code, 0), ("pre", "team", "Bash", {"command": "curl https://example.org"}, 0),
+                 ("pre", "workflow", "Write", {"file_path": ".github/workflows/ci.yml"}, 0),
+                 ("pre", "workflow", "Edit", {"file_path": os.path.join(TEMPLATE, ".gitlab", "ci", "agents.yml")}, 0),
+                 ("pre", "workflow", "Edit", {"file_path": "docs/alignment/2026-12-01-1.md"}, 0),
+                 ("pre", "workflow", "Write", code, 2), ("pre", "workflow", "Edit", {"file_path": "ci/scan.sh"}, 2),
+                 ("pre", "workflow", "Write", {"file_path": "README.md"}, 2)]
         for event, agent, tool_name, tool_input, rc in cases:
             with self.subTest(event=event, agent=agent, tool=tool_name, input=tool_input):
                 self.assertEqual(call(event, agent, tool_name, tool_input), rc)
@@ -296,13 +301,13 @@ class OpenCodePermissions(unittest.TestCase):
         return rules[-1]["action"] if rules else None
 
     def test_roles_load(self):
-        for role in ("backend", "designer", "devops", "frontend", "optimizer", "security", "writer", "team"):
+        for role in ("backend", "designer", "devops", "frontend", "optimizer", "security", "writer", "workflow", "team"):
             with self.subTest(role=role):
                 self.assertIn(role, self.agents)
                 self.assertEqual(self.agents[role][0], "all")
 
     def test_bash_denied(self):
-        for role in ("backend", "frontend", "devops", "writer", "security", "team"):
+        for role in ("backend", "frontend", "devops", "writer", "security", "workflow", "team"):
             for c in ["npm publish", "git push --tags", "git push --force origin x", "gh pr merge 1",
                       "terraform apply", "conan upload x -r t", "uv publish", "gh release create v1"]:
                 with self.subTest(role=role, command=c):
@@ -321,6 +326,14 @@ class OpenCodePermissions(unittest.TestCase):
         for f in ["src/app.ts", "docs/design/x.md"]:
             with self.subTest(denied=f):
                 self.assertEqual(self.action("writer", "edit", f), "deny")
+
+    def test_workflow_edits(self):
+        for f in [".github/workflows/ci.yml", ".gitlab-ci.yml", ".gitlab/ci/agents.yml", "docs/alignment/2026-12-01-1.md"]:
+            with self.subTest(allowed=f):
+                self.assertEqual(self.action("workflow", "edit", f), "allow")
+        for f in ["src/app.ts", "ci/scan.sh", "README.md", "Dockerfile"]:
+            with self.subTest(denied=f):
+                self.assertEqual(self.action("workflow", "edit", f), "deny")
 
     def test_secrets_not_read(self):
         for f in [".env", ".env.local", "secrets/key.pem"]:

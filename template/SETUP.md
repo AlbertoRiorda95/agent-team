@@ -2,7 +2,7 @@
 
 You are setting up the **agent-team template** for a new project. The template
 defines a team of agents: designer, frontend, backend and devops for everyday
-work, optimizer, security and writer (the documentation) that run only on
+work, optimizer, security, writer (the documentation) and workflow (the CI files) that run only on
 explicit request,
 plus the rules, hooks, workflows and gateway they need. It ships with
 placeholder values written for a React + Node + Postgres app on GitHub; your
@@ -169,6 +169,7 @@ what you found in the repository, and ask the user to confirm or correct:
 | optimizer | no folder of its own: works on tested code anywhere, on request |
 | security | writes only `docs/security/`; reads everything, on request |
 | writer | writes only `docs/software/` and the project `README.md`; reads everything, on request |
+| workflow | writes only `.github/workflows/` (or `.gitlab-ci.yml` and `.gitlab/ci/`), on request: the CI changes another role could not push |
 
 Also ask:
 - Where the design tokens live (default `src/styles/tokens.css`), or whether
@@ -441,7 +442,7 @@ settings of block F, for example:
   "runners": {"optimizer": "codex"},
   "ci": "github",
   "tracker": "github",
-  "roles": ["designer", "frontend", "backend", "devops", "optimizer", "security", "writer"],
+  "roles": ["designer", "frontend", "backend", "devops", "optimizer", "security", "writer", "workflow"],
   "features": ["ci-agents", "split", "dispatch"]
 }
 ```
@@ -458,6 +459,7 @@ Propose the defaults and ask only whether to change them:
 | devops | opus | high |
 | security | opus | high |
 | writer | sonnet | medium |
+| workflow | opus | high |
 
 ### H. Skills
 `scripts/install-skills.sh` installs skills written for React, Postgres and
@@ -499,7 +501,7 @@ skill adds its description to every session.
 | Token location | `docs/roles/designer.md`, `docs/roles/frontend.md`, `.claude/skills/design-system/SKILL.md` |
 | Clean architecture | `.claude/skills/clean-architecture/SKILL.md` and its copy in `.agents/skills/` (folder names), or remove it as in step H |
 | Design system | `.claude/skills/design-system/SKILL.md` (rewrite; keep it under ~60 lines) |
-| Removed role | delete `docs/roles/<role>.md`, `.claude/agents/<role>.md`, `.opencode/agents/<role>.md`; remove it from `AGENTS.md` (on-demand roles) and `docs/agents/workflow.md` (sequence), `CLAUDE.md`, `scripts/create-labels.sh`, the model expression in `.github/workflows/agents.yml`. For writer also delete `scripts/hooks/writer-writes.sh`, `docs/software/` and the `document` skill (`.claude/skills/document/`, `.agents/skills/document/`). For security also delete `scripts/hooks/security-*.sh`, `docs/roles/security-scope.txt`, `docs/security/` and the matching `.gitignore` lines |
+| Removed role | delete `docs/roles/<role>.md`, `.claude/agents/<role>.md`, `.opencode/agents/<role>.md`; remove it from `AGENTS.md` (on-demand roles) and `docs/agents/workflow.md` (sequence), `CLAUDE.md`, `scripts/create-labels.sh`, the model expression in `.github/workflows/agents.yml`. For writer also delete `scripts/hooks/writer-writes.sh`, `docs/software/` and the `document` skill (`.claude/skills/document/`, `.agents/skills/document/`). For workflow also delete `scripts/hooks/workflow-writes.sh` and `ci/workflow-request.sh`. For security also delete `scripts/hooks/security-*.sh`, `docs/roles/security-scope.txt`, `docs/security/` and the matching `.gitignore` lines |
 | Username | `.github/CODEOWNERS` |
 | Own CI (`project_ci: own`) | the project's CI files, only on the user's yes (C2, "Your own CI"); `docs/agents/ci.md` (the required check); `.github/workflows/security.yml` or `.gitlab/ci/security.yml` (kept and filled in, or deleted); `AGENTS.md` → `## Commands` (the CI's commands) |
 | CI | `.github/workflows/ci.yml` and `.gitlab/ci/ci.yml` (toolchain, commands, cache key, build output; keep `ci-ok` listing every job that must pass: in a monorepo, one job per package, add them all to its `needs`); `ci/scanners.env` (policies); `trivy.yaml` only if license categories change |
@@ -744,7 +746,7 @@ End with:
 2. the files changed, created and deleted;
 3. what is still open (versions to pin, and the platform steps the user left
    for later, each with its check), as a checklist;
-4. a reminder that optimizer, security and writer run only on request, that a
+4. a reminder that optimizer, security, writer and workflow run only on request, that a
    security assessment is best run once the application is complete, and that
    `/document` writes the software documentation (`docs/software/`) while the
    CI builds the reference from the code;

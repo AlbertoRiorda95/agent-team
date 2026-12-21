@@ -11,8 +11,8 @@ import subprocess
 import urllib.error
 import urllib.request
 
-ROLES = {"designer", "frontend", "backend", "optimizer", "devops", "security", "writer"}
-ON_DEMAND = {"optimizer", "security", "writer"}
+ROLES = {"designer", "frontend", "backend", "optimizer", "devops", "security", "writer", "workflow"}
+ON_DEMAND = {"optimizer", "security", "writer", "workflow"}
 HOLD = "hold"
 REQUEST = "request"
 MARK_CREATED = "created-by: scripts/create-issues.py"

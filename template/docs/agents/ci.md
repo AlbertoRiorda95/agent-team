@@ -26,7 +26,10 @@ misconfigurations (`ci/scan.sh`). The check required on `main` is `ci-ok`.
   Actions cannot push changes under `.github/workflows/`. When such a run
   needs one, do not commit it: put the diff in the MR description under
   `## Workflow patch (apply by hand)` as a ```` ```diff ```` block, list it in
-  Not done, and say which checks stay red until the user applies it. On a
+  Not done, and say which checks stay red until it is applied. With the
+  workflow role, the CI then opens a request for it (`ci/workflow-request.sh`):
+  its runs can push the change, in a pull request of their own with the
+  `## CI change` section; without it, the user applies the patch. On a
   computer (a local session, `scripts/ci-watch.py`) this does not apply: the
   push uses a person's credentials, so commit the change like any other.
 - Workflow files: after editing anything in `.github/workflows/`, run

@@ -281,7 +281,8 @@ esac
     def test_full_profile(self):
         got = self.labels({"ci": "github", "tracker": "github",
                            "features": ["ci-agents", "dispatch", "split", "team-tasks"]})
-        roles = {f"agent:{r}" for r in ("designer", "frontend", "backend", "optimizer", "devops", "security", "writer")}
+        roles = {f"agent:{r}" for r in ("designer", "frontend", "backend", "optimizer", "devops", "security", "writer",
+                                        "workflow")}
         self.assertEqual(got, roles | {"agent:team", "agent:split", "hold", "alignment-needed", "request", "ai-review", "security-scan",
                                        "runner:claude", "runner:opencode", "runner:codex"})
 
@@ -609,7 +610,9 @@ class AgentStopped(unittest.TestCase):
                 ("security ends with a report", ["agent:security"], {}, {}, False),
                 ("a request may end with a comment", ["agent:backend", "request"], {}, {}, False),
                 ("an alignment follow-up always ends with a pull request", ["agent:backend", "request"], {},
-                 {"5": key}, True)):
+                 {"5": key}, True),
+                ("a CI change for the workflow role too", ["agent:workflow", "request"], {},
+                 {"5": "## Task\nx\n<!-- workflow-patch: #9 -->"}, True)):
             with self.subTest(name):
                 rc, log, edits = self.stopped({"issues": {"5": issue}, "prs": prs, "bodies": bodies},
                                               "check", "github", "5")
@@ -674,6 +677,75 @@ class AlignmentResolve(unittest.TestCase):
                     self.assertIn("./ci/alignment-resolve.sh", f.read())
 
 
+FAKE_GH_REQUEST = r"""#!/usr/bin/env python3
+# gh for ci/workflow-request.sh: answers from $STATE, records every call in $RECORD
+import json, os, sys
+a = sys.argv[1:]
+st = json.load(open(os.environ["STATE"]))
+open(os.environ["RECORD"], "a").write(" ".join(a) + "\n")
+if a[:2] == ["pr", "view"]:
+    print(st["pr"]["body" if "body" in a else "title"])
+elif a[:2] == ["pr", "list"]:
+    print(st.get("closing", ""))
+elif a[:2] == ["issue", "list"]:
+    print(st.get("existing", ""))
+elif a[:2] == ["issue", "create"]:
+    print("https://github.com/o/r/issues/77")
+elif a[:2] == ["issue", "edit"] and os.environ.get("GH_TOKEN") != "dispatch":
+    sys.exit(1)
+"""
+
+
+class WorkflowRequest(unittest.TestCase):
+    """ci/workflow-request.sh: the workflow patch of a pull request becomes a request for the workflow role."""
+
+    PATCH = "## Summary\nx\n## Workflow patch (apply by hand)\n```diff\n+      - run: make proto\n```\n## Not done\nx\n"
+
+    def run_it(self, state, *args, dispatch=""):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        put(os.path.join(d, "gh"), FAKE_GH_REQUEST, 0o755)
+        put(os.path.join(d, "state.json"), json.dumps(state))
+        record = os.path.join(d, "record")
+        env = dict(os.environ, PATH=d + os.pathsep + os.environ["PATH"], STATE=os.path.join(d, "state.json"),
+                   RECORD=record, GH_TOKEN="job", DISPATCH_TOKEN=dispatch)
+        r = subprocess.run(["bash", os.path.join(TEMPLATE, "ci", "workflow-request.sh"), *args], env=env,
+                           capture_output=True, text=True)
+        calls = pathlib.Path(record).read_text(encoding="utf-8").splitlines() if os.path.exists(record) else []
+        return r, calls
+
+    def test_a_patch_opens_a_request(self):
+        r, calls = self.run_it({"pr": {"body": self.PATCH, "title": "[proto] x"}}, "9")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len([c for c in calls if c.startswith("issue create")]), 1, calls)
+        text = "\n".join(calls)                     # the body spans several lines of the record
+        self.assertIn("make proto", text)
+        self.assertIn("<!-- workflow-patch: #9 --> --label request", text)
+        comment = [c for c in calls if c.startswith("pr comment 9")]
+        self.assertTrue(comment and "Add the `agent:workflow` label to #77" in comment[0], calls)
+
+    def test_with_the_dispatch_token_it_starts(self):
+        r, calls = self.run_it({"pr": {"body": self.PATCH, "title": "x"}}, "9", dispatch="dispatch")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("issue edit 77 --add-label agent:workflow", calls)
+        self.assertTrue([c for c in calls if c.startswith("pr comment 9") and "starts on it" in c], calls)
+
+    def test_what_opens_nothing(self):
+        for name, state, args in (("no patch", {"pr": {"body": "## Summary\nx\n", "title": "x"}}, ["9"]),
+                                  ("already requested", {"pr": {"body": self.PATCH, "title": "x"}, "existing": "70"}, ["9"]),
+                                  ("no pull request closes the issue", {"pr": {"body": self.PATCH, "title": "x"}},
+                                   ["--issue", "5"])):
+            with self.subTest(name):
+                r, calls = self.run_it(state, *args)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertFalse([c for c in calls if c.startswith("issue create")], calls)
+
+    def test_the_agent_jobs_call_it(self):
+        with open(os.path.join(TEMPLATE, ".github", "workflows", "agents.yml")) as f:
+            text = f.read()
+        self.assertEqual(text.count("./ci/workflow-request.sh"), 6, "claude, opencode-pr and codex-pr: PR or --issue")
+
+
 class PrSections(unittest.TestCase):
     """ci/pr-sections.sh names the sections of docs/agents/merge-requests.md a description lacks."""
 
@@ -692,6 +764,16 @@ class PrSections(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertEqual(missing, ["Evidence", "Merge danger", "Not done", "Reviewer checks", "Alignment impact",
                                    "Dependencies", "Closes #12"])
+
+    def test_the_workflow_role_explains_the_ci_change(self):
+        body = ("## Summary\nx\n## Evidence\nx\n## Merge danger\nx\n## Not done\n## Reviewer checks\n"
+                "## Alignment impact\nnone\n## Dependencies\nnone\n\nCloses #12\n")
+        run = lambda text, role: subprocess.run(["bash", os.path.join(TEMPLATE, "ci", "pr-sections.sh"), "-", "12", role],
+                                                input=text, capture_output=True, text=True)
+        r = run(body, "workflow")
+        self.assertEqual((r.returncode, r.stdout), (1, "CI change\n"))
+        self.assertEqual(run(body.replace("## Not done", "## CI change\nci.yml: x\n## Not done"), "workflow").returncode, 0)
+        self.assertEqual(run(body, "devops").returncode, 0)
 
     def test_the_merge_request_sections_are_the_checked_ones(self):
         text = pathlib.Path(os.path.join(TEMPLATE, "docs", "agents", "merge-requests.md")).read_text(encoding="utf-8")
