@@ -127,7 +127,7 @@ jobs:
       # The hooks note here which rule refused a call; the Usage step prints it.
       AGENT_HOOK_LOG: /tmp/agent-hook-blocks.log
       # The model of each role, for the task and for every /agent request on it.
-      MODEL: ${{ contains(fromJSON('["agent:designer","agent:frontend"]'), needs.route.outputs.label) && 'claude-sonnet-5-5' || 'claude-opus-5-5' }}
+      MODEL: ${{ contains(fromJSON('["agent:designer","agent:frontend","agent:writer"]'), needs.route.outputs.label) && 'claude-sonnet-5-6' || 'claude-opus-5-6' }}
       # CUSTOMIZE: the build and test commands of your stack (npm here). The read-only
       # utilities (head, tail, grep, wc, echo) are there because a refused command costs a turn.
       TOOLS: "Read,Write,Edit,Glob,Grep,Write(.claude/agent-memory/**),Edit(.claude/agent-memory/**),Bash(git:*),Bash(npm:*),Bash(npx:*),Bash(node:*),Bash(ls:*),Bash(cat:*),Bash(sed:*),Bash(mkdir:*),Bash(head:*),Bash(tail:*),Bash(grep:*),Bash(wc:*),Bash(echo:*),Bash(chmod +x:*),Bash(gh pr create:*),Bash(gh pr edit:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh run view:*),Bash(gh run list:*),Bash(gh issue view:*),Bash(gh issue comment:*)"
@@ -785,7 +785,7 @@ jobs:
           # its sessions stay here, for the usage step
           codex-home: ${{ runner.temp }}/codex-home
           model: ${{ vars.CODEX_MODEL }}
-          effort: ${{ contains(fromJSON('["agent:designer","agent:frontend"]'), needs.route.outputs.label) && 'medium' || 'high' }}
+          effort: ${{ contains(fromJSON('["agent:designer","agent:frontend","agent:writer"]'), needs.route.outputs.label) && 'medium' || 'high' }}
       # Tokens of this run: in the job summary, and as the usage artifact (scripts/usage.py).
       - name: Usage
         if: always()

@@ -107,7 +107,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # CUSTOMIZE: the build and test commands of your stack (npm here)
           claude_args: |
-            --model claude-sonnet-5-5
+            --model claude-sonnet-5-6
             --allowedTools "Bash(npm:*),Bash(npx:*)"
       # Tokens and cost of this run: in the job summary, and as the usage artifact (scripts/usage.py).
       - name: Usage

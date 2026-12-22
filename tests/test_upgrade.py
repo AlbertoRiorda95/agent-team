@@ -86,7 +86,9 @@ class UpgradeFromRelease(unittest.TestCase):
     def test_status_reads_the_old_manifest(self):
         self.assertEqual(self.status.returncode, 0, self.status.stderr)
         kinds = {f["path"]: f["kind"] for f in json.loads(self.status.stdout)["files"]}
-        self.assertEqual(kinds.get("AGENTS.md"), "merge")
+        # customized by the project: a merge only if the template's file changed since the release too
+        changed = git("diff", "--quiet", REF, "--", "template/AGENTS.md") is None
+        self.assertEqual(kinds.get("AGENTS.md"), "merge" if changed else "unchanged")
 
     def test_apply_without_conflicts(self):
         self.assertEqual(self.apply.returncode, 0, self.apply.stdout + self.apply.stderr)

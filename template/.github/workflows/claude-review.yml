@@ -130,7 +130,7 @@ jobs:
                under 400 words. Without an issue or a spec, say so in the comment.
             You are running unattended: never wait for a reply.
           claude_args: >-
-            --model claude-sonnet-5-5
+            --model claude-sonnet-5-6
             --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*),Bash(gh pr comment:*)"
       # Tokens and cost of this run: in the job summary, and as the usage artifact (scripts/usage.py).
       - name: Usage

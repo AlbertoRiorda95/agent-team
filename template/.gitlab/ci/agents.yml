@@ -112,7 +112,7 @@ claude-split:
 
       Feedback on the previous proposal (empty for the first one): $SPLIT_FEEDBACK"
       --permission-mode acceptEdits
-      --model claude-sonnet-5-5
+      --model claude-sonnet-5-6
       --allowedTools "Read Write Glob Grep Bash(glab issue view:*) Bash(glab issue note:*) Bash(glab api projects/$CI_PROJECT_ID/issues/$SPLIT_ISSUE/links) Bash(python3 scripts/split-issue.py check:*) Bash(python3 scripts/split-issue.py propose:*)"
       --max-turns 25
   # tokens and cost of this run, in the log and as the usage.jsonl artifact (scripts/usage.py)

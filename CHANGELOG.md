@@ -6,6 +6,21 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.11.6 - 2026-12-22
+
+### Template
+- The CI runs on Claude Opus 5.6 and Sonnet 5.6 (`agents.yml`, `claude.yml`,
+  `claude-review.yml`, `split.yml`, the GitLab split job and the LiteLLM
+  example). On your computer the `opus` and `sonnet` aliases of the agent
+  files already follow your Claude Code.
+- `agents.yml`: the writer runs as its agent files say, on Sonnet (Claude) and
+  with medium effort (Codex). It ran on Opus, which `--model` put in place of
+  the file's `sonnet`, and with high effort.
+
+### Upgrade notes
+- A model you pinned yourself in these files: the upgrade may show it as a
+  conflict; keep the one you want.
+
 ## 1.11.5 - 2026-12-21
 
 ### Template

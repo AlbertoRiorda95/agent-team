@@ -158,6 +158,24 @@ class CreateLabels(unittest.TestCase):
                 self.assertIn("Bash", tools)
                 self.assertTrue(tools & {"Write", "Edit"})
 
+    def test_ci_runs_each_role_as_its_file_says(self):
+        """agents.yml picks the Claude model (--model wins over the agent file) and the Codex effort from the
+        label: both must agree with the role's files."""
+        with open(os.path.join(TEMPLATE, ".github", "workflows", "agents.yml")) as f:
+            lines = [x.strip() for x in f if x.strip().startswith(("MODEL: ${{ contains(", "effort: ${{ contains("))]
+        self.assertEqual(len(lines), 2, lines)
+        model, effort = (set(json.loads(x.split("fromJSON('", 1)[1].split("'", 1)[0])) for x in lines)
+        folder = os.path.join(TEMPLATE, ".claude", "agents")
+        for name in sorted(os.listdir(folder)):
+            role = name[:-3]
+            with self.subTest(agent=role):
+                with open(os.path.join(folder, name)) as f:
+                    family = f.read().split("\nmodel:", 1)[1].split("\n", 1)[0].strip()
+                with open(os.path.join(TEMPLATE, ".codex", "agents", role + ".toml")) as f:
+                    codex = f.read().split("model_reasoning_effort =", 1)[1].split("\n", 1)[0].strip().strip('"')
+                self.assertEqual(f"agent:{role}" in model, family == "sonnet")
+                self.assertEqual(f"agent:{role}" in effort, codex == "medium")
+
     @unittest.skipUnless(HAS_YAML, "needs PyYAML")
     def test_the_route_reacts_to_what_it_takes(self):
         """The "Seen" step of the route job: 👀 on the comment, or on the issue for a label, only when an agent
