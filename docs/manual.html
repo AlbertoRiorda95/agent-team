@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="manual-source" content="sha256:1ceafb5d0401baebc5ae963b462fea376e998bf2c47d28b474ac48f095047551">
+<meta name="manual-source" content="sha256:1febdc7bc89a4349c0083365f0719524077fa4d3d92f6248d7ce7610463cdf3f">
 <meta name="manual-builder" content="python-markdown 3.10.2">
 <title>Agent team: user manual</title>
 <style>
@@ -66,7 +66,7 @@ h1{font-size:26px}
 <nav aria-label="Contents">
 <p class="brand">Agent team</p>
 <p class="sub">User manual</p>
-<ol><li><a href="#c00">Agent team: user manual</a></li><li><a href="#c01">1. What Agent team is</a><ol><li><a href="#c01-you-are-the-lead">You are the lead</a></li><li><a href="#c01-the-team">The team</a></li><li><a href="#c01-how-work-flows">How work flows</a></li><li><a href="#c01-how-the-team-develops">How the team develops</a></li><li><a href="#c01-three-scenarios">Three scenarios</a></li><li><a href="#c01-what-you-get-in-the-repository">What you get in the repository</a></li><li><a href="#c01-words-used-in-this-manual">Words used in this manual</a></li></ol></li><li><a href="#c02">2. Install</a><ol><li><a href="#c02-before-you-start">Before you start</a></li><li><a href="#c02-in-claude-code">In Claude Code</a></li><li><a href="#c02-in-codex-or-opencode">In Codex or OpenCode</a></li><li><a href="#c02-without-the-plugin">Without the plugin</a></li><li><a href="#c02-updating-the-plugin">Updating the plugin</a></li><li><a href="#c02-what-each-tool-needs">What each tool needs</a></li></ol></li><li><a href="#c03">3. Set up a project</a><ol><li><a href="#c03-the-steps">The steps</a></li><li><a href="#c03-the-profile">The profile</a></li><li><a href="#c03-your-own-ci">Your own CI</a></li><li><a href="#c03-what-you-get">What you get</a></li><li><a href="#c03-after-the-setup">After the setup</a></li></ol></li><li><a href="#c04">4. Run the project</a><ol><li><a href="#c04-the-workflow">The workflow</a></li><li><a href="#c04-design">Design</a></li><li><a href="#c04-issues">Issues</a></li><li><a href="#c04-split">Split</a></li><li><a href="#c04-start">Start</a></li><li><a href="#c04-while-a-task-runs">While a task runs</a></li><li><a href="#c04-change-the-plan">Change the plan</a></li><li><a href="#c04-review-and-merge">Review and merge</a></li><li><a href="#c04-alignment">Alignment</a></li><li><a href="#c04-team-tasks">Team tasks</a></li><li><a href="#c04-requests-without-a-spec">Requests without a spec</a></li><li><a href="#c04-on-demand-roles">On-demand roles</a></li><li><a href="#c04-long-sessions">Long sessions</a></li></ol></li><li><a href="#c05">5. Scenario: local</a><ol><li><a href="#c05-why-use-it">Why use it</a></li><li><a href="#c05-profile">Profile</a></li><li><a href="#c05-what-a-task-produces">What a task produces</a></li><li><a href="#c05-where-the-ci-runs">Where the CI runs</a></li><li><a href="#c05-with-claude-code">With Claude Code</a></li><li><a href="#c05-with-codex">With Codex</a></li><li><a href="#c05-with-opencode">With OpenCode</a></li><li><a href="#c05-several-tools-in-one-project">Several tools in one project</a></li><li><a href="#c05-issues-in-the-local-scenario">Issues in the local scenario</a></li><li><a href="#c05-keep-the-issues-in-line-with-the-specs">Keep the issues in line with the specs</a></li><li><a href="#c05-the-skills-by-example">The skills by example</a></li><li><a href="#c05-from-your-phone">From your phone</a></li></ol></li><li><a href="#c06">6. Scenario: remote repository</a><ol><li><a href="#c06-why-use-it">Why use it</a></li><li><a href="#c06-profile">Profile</a></li><li><a href="#c06-github">GitHub</a></li><li><a href="#c06-gitlab">GitLab</a></li><li><a href="#c06-the-skills-by-example">The skills by example</a></li><li><a href="#c06-who-can-start-an-agent">Who can start an agent</a></li><li><a href="#c06-costs-and-safety">Costs and safety</a></li></ol></li><li><a href="#c07">7. Scenario: custom orchestrator</a><ol><li><a href="#c07-why-use-it">Why use it</a></li><li><a href="#c07-the-connection-points">The connection points</a></li><li><a href="#c07-option-a-multica-a-board-with-agents-as-team-members">Option A: Multica, a board with agents as team members</a></li><li><a href="#c07-option-b-your-own-orchestrator">Option B: your own orchestrator</a></li><li><a href="#c07-litellm-one-gateway-for-many-providers">LiteLLM: one gateway for many providers</a></li></ol></li><li><a href="#c08">8. Knowledge sources</a><ol><li><a href="#c08-three-kinds-of-source">Three kinds of source</a></li><li><a href="#c08-set-them-up">Set them up</a></li><li><a href="#c08-credentials">Credentials</a></li><li><a href="#c08-how-the-agents-use-them">How the agents use them</a></li><li><a href="#c08-searching-online">Searching online</a></li><li><a href="#c08-who-can-change-them">Who can change them</a></li></ol></li><li><a href="#c09">9. Change and upgrade</a><ol><li><a href="#c09-change-the-profile">Change the profile</a></li><li><a href="#c09-upgrade-to-a-new-plugin-version">Upgrade to a new plugin version</a></li><li><a href="#c09-how-your-changes-are-kept">How your changes are kept</a></li><li><a href="#c09-a-project-set-up-by-hand">A project set up by hand</a></li></ol></li><li><a href="#c10">10. Reference</a><ol><li><a href="#c10-skills">Skills</a></li><li><a href="#c10-scripts">Scripts</a></li><li><a href="#c10-files-the-agents-read-by-situation">Files the agents read by situation</a></li><li><a href="#c10-configuration">Configuration</a></li><li><a href="#c10-starters">Starters</a></li><li><a href="#c10-labels">Labels</a></li><li><a href="#c10-ci-secrets-and-variables">CI secrets and variables</a></li><li><a href="#c10-where-the-tools-find-things">Where the tools find things</a></li><li><a href="#c10-what-a-run-costs">What a run costs</a></li><li><a href="#c10-token-costs">Token costs</a></li><li><a href="#c10-this-manual">This manual</a></li></ol></li><li><a href="#c11">11. Integrations not yet validated</a></li></ol>
+<ol><li><a href="#c00">Agent team: user manual</a></li><li><a href="#c01">1. What Agent team is</a><ol><li><a href="#c01-you-are-the-lead">You are the lead</a></li><li><a href="#c01-the-team">The team</a></li><li><a href="#c01-how-work-flows">How work flows</a></li><li><a href="#c01-how-the-team-develops">How the team develops</a></li><li><a href="#c01-three-scenarios">Three scenarios</a></li><li><a href="#c01-what-you-get-in-the-repository">What you get in the repository</a></li><li><a href="#c01-words-used-in-this-manual">Words used in this manual</a></li></ol></li><li><a href="#c02">2. Install</a><ol><li><a href="#c02-before-you-start">Before you start</a></li><li><a href="#c02-in-claude-code">In Claude Code</a></li><li><a href="#c02-in-codex-or-opencode">In Codex or OpenCode</a></li><li><a href="#c02-without-the-plugin">Without the plugin</a></li><li><a href="#c02-updating-the-plugin">Updating the plugin</a></li><li><a href="#c02-what-each-tool-needs">What each tool needs</a></li></ol></li><li><a href="#c03">3. Set up a project</a><ol><li><a href="#c03-the-steps">The steps</a></li><li><a href="#c03-the-profile">The profile</a></li><li><a href="#c03-your-own-ci">Your own CI</a></li><li><a href="#c03-what-you-get">What you get</a></li><li><a href="#c03-after-the-setup">After the setup</a></li></ol></li><li><a href="#c04">4. Run the project</a><ol><li><a href="#c04-the-workflow">The workflow</a></li><li><a href="#c04-design">Design</a></li><li><a href="#c04-issues">Issues</a></li><li><a href="#c04-split">Split</a></li><li><a href="#c04-start">Start</a></li><li><a href="#c04-while-a-task-runs">While a task runs</a></li><li><a href="#c04-change-the-plan">Change the plan</a></li><li><a href="#c04-review-and-merge">Review and merge</a></li><li><a href="#c04-alignment">Alignment</a></li><li><a href="#c04-team-tasks">Team tasks</a></li><li><a href="#c04-requests-without-a-spec">Requests without a spec</a></li><li><a href="#c04-on-demand-roles">On-demand roles</a></li><li><a href="#c04-security-best-practices">Security: best practices</a></li><li><a href="#c04-long-sessions">Long sessions</a></li></ol></li><li><a href="#c05">5. Scenario: local</a><ol><li><a href="#c05-why-use-it">Why use it</a></li><li><a href="#c05-profile">Profile</a></li><li><a href="#c05-what-a-task-produces">What a task produces</a></li><li><a href="#c05-where-the-ci-runs">Where the CI runs</a></li><li><a href="#c05-with-claude-code">With Claude Code</a></li><li><a href="#c05-with-codex">With Codex</a></li><li><a href="#c05-with-opencode">With OpenCode</a></li><li><a href="#c05-several-tools-in-one-project">Several tools in one project</a></li><li><a href="#c05-issues-in-the-local-scenario">Issues in the local scenario</a></li><li><a href="#c05-keep-the-issues-in-line-with-the-specs">Keep the issues in line with the specs</a></li><li><a href="#c05-the-skills-by-example">The skills by example</a></li><li><a href="#c05-from-your-phone">From your phone</a></li></ol></li><li><a href="#c06">6. Scenario: remote repository</a><ol><li><a href="#c06-why-use-it">Why use it</a></li><li><a href="#c06-profile">Profile</a></li><li><a href="#c06-github">GitHub</a></li><li><a href="#c06-gitlab">GitLab</a></li><li><a href="#c06-the-skills-by-example">The skills by example</a></li><li><a href="#c06-who-can-start-an-agent">Who can start an agent</a></li><li><a href="#c06-costs-and-safety">Costs and safety</a></li></ol></li><li><a href="#c07">7. Scenario: custom orchestrator</a><ol><li><a href="#c07-why-use-it">Why use it</a></li><li><a href="#c07-the-connection-points">The connection points</a></li><li><a href="#c07-option-a-multica-a-board-with-agents-as-team-members">Option A: Multica, a board with agents as team members</a></li><li><a href="#c07-option-b-your-own-orchestrator">Option B: your own orchestrator</a></li><li><a href="#c07-litellm-one-gateway-for-many-providers">LiteLLM: one gateway for many providers</a></li></ol></li><li><a href="#c08">8. Knowledge sources</a><ol><li><a href="#c08-three-kinds-of-source">Three kinds of source</a></li><li><a href="#c08-set-them-up">Set them up</a></li><li><a href="#c08-credentials">Credentials</a></li><li><a href="#c08-how-the-agents-use-them">How the agents use them</a></li><li><a href="#c08-searching-online">Searching online</a></li><li><a href="#c08-who-can-change-them">Who can change them</a></li></ol></li><li><a href="#c09">9. Change and upgrade</a><ol><li><a href="#c09-change-the-profile">Change the profile</a></li><li><a href="#c09-upgrade-to-a-new-plugin-version">Upgrade to a new plugin version</a></li><li><a href="#c09-how-your-changes-are-kept">How your changes are kept</a></li><li><a href="#c09-a-project-set-up-by-hand">A project set up by hand</a></li></ol></li><li><a href="#c10">10. Reference</a><ol><li><a href="#c10-skills">Skills</a></li><li><a href="#c10-scripts">Scripts</a></li><li><a href="#c10-files-the-agents-read-by-situation">Files the agents read by situation</a></li><li><a href="#c10-configuration">Configuration</a></li><li><a href="#c10-starters">Starters</a></li><li><a href="#c10-labels">Labels</a></li><li><a href="#c10-ci-secrets-and-variables">CI secrets and variables</a></li><li><a href="#c10-where-the-tools-find-things">Where the tools find things</a></li><li><a href="#c10-what-a-run-costs">What a run costs</a></li><li><a href="#c10-token-costs">Token costs</a></li><li><a href="#c10-this-manual">This manual</a></li></ol></li><li><a href="#c11">11. Integrations not yet validated</a></li></ol>
 </nav>
 <main>
 <section class="chapter" id="c00">
@@ -1996,7 +1996,8 @@ once you have read its comment.</p>
 <li><strong>optimizer</strong>: "use optimizer on the orders list" when a measurement shows a
   problem. It works only with green tests, and shows timings before and after.</li>
 <li><strong>security</strong>: "run a security assessment" once the app runs, typically
-  before a release. It attacks only the hosts listed in
+  before a release, on your computer (<a href="#c04-security-best-practices">best
+  practices</a>). It attacks only the hosts listed in
   <code>docs/roles/security-scope.txt</code> (local or staging, never production; the
   setup writes it from your answer, and you can edit it) and writes a report
   in <code>docs/security/</code>, kept out of Git. In a GitHub Actions run the report is
@@ -2021,6 +2022,38 @@ once you have read its comment.</p>
 <p>Locally, ask the main session as above. In the remote scenario, write an
 issue with the request and add <code>agent:optimizer</code>, <code>agent:security</code> or
 <code>agent:writer</code>.</p>
+<h2 id="c04-security-best-practices">Security: best practices</h2>
+<ul>
+<li><strong>Run the assessment on your computer, not in CI.</strong> Locally the agent has the
+  tools the role asks for: semgrep and <code>pip-audit</code> if you installed them, the
+  web to check the current references, the assessment skills, and an application
+  you started and control. The GitHub job of <code>agent:security</code> allows neither
+  semgrep nor <code>pip-audit</code> nor the web, so its result is weaker. Ask the main
+  session: "run a security assessment".</li>
+<li><strong>Use a computer and an instance you control</strong>, with test accounts and test
+  data: the agent attacks the running application. The hook that limits it to
+  the hosts of <code>docs/roles/security-scope.txt</code> reads its commands, it is not a
+  sandbox: a tool it starts can reach other hosts. Where that matters, limit the
+  network too.</li>
+<li><strong>Install the skills first</strong> (<code>./scripts/install-skills.sh</code>): the role uses
+  Sentry's <code>security-review</code> and, from Trail of Bits, <code>sharp-edges</code>,
+  <code>differential-review</code>, <code>variant-analysis</code>, <code>supply-chain-risk-auditor</code> and
+  <code>agentic-actions-auditor</code>.</li>
+<li><strong>Review as you write, if you choose it.</strong> Setup and upgrade ask whether to
+  turn on Anthropic's <code>security-guidance</code> plugin, off otherwise. Claude Code
+  runs it on the code of every role: warnings on each edit, a review at the end
+  of the turn and at each commit. It sends the changes to the model and its
+  reviews cost tokens (on the newest Opus unless you set
+  <code>SECURITY_REVIEW_MODEL</code>). The choice is <code>enabledPlugins</code> in
+  <code>.claude/settings.json</code>; with <code>true</code>, each clone runs
+  <code>./scripts/install-skills.sh</code> once. <code>SECURITY_GUIDANCE_DISABLE=1</code> turns it off
+  on one computer. The CI does not install it.</li>
+<li><strong>Codex and OpenCode</strong> have no such plugin. With every tool, backend and
+  frontend run the <code>security-review</code> skill on the code that handles requests,
+  input, authentication or data before the pull request.</li>
+<li><strong>It does not replace the rest</strong>: the scanners of the CI, your review of the
+  pull request and, for what matters, a test by a person.</li>
+</ul>
 <h2 id="c04-long-sessions">Long sessions</h2>
 <p>Claude Code and Codex sessions are compacted at 200,000 tokens instead of near the model's limit:
 every turn re-reads the whole context, so a long session costs more and
@@ -3337,6 +3370,9 @@ the profile, but only the upgrade can add things back.</p>
 </ol>
 <p>Every project stays on the template version it installed until you upgrade
 it: updating the plugin changes nothing by itself.</p>
+<p>New skills and plugins are not files of the template: when a version names
+them, the upgrade lists them and, on your yes, runs
+<code>./scripts/install-skills.sh</code>.</p>
 <h2 id="c09-how-your-changes-are-kept">How your changes are kept</h2>
 <p>The setup stores a copy of every installed template file in
 <code>.agent-team/base/</code>. The upgrade compares three versions of each file: that
@@ -3510,7 +3546,7 @@ it has <code>--to-issues</code>.</p>
 </tr>
 <tr>
 <td><code>./scripts/install-skills.sh</code>, <code>./scripts/check-skills.sh</code></td>
-<td>recommended skills for your stack, and a check that the agents find them</td>
+<td>recommended skills for your stack, the <code>security-guidance</code> plugin if you turned it on, and a check that the agents find the skills</td>
 </tr>
 <tr>
 <td><code>ci/agent-started.sh HARNESS</code></td>

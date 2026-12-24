@@ -947,7 +947,8 @@ Dispatch never starts these: you ask for them.
 - **optimizer**: "use optimizer on the orders list" when a measurement shows a
   problem. It works only with green tests, and shows timings before and after.
 - **security**: "run a security assessment" once the app runs, typically
-  before a release. It attacks only the hosts listed in
+  before a release, on your computer ([best
+  practices](#security-best-practices)). It attacks only the hosts listed in
   `docs/roles/security-scope.txt` (local or staging, never production; the
   setup writes it from your answer, and you can edit it) and writes a report
   in `docs/security/`, kept out of Git. In a GitHub Actions run the report is
@@ -973,6 +974,38 @@ Dispatch never starts these: you ask for them.
 Locally, ask the main session as above. In the remote scenario, write an
 issue with the request and add `agent:optimizer`, `agent:security` or
 `agent:writer`.
+
+## Security: best practices
+
+- **Run the assessment on your computer, not in CI.** Locally the agent has the
+  tools the role asks for: semgrep and `pip-audit` if you installed them, the
+  web to check the current references, the assessment skills, and an application
+  you started and control. The GitHub job of `agent:security` allows neither
+  semgrep nor `pip-audit` nor the web, so its result is weaker. Ask the main
+  session: "run a security assessment".
+- **Use a computer and an instance you control**, with test accounts and test
+  data: the agent attacks the running application. The hook that limits it to
+  the hosts of `docs/roles/security-scope.txt` reads its commands, it is not a
+  sandbox: a tool it starts can reach other hosts. Where that matters, limit the
+  network too.
+- **Install the skills first** (`./scripts/install-skills.sh`): the role uses
+  Sentry's `security-review` and, from Trail of Bits, `sharp-edges`,
+  `differential-review`, `variant-analysis`, `supply-chain-risk-auditor` and
+  `agentic-actions-auditor`.
+- **Review as you write, if you choose it.** Setup and upgrade ask whether to
+  turn on Anthropic's `security-guidance` plugin, off otherwise. Claude Code
+  runs it on the code of every role: warnings on each edit, a review at the end
+  of the turn and at each commit. It sends the changes to the model and its
+  reviews cost tokens (on the newest Opus unless you set
+  `SECURITY_REVIEW_MODEL`). The choice is `enabledPlugins` in
+  `.claude/settings.json`; with `true`, each clone runs
+  `./scripts/install-skills.sh` once. `SECURITY_GUIDANCE_DISABLE=1` turns it off
+  on one computer. The CI does not install it.
+- **Codex and OpenCode** have no such plugin. With every tool, backend and
+  frontend run the `security-review` skill on the code that handles requests,
+  input, authentication or data before the pull request.
+- **It does not replace the rest**: the scanners of the CI, your review of the
+  pull request and, for what matters, a test by a person.
 
 ## Long sessions
 

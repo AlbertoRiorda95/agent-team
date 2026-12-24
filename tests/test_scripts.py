@@ -396,6 +396,14 @@ class Skills(unittest.TestCase):
         """Every skill an agent preloads is one install-skills.sh installs, or one the template ships."""
         p = Project(self, {"harnesses": ["claude"], "ci": "none", "tracker": "local"})
         p.fake("npx")
+        p.fake("claude")
+        p.run("bash", "scripts/install-skills.sh")
+        self.assertFalse([c for c in p.calls() if c.startswith("plugin ")])     # nobody chose a paid plugin
+        with open(p.path(".claude", "settings.json")) as f:
+            settings = json.load(f)
+        self.assertNotIn("enabledPlugins", settings)
+        settings["enabledPlugins"] = {"security-guidance@claude-plugins-official": True}
+        put(p.path(".claude", "settings.json"), json.dumps(settings, indent=2))
         p.run("bash", "scripts/install-skills.sh")
         installed = set()
         for c in p.calls():
@@ -404,6 +412,14 @@ class Skills(unittest.TestCase):
         rc, out = p.run("bash", "scripts/check-skills.sh")
         missing = {line.split("'")[1] for line in out.splitlines() if line.startswith("MISSING")}
         self.assertEqual(missing - installed, set())
+        # the security role's on-demand skills, and the plugin the settings enable
+        with open(os.path.join(TEMPLATE, "docs", "roles", "security.md")) as f:
+            role = f.read()
+        for skill in ("sharp-edges", "differential-review", "variant-analysis", "supply-chain-risk-auditor",
+                      "agentic-actions-auditor"):
+            self.assertIn(f"`{skill}`", role)
+            self.assertIn(skill, installed)
+        self.assertIn("plugin install security-guidance@claude-plugins-official --scope project", p.calls())
 
 
 SCHEMA = shutil.which(os.environ.get("CHECK_JSONSCHEMA_BIN") or "check-jsonschema")

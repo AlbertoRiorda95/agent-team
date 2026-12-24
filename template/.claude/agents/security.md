@@ -3,7 +3,7 @@ name: security
 description: Application security assessment (code review and attacks on the
   running app, local or staging only) with suggested fixes. Use ONLY when
   the user explicitly asks for a security assessment, never on your own.
-tools: Read, Grep, Glob, Bash, Write
+tools: Read, Grep, Glob, Bash, Write, Skill
 model: opus
 effort: high
 skills:
@@ -17,3 +17,4 @@ Read them at the start of every task and follow them to the letter. The project
 rules in `AGENTS.md` apply too.
 
 Run the security-review skill on the code paths you list in the attack surface.
+Load the other assessment skills with the Skill tool when the role file says so.

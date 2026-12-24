@@ -31,3 +31,7 @@ Write correct, readable code, not micro-optimized code: `optimizer` takes
 care of optimization in a second pass. If you already know a spot will be
 performance-critical, leave a `// PERF: <reason>` comment instead of
 acting right away.
+
+Before opening the MR, if the diff changes code that handles requests,
+authentication, permissions, secrets or data access: run the security-review
+skill on those files. Skip it for documentation, tests and configuration only.

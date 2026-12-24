@@ -6,6 +6,33 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.12.0 - 2026-12-24
+
+### Template
+- The `security` role uses five skills of Trail of Bits next to Sentry's
+  `security-review`: `sharp-edges`, `differential-review`, `variant-analysis`,
+  `supply-chain-risk-auditor` and `agentic-actions-auditor`, on demand
+  (`Skill` in its tools).
+- Anthropic's `security-guidance` plugin, off unless you choose it: setup and
+  upgrade ask, since its reviews cost tokens. With it on
+  (`enabledPlugins` in `.claude/settings.json`), `install-skills.sh` installs it
+  and `backend` and `frontend` handle its findings.
+- With every tool, `backend` and `frontend` run the `security-review` skill on
+  security-relevant changes (`docs/roles/`; `Skill` in their Claude tools).
+
+### Skills
+- `upgrade` installs the new skills and plugins, after your yes: changing the
+  files alone does not download them.
+
+### Manual
+- Chapter 4, "Security: best practices": run the assessment on your computer,
+  not in CI.
+
+### Upgrade notes
+- Say yes when the upgrade offers to run `./scripts/install-skills.sh`; each
+  other clone runs it once.
+- The upgrade asks whether to turn on `security-guidance`.
+
 ## 1.11.6 - 2026-12-22
 
 ### Template
