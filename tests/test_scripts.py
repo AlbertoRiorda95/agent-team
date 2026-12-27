@@ -1124,6 +1124,78 @@ class WhoStartsAgents(unittest.TestCase):
             self.assertTrue(any("claude-code-action" in x or "dispatch.py" in x for x in later), name)
 
 
+@unittest.skipUnless(HAS_YAML, "PyYAML not installed")
+class PushCredentials(unittest.TestCase):
+    """Whose token `git push` uses. actions/checkout keeps the job token where claude-code-action does not look for
+    it (includeIf): the agent's push is then of github-actions[bot], and the CI of an open pull request waits for a
+    manual approval (action_required)."""
+
+    def jobs(self):
+        folder = os.path.join(TEMPLATE, ".github", "workflows")
+        for name in sorted(os.listdir(folder)):
+            with open(os.path.join(folder, name)) as f:
+                wf = yaml.safe_load(f)
+            for job, spec in wf["jobs"].items():
+                yield f"{name}:{job}", spec, spec.get("permissions", wf.get("permissions")) or {}
+
+    @staticmethod
+    def uses(step, action):
+        return str(step.get("uses", "")).startswith(action + "@")
+
+    @staticmethod
+    def keeps_token(step):
+        return step.get("with", {}).get("persist-credentials") is not False
+
+    def test_claude_pushes_with_its_own_token(self):
+        pushing = set()
+        for name, job, permissions in self.jobs():
+            steps = job["steps"]
+            actions = [i for i, s in enumerate(steps) if self.uses(s, "anthropics/claude-code-action")]
+            if not actions:
+                continue
+            # without a prompt the action allows git add, commit and push by itself
+            mention = any("prompt" not in steps[i]["with"] for i in actions)
+            if not (mention or permissions == "write-all" or "write" == dict(permissions).get("contents")
+                    or "Bash(git" in str(job)):
+                continue
+            pushing.add(name)
+            with self.subTest(job=name):
+                checkouts = [i for i, s in enumerate(steps) if self.uses(s, "actions/checkout")]
+                self.assertTrue(checkouts)
+                for i in checkouts:
+                    self.assertFalse(self.keeps_token(steps[i]), "the checkout needs persist-credentials: false")
+                before = "\n".join(s.get("run", "") for s in steps[checkouts[0]:actions[0]])
+                self.assertEqual("git remote set-url origin" in before, mention,
+                                 "without a prompt, and only then, the action fetches before it sets its token")
+                for s in steps:
+                    self.assertNotRegex(s.get("run", ""), r"\bgit (push|fetch|pull|ls-remote)\b")
+                    self.assertNotIn("alignment-resolve.sh", s.get("run", ""))
+        self.assertEqual(pushing, {"agents.yml:claude", "claude.yml:claude"})
+
+    def test_the_jobs_that_push_by_themselves_keep_the_token(self):
+        found = set()
+        for name, job, _ in self.jobs():
+            if any("git push" in s.get("run", "") or "alignment-resolve.sh" in s.get("run", "") for s in job["steps"]):
+                found.add(name)
+                self.assertTrue(all(self.keeps_token(s) for s in job["steps"] if self.uses(s, "actions/checkout")), name)
+        self.assertEqual(found, {"agents.yml:opencode-pr", "agents.yml:codex-pr", "alignment-resolve.yml:resolve"})
+
+    def test_the_first_fetch_of_a_mention(self):
+        """The step of claude.yml puts the job token in the origin URL, on GitHub Enterprise too."""
+        with open(os.path.join(TEMPLATE, ".github", "workflows", "claude.yml")) as f:
+            steps = yaml.safe_load(f)["jobs"]["claude"]["steps"]
+        script = next(s["run"] for s in steps if "git remote set-url origin" in s.get("run", ""))
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        subprocess.run(["git", "init", "-q", d], check=True)
+        subprocess.run(["git", "-C", d, "remote", "add", "origin", "https://github.com/o/r"], check=True)
+        for server in ("github.com", "git.example.com"):
+            env = dict(os.environ, TOKEN="t0k", GITHUB_SERVER_URL=f"https://{server}", GITHUB_REPOSITORY="o/r")
+            subprocess.run(["bash", "-e", "-c", script], cwd=d, env=env, check=True)
+            url = subprocess.run(["git", "-C", d, "remote", "get-url", "origin"], capture_output=True, text=True).stdout
+            self.assertEqual(url.strip(), f"https://x-access-token:t0k@{server}/o/r.git")
+
+
 FAKE_CI_FORGE = r"""#!/usr/bin/env python3
 # gh and glab for ci-watch: open requests and logs from $STATE, every call in $RECORD
 import json, os, sys

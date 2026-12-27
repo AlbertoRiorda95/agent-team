@@ -11,6 +11,7 @@ How it stays safe:
       * project unchanged since base        -> safe update to the new template
       * both changed                        -> three-way merge (git merge-file);
                                                conflicts are left marked, never guessed
+                                               (a change the project already has is not one)
   - Files the project owns after setup (README.md, docs/design-decisions.md,
     .mcp.json, docs/roles/security-scope.txt) are only created when missing.
   - The project profile (.agent-team/config.json: harnesses, CI, tracker,
@@ -32,6 +33,7 @@ Commands (run from anywhere; paths are explicit):
 merge conflicts, 2 on usage errors.
 """
 import argparse
+import difflib
 import hashlib
 import json
 import os
@@ -185,15 +187,66 @@ def summary(rows, show=("add", "update", "merge", "prune", "out-of-profile", "di
     print(f"\n{quiet} file(s) need nothing (unchanged, same or owned).")
 
 
-def merge(template, project, rel):
-    """Three-way merge into the project file. True when clean."""
-    proj = os.path.join(project, rel)
-    r = subprocess.run(["git", "merge-file", "-L", "project", "-L", "base", "-L", "template",
-                        proj, base_path(project, rel), os.path.join(template, rel)],
-                       capture_output=True, text=True)
+MARK = 40   # longer than any marker or rule a template file contains
+
+
+def merge_file(proj, base, new, *options):
+    r = subprocess.run(["git", "merge-file", *options, "-L", "project", "-L", "base", "-L", "template", proj, base, new],
+                       capture_output=True, text=True, encoding="utf-8", errors="surrogateescape")
     if r.returncode < 0 or r.returncode > 127:
-        raise RuntimeError(f"git merge-file failed on {rel}: {r.stderr.strip()}")
-    return r.returncode == 0
+        raise RuntimeError(f"git merge-file failed on {os.path.basename(proj)}: {r.stderr.strip()}")
+    return r
+
+
+def already_applied(ours, base, theirs):
+    """The project has all of the template's new lines, plus lines of its own next to them (it applied the fix
+    before the template did). False when one of its own lines comes from the base, or is a changed line of it:
+    the template removed that line, and the user decides."""
+    n = len(theirs)
+    if not n or theirs == base:
+        return False
+    if ours[:n] == theirs:
+        own = ours[n:]
+    elif ours[-n:] == theirs:
+        own = ours[:-n]
+    else:
+        return False
+    return not any(difflib.SequenceMatcher(None, x.strip(), y.strip()).ratio() > 0.6
+                   for x in own if x.strip() for y in base if y.strip())
+
+
+def merge(template, project, rel):
+    """Three-way merge into the project file. (clean, conflicts settled because the project already had the change)."""
+    proj, base, new = os.path.join(project, rel), base_path(project, rel), os.path.join(template, rel)
+    if merge_file(proj, base, new, "-p", "-q").returncode == 0:
+        merge_file(proj, base, new)
+        return True, 0
+    out, left, settled, side, parts = [], 0, 0, None, {}
+    text = merge_file(proj, base, new, "-p", "--diff3", f"--marker-size={MARK}").stdout
+    for line in text.splitlines(keepends=True):
+        if line.startswith("<" * MARK):
+            side, parts = "ours", {"ours": [], "base": [], "theirs": []}
+        elif side and line.startswith("|" * MARK):
+            side = "base"
+        elif side and line.startswith("=" * MARK):
+            side = "theirs"
+        elif side and line.startswith(">" * MARK):
+            side = None
+            if already_applied(**parts):
+                out += parts["ours"]
+                settled += 1
+            else:
+                out += ["<<<<<<< project\n", *parts["ours"], "=======\n", *parts["theirs"], ">>>>>>> template\n"]
+                left += 1
+        elif side:
+            parts[side].append(line)
+        else:
+            out.append(line)
+    if not settled:   # git's own markers, which leave out the lines both sides share
+        return merge_file(proj, base, new).returncode == 0, 0
+    with open(proj, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
+        f.write("".join(out))
+    return left == 0, settled
 
 
 def cmd_install(a):
@@ -285,11 +338,14 @@ def cmd_apply(a):
         if kind in ("add", "update"):
             copy_file(a.template, a.project, rel)
         elif kind == "merge":
-            if not merge(a.template, a.project, rel):
+            clean, settled = merge(a.template, a.project, rel)
+            if not clean:
                 conflicts.append(rel)
         set_base(a.project, a.template, rel)
         m["files"][rel] = sha(os.path.join(a.template, rel))
         print(f"{kind}: {rel}" + ("  (CONFLICT: resolve the markers)" if rel in conflicts else ""))
+        if kind == "merge" and settled:
+            print(f"  {settled} change(s) of the template were already in the project: its lines kept, check them in the diff")
     if not a.dry_run:
         m["plugin_version"] = plugin_version(a.raw)
         m["upgraded"] = str(date.today())

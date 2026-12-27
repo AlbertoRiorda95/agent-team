@@ -76,6 +76,8 @@ apply, commit or push on your own.
 2. Conflicts are left between `<<<<<<< project` and `>>>>>>> template`
    markers. Resolve each one with the user: keep the project's intent, take the
    template's new content, never drop either side silently. Show the result.
+   Where the output says a change "was already in the project", the project had
+   applied it first and its lines were kept: show those lines too.
 3. For `differs-no-base` files, one at a time: show the differences between the
    project file and the template, explain which ones are the project's own
    customizations (stack, commands, folders, models, secrets) and which are

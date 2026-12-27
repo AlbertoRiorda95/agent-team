@@ -6,6 +6,26 @@ by changing files, because they need your hands on the platform or a decision.
 Versions: the patch for documentation and small fixes, the minor for new
 features, the major for changes that break existing projects.
 
+## 1.12.1 - 2026-12-27
+
+### Template
+- The pushes of a Claude agent to an open pull request start the CI, instead of
+  leaving it waiting for a manual approval (`action_required`).
+  `actions/checkout` kept the job token where `claude-code-action` does not look
+  for it, so `git push` was of `github-actions[bot]`: the `claude` jobs of
+  `agents.yml` and `claude.yml` now have `persist-credentials: false`.
+  In `claude.yml` a step gives the action the job token for its first fetch,
+  which comes before it sets its own.
+
+### Upgrade
+- A change of the template that the project had already applied, with lines of
+  its own next to it, is no longer a conflict: the project's lines are kept and
+  the output says so.
+
+### Upgrade notes
+- None by hand. If you added `persist-credentials: false` to `claude.yml`
+  yourself, take the new "Token for the action's first fetch" step too.
+
 ## 1.12.0 - 2026-12-24
 
 ### Template
