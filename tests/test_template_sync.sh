@@ -58,4 +58,37 @@ grep -q '^# upstream' "$TMP/proj/docs/roles/backend.md" || fail "safe update not
 # after the merge, a later status sees nothing left to do for those files
 status=$(python3 "$SYNC" status --template "$TMP/t2" --project "$TMP/proj" --json)
 [ "$(kind docs/roles/backend.md)" = unchanged ] || fail "backend.md should now be unchanged"
+
+# a change of the template the project already has, with a line of its own next to it, is not a conflict;
+# a line the template removed and the project changed still is
+python3 - "$(dirname "$SYNC")" "$TMP" <<'PY' || fail "merge of a change already applied"
+import os, sys
+sys.path.insert(0, sys.argv[1])
+import template_sync as s
+tmp = sys.argv[2]
+def merge(project, base, template):
+    paths = [os.path.join(tmp, "m", d) for d in ("p/.agent-team/base", "p", "t")]
+    for d, text in zip(paths, (base, project, template)):
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "f"), "w") as f:
+            f.write(text)
+    result = s.merge(paths[2], paths[1], "f")
+    with open(os.path.join(paths[1], "f")) as f:
+        return result, f.read()
+base = "with:\n  ref: x\n  token: old\nsteps:\n  end\n"
+fixed = base.replace("  token: old\n", "  persist: false\n")
+mine = base.replace("  token: old\n", "  persist: false\n  - uses: setup-uv\n")
+assert merge(mine, base, fixed) == ((True, 1), mine)
+assert merge(fixed, base, fixed) == ((True, 0), fixed)
+changed = base.replace("  token: old\n", "  persist: false\n  token: older\n")
+result, text = merge(changed, base, fixed)
+assert result == (False, 0) and "<<<<<<< project\n" in text and "  token: older\n" in text, text
+# the template deletes a line the project changed
+result, text = merge(base.replace("token: old", "token: mine"), base, base.replace("  token: old\n", ""))
+assert result == (False, 0) and "  token: mine\n" in text, text
+# one settled, one real conflict in the same file
+result, text = merge(mine.replace("  end", "  mine"), base, fixed.replace("  end", "  theirs"))
+assert result == (False, 1) and text.count("<<<<<<< project\n") == 1 and "setup-uv" in text, text
+assert "<<<<<<< project\n  mine\n=======\n  theirs\n>>>>>>> template\n" in text, text
+PY
 echo "template_sync: all checks passed"

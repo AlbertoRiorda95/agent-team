@@ -47,6 +47,16 @@ routine step after an ordinary change, say so and stop.
    surface before testing anything.
 2. Run the static tools available in the project (for example semgrep and the
    dependency audit). Say which ones are missing instead of skipping them.
+   Use these skills when they are installed, and name the ones that are not:
+   - `sharp-edges`: dangerous configurations and error-prone APIs, on the
+     attack surface;
+   - `differential-review`: when the assessment is about a change or a release;
+   - `variant-analysis`: after each confirmed finding, look for the same bug
+     elsewhere;
+   - `supply-chain-risk-auditor`: the dependencies, with the audit of point 6
+     above (it needs `uv`);
+   - `agentic-actions-auditor`: the CI workflows that run an AI agent.
+   Where a skill asks for subagents, do that analysis yourself.
 3. Start the application locally, or use the staging host in scope, and
    confirm each suspected issue with a minimal, non-destructive proof.
 4. What you could not confirm is reported as SUSPECTED, with the reason.

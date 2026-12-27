@@ -489,6 +489,7 @@ GitHub Actions. Show the list and ask which ones fit the stack:
 | clean-architecture (shipped in the template, nothing to install) | the backend is in a language and framework that let you layer the code (TypeScript, Java, Kotlin, C#, Python, Go, PHP...) and has real business rules, not only CRUD over a database | backend (preloaded) |
 | security-review | always | security (preloaded), backend (when its diff touches requests, auth, permissions, secrets or data access) |
 | code-simplifier | always | optimizer |
+| differential-review, variant-analysis, sharp-edges, agentic-actions-auditor, supply-chain-risk-auditor (Trail of Bits, CC BY-SA 4.0) | the profile has the security role | security (on demand) |
 | gha-security-review, github-actions-templates | GitHub Actions | devops |
 
 If the clean-architecture row does not fit (no backend, a script, a framework
@@ -497,6 +498,15 @@ that imposes its own structure, a thin CRUD), delete
 and its line in `skills:` of `.claude/agents/backend.md`, and the clean
 architecture rule in `docs/roles/backend.md`. If it fits, set the folder names
 in the skill to the stack's.
+
+With Claude Code, ask separately, and never turn it on without a yes: "Turn on
+the security-guidance plugin?". It is Anthropic's, not a skill: it reviews the
+code every role writes (on each edit, at the end of each turn, at each commit),
+sends the changes to the model and its reviews cost tokens or subscription usage
+on top of the sessions, on the newest Opus by default. Record the answer in
+`.claude/settings.json`, so it is not asked again:
+`"enabledPlugins": {"security-guidance@claude-plugins-official": true}` (or
+`false`). `scripts/install-skills.sh` installs it only when it is `true`.
 
 For a stack the list doesn't cover, offer to search with `npx skills find
 "<topic>"` and propose at most one or two skills per role: every installed

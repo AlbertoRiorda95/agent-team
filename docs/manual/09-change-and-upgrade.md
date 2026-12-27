@@ -62,6 +62,10 @@ the profile, but only the upgrade can add things back.
 Every project stays on the template version it installed until you upgrade
 it: updating the plugin changes nothing by itself.
 
+New skills and plugins are not files of the template: when a version names
+them, the upgrade lists them and, on your yes, runs
+`./scripts/install-skills.sh`.
+
 ## How your changes are kept
 
 The setup stores a copy of every installed template file in

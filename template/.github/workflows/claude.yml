@@ -83,6 +83,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
         with:
           fetch-depth: 1
+          # Otherwise git pushes with the job token and not with the Claude app's: the CI of
+          # a push to an open pull request would wait for a manual approval.
+          persist-credentials: false
+      # Without a prompt the action fetches the branch before it sets its own token: the job
+      # token goes in the origin URL, which the action then replaces with the app's.
+      - name: Token for the action's first fetch
+        env:
+          TOKEN: ${{ github.token }}
+        run: git remote set-url origin "https://x-access-token:$TOKEN@${GITHUB_SERVER_URL#https://}/$GITHUB_REPOSITORY.git"
       # The team's registry (ci/registry.env): read token from the secret, else the job token
       - name: Registry login (read only)
         run: ./ci/registry.sh login

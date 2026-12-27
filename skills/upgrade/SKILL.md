@@ -76,6 +76,8 @@ apply, commit or push on your own.
 2. Conflicts are left between `<<<<<<< project` and `>>>>>>> template`
    markers. Resolve each one with the user: keep the project's intent, take the
    template's new content, never drop either side silently. Show the result.
+   Where the output says a change "was already in the project", the project had
+   applied it first and its lines were kept: show those lines too.
 3. For `differs-no-base` files, one at a time: show the differences between the
    project file and the template, explain which ones are the project's own
    customizations (stack, commands, folders, models, secrets) and which are
@@ -88,6 +90,28 @@ apply, commit or push on your own.
    reads `.codex/` only in a trusted project and asks to approve its hooks with
    `/hooks`; new CI secrets (`OPENAI_API_KEY`, provider keys) and variables
    (`AGENT_RUNNERS`) are listed in `.github/workflows/agents.yml`.
+
+## Skills and plugins
+
+A new version of the template can name skills or plugins the project does not
+have yet: changing the files does not download them.
+
+A plugin that costs tokens is the user's choice. With Claude Code, when
+`.claude/settings.json` says nothing of `security-guidance@claude-plugins-official`,
+ask as block H of `<template>/SETUP.md` says, and record `true` or `false` there.
+
+When the upgrade changes `scripts/install-skills.sh`, the user turned a plugin
+on, or `./scripts/check-skills.sh` reports a missing skill:
+
+1. Show what is new: each skill or plugin, where it comes from, which role uses
+   it. They are third-party code that runs with the agents' permissions.
+2. On the user's yes, run `./scripts/install-skills.sh`, then
+   `./scripts/check-skills.sh`, and commit `.claude/skills/`, `.agents/skills/`
+   and `skills-lock.json` in a commit of their own. On a no, or without network,
+   put the command in the checklist of step 5.
+3. A plugin is installed on one computer: tell the user that each other clone
+   runs `./scripts/install-skills.sh` (or `claude plugin install
+   <plugin> --scope project`) once.
 
 ## 5. Check and finish
 

@@ -65,18 +65,17 @@ workflows cannot read this file, so on GitHub the same routing goes in the
    other roles run on the first tool of the profile (`AGENT_DEFAULT_RUNNER`
    changes it). The first run of a task records its tool as a `runner:<tool>`
    label on the issue: the task stays there until you remove the label.
-5. **Approving the runs of the Claude app's pull requests.** Sometimes the
-   pull request that the Claude app opens, or its later pushes, show `CI` and
-   `Workflow lint` as "Waiting for approval" (`action_required`), with an
-   "Approve and run workflows" button on the pull request. Until someone
-   approves, no check runs, the pull request cannot be merged, and its issue
-   keeps its role's slot. It is not a failure and nothing is lost: approve
-   the runs (the button, or `gh api -X POST repos/OWNER/REPO/actions/runs/RUN_ID/approve`).
-   It does not happen on every pull request, and it can happen again after
-   each push. It comes from the repository's approval policy for workflow
-   runs of outside contributors (Settings → Actions → General), which counts
-   the app as one; whether relaxing that policy removes it, the plugin has not
-   verified.
+5. **Runs waiting for approval.** If the pull request of a Claude agent shows
+   `CI` and `Workflow lint` as "Waiting for approval" (`action_required`) after
+   a later push, that push was made with the job token (`github-actions[bot]`)
+   instead of the Claude app's (`claude[bot]`). Since 1.12.1 the checkouts of
+   `agents.yml` and `claude.yml` have `persist-credentials: false`, so the
+   agent pushes as the app and the CI starts by itself: upgrade the project. To
+   unblock a run that is already waiting, use "Approve and run workflows" on the
+   pull request, or
+   `gh api -X POST repos/OWNER/REPO/actions/runs/RUN_ID/approve`. If the runs
+   of `claude[bot]` wait too, it is the repository's approval policy
+   (Settings → Actions → General).
 
 ### Start a task
 

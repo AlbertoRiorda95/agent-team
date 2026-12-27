@@ -52,7 +52,7 @@ it has `--to-issues`.
 | `scripts/git-hooks/spec-sync.sh` | feature `spec-sync`, local: Git hook (`post-merge`, `post-commit`) that runs create-issues after a spec change on the main branch |
 | `./scripts/create-labels.sh` | GitHub labels |
 | `python3 scripts/usage.py [--since DATE]` | tokens and cost of this project's agent sessions, local or in CI ([Measure it](#measure-it)) |
-| `./scripts/install-skills.sh`, `./scripts/check-skills.sh` | recommended skills for your stack, and a check that the agents find them |
+| `./scripts/install-skills.sh`, `./scripts/check-skills.sh` | recommended skills for your stack, the `security-guidance` plugin if you turned it on, and a check that the agents find the skills |
 | `ci/agent-started.sh HARNESS` | GitLab: at the start of an agent job, a note with the link to the job, on the merge request of the branch or on the issue `TASK_ID` |
 | `ci/workflow-request.sh PR` (or `--issue ISSUE`) | after an agent run, turns the "Workflow patch (apply by hand)" of the pull request into a `request` issue for the workflow role (key `workflow-patch: #PR`), labelled `agent:workflow` when `AGENT_DISPATCH_TOKEN` is set |
 | `ci/alignment-resolve.sh TRACKER` (TRACKER: `github` or `gitlab`) | after a push to the default branch that touches `docs/alignment/`, resolves the entries whose boxes are all ticked and that are still open, in a pull or merge request of its own |

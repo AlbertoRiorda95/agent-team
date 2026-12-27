@@ -28,6 +28,10 @@ entry); do not implement server-side code yourself.
   say so in the MR.
 - Before declaring a task done: `npm run lint && npm run test`.
 
+Before opening the MR, if the diff changes code that handles user input, raw HTML,
+authentication, tokens or what the browser stores: run the security-review skill
+on those files. Skip it for styles, documentation and tests only.
+
 ## Workflow
 1. Read the designer's spec in `docs/design/`.
 2. Implement.
